@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LIT @ KAIST — 뉴스 댓글 (공용 암호 방식 · Supabase 백엔드)
+   LIT @ KAIST — 뉴스·앨범 댓글과 좋아요 (공용 암호 방식 · Supabase 백엔드)
    - 읽기: 누구나 / 쓰기·삭제: '연구실 암호'가 맞아야 (서버 함수에서 검증)
    - 암호는 코드에 없음(사용자가 입력 → Supabase 함수가 확인). anon 키/URL 은 공개해도 안전.
    - 값(SUPABASE_URL / SUPABASE_ANON)을 채우면 활성화됩니다.
@@ -20,7 +20,6 @@
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function nl2br(s) { return esc(s).replace(/\r?\n/g, "<br>"); }
   // 이스케이프 → URL 자동 하이퍼링크 → 줄바꿈
   function richText(s) {
     var e = esc(s);
@@ -33,7 +32,6 @@
     });
     return e.replace(/\r?\n/g, "<br>");
   }
-  function initialOf(name) { var s = String(name || "").trim(); return s ? s.charAt(0).toUpperCase() : "?"; }
   // 첨부 사진: 브라우저에서 리사이즈+JPEG 압축 → data URI (용량 절감)
   function resizeImage(file, maxW, quality) {
     return new Promise(function (resolve, reject) {
@@ -62,320 +60,107 @@
     return [];
   }
 
-  // 댓글 목록 아이템(아바타 + 이름/시간 + 본문) — 뉴스 댓글/사진 댓글 공용
-  function commentItem(r) {
-    return '<div class="cm-item" data-id="' + r.id + '">' +
-      '<div class="cm-avatar">' + esc(initialOf(r.name)) + "</div>" +
-      '<div class="cm-bodywrap">' +
-        '<div class="cm-meta"><b class="cm-who">' + esc(r.name) + "</b>" +
-        '<span class="cm-when">' + esc(fmt(r.created_at)) + "</span>" +
-        '<button type="button" class="cm-del" title="삭제">✕</button></div>' +
-        '<div class="cm-text">' + richText(r.body) + "</div>" +
-      "</div></div>";
-  }
+  var ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var ICO_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var ICO_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  var ICO_PHOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
 
-  // 사진 확대 갤러리(라이트박스) + 사진별 댓글 — 페이지에 하나만 생성해 공유
-  var lb = null, lbState = { imgs: [], idx: 0, parent: "" };
+  // 댓글 첨부 사진 확대(앨범 포스트 모달과 같은 모양) + 사진별 댓글 — 페이지에 하나만 생성해 공유
+  var lb = null, lbPanel = null, lbState = { imgs: [], idx: 0, parent: "" };
   function photoKey() { return lbState.parent + "#" + lbState.idx; }
+  function lbOpen() { return !!lb && lb.getAttribute("aria-hidden") === "false"; }
   function ensureLightbox() {
     if (lb) return lb;
     lb = document.createElement("div");
-    lb.className = "cm-lb"; lb.hidden = true;
+    lb.className = "lightbox cm-lb";
+    lb.setAttribute("aria-hidden", "true");
     lb.innerHTML =
-      '<div class="cm-lb-stage">' +
-        '<button type="button" class="cm-lb-close" aria-label="닫기">✕</button>' +
-        '<button type="button" class="cm-lb-nav prev" aria-label="이전">‹</button>' +
-        '<img class="cm-lb-img" alt="첨부 이미지">' +
-        '<button type="button" class="cm-lb-nav next" aria-label="다음">›</button>' +
-        '<div class="cm-lb-count"></div>' +
-      "</div>" +
-      '<aside class="cm-lb-side">' +
-        '<div class="cm-lb-title">이 사진의 댓글</div>' +
-        '<div class="cm-lb-list"></div>' +
-        '<form class="cm-form cm-lb-form">' +
-          '<div class="cm-row">' +
-            '<input class="cm-name" maxlength="40" placeholder="이름" autocomplete="off">' +
-            '<input class="cm-pass" type="password" inputmode="numeric" maxlength="20" placeholder="연구실 암호" autocomplete="off">' +
-          "</div>" +
-          '<textarea class="cm-body" rows="2" maxlength="2000" placeholder="이 사진에 댓글 달기"></textarea>' +
-          '<div class="cm-actions"><span class="cm-msg"></span><button type="submit" class="cm-submit">등록</button></div>' +
-        "</form>" +
-      "</aside>";
+      '<button class="lb-close lb-close-out" type="button" aria-label="닫기">' + ICO_X + "</button>" +
+      '<div class="lb-modal" role="dialog" aria-modal="true">' +
+        '<div class="lb-stage">' +
+          '<figure class="lb-figure"><img class="lb-img" alt="첨부 이미지"></figure>' +
+          '<button class="lb-nav lb-prev" type="button" aria-label="이전">' + ICO_PREV + "</button>" +
+          '<button class="lb-nav lb-next" type="button" aria-label="다음">' + ICO_NEXT + "</button>" +
+          '<div class="lb-counter"></div>' +
+        "</div>" +
+        '<aside class="lb-side">' +
+          '<div class="lb-head"><div class="lb-caption"><strong>이 사진의 댓글</strong></div>' +
+            '<button class="lb-close lb-close-in" type="button" aria-label="닫기">' + ICO_X + "</button></div>" +
+          '<div class="lb-scroll"><div class="lb-cmts"></div></div>' +
+          '<div class="lb-comp"></div>' +
+        "</aside>" +
+      "</div>";
     document.body.appendChild(lb);
 
-    var imgEl = lb.querySelector(".cm-lb-img");
-    var countEl = lb.querySelector(".cm-lb-count");
-    var listEl = lb.querySelector(".cm-lb-list");
-    var form = lb.querySelector(".cm-lb-form");
+    var imgEl = lb.querySelector(".lb-img");
+    var countEl = lb.querySelector(".lb-counter");
+    var prevEl = lb.querySelector(".lb-prev"), nextEl = lb.querySelector(".lb-next");
+    lbPanel = mountPanel(lb.querySelector(".lb-cmts"), null, lb.querySelector(".lb-comp"));
 
     function show() {
+      var multi = lbState.imgs.length > 1;
       imgEl.src = lbState.imgs[lbState.idx] || "";
-      countEl.textContent = lbState.imgs.length > 1 ? (lbState.idx + 1) + " / " + lbState.imgs.length : "";
-      var multi = lbState.imgs.length > 1 ? "visible" : "hidden";
-      lb.querySelector(".prev").style.visibility = multi;
-      lb.querySelector(".next").style.visibility = multi;
-      loadPC();
+      countEl.textContent = multi ? (lbState.idx + 1) + " / " + lbState.imgs.length : "";
+      prevEl.style.display = multi ? "" : "none";
+      nextEl.style.display = multi ? "" : "none";
+      lbPanel.setKey(photoKey());
     }
-    function close() { lb.hidden = true; document.body.style.overflow = ""; lbState.imgs = []; }
+    function close() { lb.setAttribute("aria-hidden", "true"); lbState.imgs = []; imgEl.removeAttribute("src"); }
     function step(d) { if (lbState.imgs.length) { lbState.idx = (lbState.idx + d + lbState.imgs.length) % lbState.imgs.length; show(); } }
 
-    function loadPC() {
-      var c = client(); if (!c) { listEl.innerHTML = ""; return; }
-      var key = photoKey();
-      listEl.innerHTML = '<div class="cm-loading">불러오는 중…</div>';
-      c.from("photo_comments").select("*").eq("photo_key", key).order("created_at", { ascending: true })
-        .then(function (res) {
-          if (photoKey() !== key || lb.hidden) return;   // 그새 사진 이동/닫힘
-          var rows = res.data || [];
-          listEl.innerHTML = rows.length ? rows.map(commentItem).join("") : '<div class="cm-empty">첫 댓글을 남겨보세요.</div>';
-        });
-    }
-
     lb.addEventListener("click", function (e) {
-      if (e.target.closest(".cm-lb-close")) return close();
-      if (e.target.closest(".prev")) return step(-1);
-      if (e.target.closest(".next")) return step(1);
-      if (e.target === lb || e.target.classList.contains("cm-lb-stage")) return close();
+      if (e.target.closest(".lb-close")) return close();
+      if (e.target.closest(".lb-prev")) return step(-1);
+      if (e.target.closest(".lb-next")) return step(1);
+      if (e.target === lb) return close();
     });
-
-    listEl.addEventListener("click", function (e) {
-      var del = e.target.closest && e.target.closest(".cm-del"); if (!del) return;
-      var it = del.closest(".cm-item"); var id = it && it.getAttribute("data-id"); if (!id) return;
-      var pass = global.prompt("삭제하려면 연구실 암호를 입력하세요."); if (pass == null) return;
-      var c = client(); if (!c) return;
-      c.rpc("delete_photo_comment", { p_id: Number(id), p_passcode: pass.trim() }).then(function (res) {
-        if (res.error) { global.alert(/invalid_passcode/i.test(res.error.message || "") ? "암호가 올바르지 않습니다." : "삭제 실패"); return; }
-        loadPC();
-      });
-    });
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var name = form.querySelector(".cm-name").value.trim();
-      var pass = form.querySelector(".cm-pass").value.trim();
-      var body = form.querySelector(".cm-body").value.trim();
-      var msg = form.querySelector(".cm-msg");
-      if (!name || !pass || !body) { msg.textContent = "이름·암호·내용을 입력하세요."; return; }
-      var c = client(); if (!c) return;
-      var btn = form.querySelector(".cm-submit"); btn.disabled = true; msg.textContent = "등록 중…";
-      c.rpc("add_photo_comment", { p_photo_key: photoKey(), p_name: name, p_body: body, p_passcode: pass }).then(function (res) {
-        btn.disabled = false;
-        if (res.error) {
-          var m = res.error.message || "";
-          msg.textContent = /invalid_passcode/i.test(m) ? "암호가 올바르지 않습니다."
-            : /schema cache|find the function|photo_comments/i.test(m) ? "사진 댓글은 아직 설정 전이에요(관리자: comments-photos.sql 실행 필요)."
-            : "등록 실패: " + m;
-          return;
-        }
-        form.querySelector(".cm-body").value = ""; msg.textContent = "";
-        loadPC();
-      });
-    });
-
+    // 캡처 단계에서 먼저 받아, Esc 가 아래에 깔린 뉴스 글 모달까지 닫지 않게 함
     global.addEventListener("keydown", function (e) {
-      if (lb.hidden) return;
+      if (!lbOpen()) return;
       var tag = (e.target && e.target.tagName || "").toLowerCase();
-      if (e.key === "Escape") return close();
+      if (e.key === "Escape") { e.stopImmediatePropagation(); return close(); }
       if (tag === "input" || tag === "textarea") return;   // 입력 중엔 화살표로 넘기지 않음
       if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "ArrowRight") step(1);
-    });
+    }, true);
 
     lb.openWith = function (list, start, parent) {
       lbState.imgs = list.slice(); lbState.idx = start || 0; lbState.parent = String(parent || "");
-      form.querySelector(".cm-pass").value = ""; form.querySelector(".cm-body").value = "";
-      form.querySelector(".cm-msg").textContent = "";
-      lb.hidden = false; document.body.style.overflow = "hidden"; show();
+      lb.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; show();
     };
     return lb;
   }
   function openGallery(list, start, parent) { if (list && list.length) ensureLightbox().openWith(list, start, parent); }
 
-  function mount(root) {
-    var boxes = (root || document).querySelectorAll(".ni-comments[data-news]");
-    Array.prototype.forEach.call(boxes, setup);
-  }
-
-  function setup(box) {
-    var c = client();
-    if (!c) { box.innerHTML = ""; return; }        // 미설정 시 아무것도 표시 안 함
-    var news = box.getAttribute("data-news") || "";
-
-    box.innerHTML =
-      '<button type="button" class="cm-toggle">💬 댓글 <span class="cm-count"></span></button>' +
-      '<div class="cm-panel" hidden>' +
-        '<div class="cm-list"></div>' +
-        '<form class="cm-form">' +
-          '<div class="cm-row">' +
-            '<input class="cm-name" maxlength="40" placeholder="이름" autocomplete="off" required>' +
-            '<input class="cm-pass" type="password" inputmode="numeric" maxlength="20" placeholder="연구실 암호" autocomplete="off" required>' +
-          "</div>" +
-          '<textarea class="cm-body" rows="2" maxlength="2000" placeholder="댓글을 입력하세요" required></textarea>' +
-          '<div class="cm-preview" hidden></div>' +
-          '<div class="cm-actions">' +
-            '<button type="button" class="cm-photo" title="사진 첨부">' +
-              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>' +
-              "<span>사진</span></button>" +
-            '<input type="file" class="cm-file" accept="image/*" multiple hidden>' +
-            '<span class="cm-msg"></span>' +
-            '<button type="submit" class="cm-submit">등록</button>' +
-          "</div>" +
-        "</form>" +
-      "</div>";
-
-    var toggle = box.querySelector(".cm-toggle");
-    var panel = box.querySelector(".cm-panel");
-    var listEl = box.querySelector(".cm-list");
-    var countEl = box.querySelector(".cm-count");
-    var form = box.querySelector(".cm-form");
-    var loaded = false;
-    var listRows = [];
-
-    toggle.addEventListener("click", function () {
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden && !loaded) { loaded = true; load(); }
-    });
-    updateCount();
-
-    function updateCount() {
-      c.from("comments").select("id", { count: "exact", head: true }).eq("news_id", news)
-        .then(function (res) { if (res.count != null) countEl.textContent = "(" + res.count + ")"; });
-    }
-    function load() {
-      listEl.innerHTML = '<div class="cm-loading">불러오는 중…</div>';
-      c.from("comments").select("*").eq("news_id", news).order("created_at", { ascending: true })
-        .then(function (res) {
-          var rows = res.data || [];
-          listRows = rows;
-          countEl.textContent = "(" + rows.length + ")";
-          listEl.innerHTML = rows.length ? rows.map(item).join("") : '<div class="cm-empty">첫 댓글을 남겨보세요.</div>';
-        });
-    }
-    function item(r) {
-      var imgs = imagesOf(r);
-      var gallery = "";
-      if (imgs.length) {
-        gallery = '<div class="cm-imgwrap' + (imgs.length > 1 ? " multi" : "") + '" data-id="' + r.id + '" role="button" tabindex="0" title="사진 보기">' +
-          '<img class="cm-img" src="' + esc(imgs[0]) + '" alt="첨부 이미지" loading="lazy">' +
-          (imgs.length > 1 ? '<span class="cm-more-photos">+' + (imgs.length - 1) + " 더보기</span>" : "") +
-          "</div>";
-      }
-      return '<div class="cm-item" data-id="' + r.id + '">' +
-        '<div class="cm-avatar">' + esc(initialOf(r.name)) + "</div>" +
-        '<div class="cm-bodywrap">' +
-          '<div class="cm-meta"><b class="cm-who">' + esc(r.name) + "</b>" +
-          '<span class="cm-when">' + esc(fmt(r.created_at)) + "</span>" +
-          '<button type="button" class="cm-del" title="삭제">✕</button></div>' +
-          (r.body && r.body.trim() ? '<div class="cm-text">' + richText(r.body) + "</div>" : "") +
-          gallery +
-        "</div>" +
-      "</div>";
-    }
-
-    // ── 사진 첨부(여러 장): 버튼 → 파일 선택 → 리사이즈 → 미리보기 스트립 ──
-    var MAX_PHOTOS = 6;
-    var pendingImgs = [];
-    var fileInput = form.querySelector(".cm-file");
-    var photoBtn = form.querySelector(".cm-photo");
-    var preview = form.querySelector(".cm-preview");
-    var formMsg = form.querySelector(".cm-msg");
-    photoBtn.addEventListener("click", function () { fileInput.click(); });
-    fileInput.addEventListener("change", function () {
-      var files = fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
-      fileInput.value = "";
-      if (!files.length) return;
-      var room = MAX_PHOTOS - pendingImgs.length;
-      if (room <= 0) { formMsg.textContent = "사진은 최대 " + MAX_PHOTOS + "장까지예요."; return; }
-      if (files.length > room) formMsg.textContent = "최대 " + MAX_PHOTOS + "장까지만 담겼어요.";
-      else formMsg.textContent = "사진 처리 중…";
-      Promise.all(files.slice(0, room).map(function (f) {
-        return resizeImage(f, 1000, 0.82)
-          .then(function (uri) { return uri.length > 850000 ? resizeImage(f, 760, 0.72) : uri; })
-          .catch(function () { return null; });
-      })).then(function (uris) {
-        var added = 0;
-        uris.forEach(function (u) { if (u && u.length <= 850000) { pendingImgs.push(u); added++; } });
-        if (!added && !pendingImgs.length) formMsg.textContent = "이미지를 처리하지 못했어요(JPG/PNG 권장).";
-        else if (formMsg.textContent === "사진 처리 중…") formMsg.textContent = "";
-        renderPreview();
-      });
-    });
-    function renderPreview() {
-      if (!pendingImgs.length) { preview.hidden = true; preview.innerHTML = ""; return; }
-      preview.hidden = false;
-      preview.innerHTML = pendingImgs.map(function (u, i) {
-        return '<span class="cm-thumb"><img src="' + esc(u) + '"><button type="button" class="cm-imgdel" data-i="' + i + '" title="사진 제거">✕</button></span>';
-      }).join("");
-    }
-    preview.addEventListener("click", function (e) {
-      var del = e.target.closest && e.target.closest(".cm-imgdel"); if (!del) return;
-      pendingImgs.splice(Number(del.getAttribute("data-i")), 1);
-      renderPreview();
-    });
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var name = form.querySelector(".cm-name").value.trim();
-      var pass = form.querySelector(".cm-pass").value.trim();
-      var body = form.querySelector(".cm-body").value.trim();
-      var msg = form.querySelector(".cm-msg");
-      if (!name || !pass || (!body && !pendingImgs.length)) { msg.textContent = "이름·암호·내용(또는 사진)을 입력하세요."; return; }
-      var btn = form.querySelector(".cm-submit"); btn.disabled = true; msg.textContent = "등록 중…";
-      var params = { p_news_id: news, p_name: name, p_body: body, p_passcode: pass };
-      if (pendingImgs.length) params.p_images = pendingImgs;   // 사진 있을 때만 전송(구버전 함수와도 호환)
-      c.rpc("add_comment", params).then(function (res) {
-        btn.disabled = false;
-        if (res.error) {
-          var m = res.error.message || "";
-          msg.textContent = /invalid_passcode/i.test(m) ? "암호가 올바르지 않습니다."
-            : /too_many_images/i.test(m) ? "사진은 최대 " + MAX_PHOTOS + "장까지예요."
-            : /image_too_large/i.test(m) ? "사진 용량이 너무 큽니다. 더 작은 이미지를 사용하세요."
-            : /p_image|schema cache|find the function/i.test(m) ? "사진 첨부는 아직 설정 전이에요(관리자: comments-photos.sql 실행 필요)."
-            : "등록 실패: " + m;
-          return;
-        }
-        form.querySelector(".cm-body").value = ""; form.querySelector(".cm-pass").value = ""; msg.textContent = "";
-        pendingImgs = []; renderPreview();
-        load();
-      });
-    });
-
-    listEl.addEventListener("click", function (e) {
-      var wrap = e.target.closest && e.target.closest(".cm-imgwrap");
-      if (wrap) {
-        var wid = wrap.getAttribute("data-id");
-        var wr = listRows.filter(function (x) { return String(x.id) === wid; })[0];
-        if (wr) openGallery(imagesOf(wr), 0, wr.id);
-        return;
-      }
-      var del = e.target.closest && e.target.closest(".cm-del"); if (!del) return;
-      var it = del.closest(".cm-item"); var id = it && it.getAttribute("data-id"); if (!id) return;
-      var pass = global.prompt("삭제하려면 연구실 암호를 입력하세요."); if (pass == null) return;
-      c.rpc("delete_comment", { p_id: Number(id), p_passcode: pass.trim() }).then(function (res) {
-        if (res.error) { global.alert(/invalid_passcode/i.test(res.error.message || "") ? "암호가 올바르지 않습니다." : "삭제 실패"); return; }
-        load();
-      });
-    });
-  }
-
-  // ============ 앨범 포스트 모달용 댓글 (목록 + 한 줄 입력) ============
+  // ============ 포스트 모달용 댓글 (목록 + 한 줄 입력) — 앨범·뉴스·댓글 사진 공용 ============
   // listEl: 댓글 목록이 들어갈 곳 / formEl: 입력창이 들어갈 곳
-  // 이름·암호 칸은 입력창에 포커스가 가거나 글자가 있을 때만 펼쳐짐.
+  // opts.news: 뉴스 댓글(comments 테이블, 사진 첨부 가능). 없으면 앨범·사진 댓글(photo_comments 테이블).
+  // 이름·암호 칸은 입력창에 포커스가 가거나 내용이 있을 때만 펼쳐짐.
   // "이름 기억" 체크 → 등록 시 이 브라우저(localStorage)에 이름 저장, 체크 해제 → 저장된 이름 삭제.
-  var NAME_KEY = "lit-cmt-name", KEEP_KEY = "lit-cmt-keep";
+  var NAME_KEY = "lit-cmt-name", KEEP_KEY = "lit-cmt-keep", MAX_PHOTOS = 6;
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function fmtDay(ts) { return fmt(ts).slice(0, 10); }
 
   function postItem(r) {
+    var imgs = imagesOf(r);
+    var gallery = imgs.length
+      ? '<button type="button" class="pc-imgs" aria-label="사진 보기"><img src="' + esc(imgs[0]) + '" alt="첨부 이미지" loading="lazy">' +
+        (imgs.length > 1 ? '<span class="pc-more">+' + (imgs.length - 1) + "</span>" : "") + "</button>"
+      : "";
     return '<div class="pc-item" data-id="' + r.id + '">' +
-      '<p class="pc-text"><b class="pc-who-name">' + esc(r.name) + "</b>" + richText(r.body) + "</p>" +
+      '<p class="pc-text"><b class="pc-who-name">' + esc(r.name) + "</b>" + (r.body && r.body.trim() ? richText(r.body) : "") + "</p>" +
+      gallery +
       '<div class="pc-meta"><span title="' + esc(fmt(r.created_at)) + '">' + esc(fmtDay(r.created_at)) + "</span>" +
       '<button type="button" class="pc-del">삭제</button></div>' +
     "</div>";
   }
 
-  function mountPanel(listEl, key, formEl) {
+  function mountPanel(listEl, key, formEl, opts) {
+    opts = opts || {};
+    var isNews = !!opts.news;
+    var TABLE = isNews ? "comments" : "photo_comments";
+    var COL = isNews ? "news_id" : "photo_key";
     formEl.innerHTML =
       '<form class="pc-form" autocomplete="off">' +
         '<div class="pc-who">' +
@@ -383,8 +168,11 @@
           '<input class="pc-pass" type="password" inputmode="numeric" maxlength="20" placeholder="연구실 암호" aria-label="연구실 암호" autocomplete="off">' +
           '<label class="pc-keep"><input type="checkbox" class="pc-keepbox"><span>이름 기억</span></label>' +
         "</div>" +
+        (isNews ? '<div class="pc-preview" hidden></div>' : "") +
         '<div class="pc-line">' +
           '<textarea class="pc-body" rows="1" maxlength="2000" placeholder="댓글 달기…" aria-label="댓글"></textarea>' +
+          (isNews ? '<button type="button" class="pc-photo" aria-label="사진 첨부" title="사진 첨부">' + ICO_PHOTO + "</button>" +
+                    '<input type="file" class="pc-file" accept="image/*" multiple hidden>' : "") +
           '<button type="submit" class="pc-send" disabled>게시</button>' +
         "</div>" +
         '<p class="pc-msg"></p>' +
@@ -396,19 +184,23 @@
     var bodyEl = form.querySelector(".pc-body");
     var sendEl = form.querySelector(".pc-send");
     var msg = form.querySelector(".pc-msg");
+    var preview = form.querySelector(".pc-preview");
+    var fileInput = form.querySelector(".pc-file");
     var curKey = key || "";
+    var rows = [];
+    var pendingImgs = [];
 
     nameEl.value = lsGet(NAME_KEY) || "";
     keepEl.checked = lsGet(KEEP_KEY) !== "0";
 
-    function syncBody() {
-      var has = !!bodyEl.value.trim();
+    function sync() {
+      var has = !!bodyEl.value.trim() || pendingImgs.length > 0;
       sendEl.disabled = !has;
       form.classList.toggle("has", has);
       bodyEl.style.height = "auto";
       bodyEl.style.height = Math.min(bodyEl.scrollHeight, 96) + "px";
     }
-    bodyEl.addEventListener("input", syncBody);
+    bodyEl.addEventListener("input", sync);
     // Enter = 게시, Shift+Enter = 줄바꿈 (한글 조합 중 Enter 는 무시)
     bodyEl.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -417,23 +209,66 @@
       }
     });
 
+    // ── 사진 첨부(뉴스 댓글만): 파일 선택 → 리사이즈 → 미리보기 ──
+    function renderPreview() {
+      if (!preview) return;
+      preview.hidden = !pendingImgs.length;
+      preview.innerHTML = pendingImgs.map(function (u, i) {
+        return '<span class="pc-thumb"><img src="' + esc(u) + '" alt=""><button type="button" class="pc-imgdel" data-i="' + i + '" aria-label="사진 제거">✕</button></span>';
+      }).join("");
+      sync();
+    }
+    if (isNews) {
+      form.querySelector(".pc-photo").addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function () {
+        var files = fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
+        fileInput.value = "";
+        if (!files.length) return;
+        var room = MAX_PHOTOS - pendingImgs.length;
+        if (room <= 0) { msg.textContent = "사진은 최대 " + MAX_PHOTOS + "장까지예요."; return; }
+        msg.textContent = files.length > room ? "최대 " + MAX_PHOTOS + "장까지만 담겼어요." : "사진 처리 중…";
+        Promise.all(files.slice(0, room).map(function (f) {
+          return resizeImage(f, 1000, 0.82)
+            .then(function (uri) { return uri.length > 850000 ? resizeImage(f, 760, 0.72) : uri; })
+            .catch(function () { return null; });
+        })).then(function (uris) {
+          var added = 0;
+          uris.forEach(function (u) { if (u && u.length <= 850000) { pendingImgs.push(u); added++; } });
+          if (!added && !pendingImgs.length) msg.textContent = "이미지를 처리하지 못했어요(JPG/PNG 권장).";
+          else if (msg.textContent === "사진 처리 중…") msg.textContent = "";
+          renderPreview();
+        });
+      });
+      preview.addEventListener("click", function (e) {
+        var del = e.target.closest && e.target.closest(".pc-imgdel"); if (!del) return;
+        pendingImgs.splice(Number(del.getAttribute("data-i")), 1);
+        renderPreview();
+      });
+    }
+
     function load() {
-      var c = client(); if (!c || !curKey) { listEl.innerHTML = ""; return; }
+      var c = client(); if (!c || !curKey) { rows = []; listEl.innerHTML = ""; return; }
       var key0 = curKey;
       listEl.innerHTML = '<div class="pc-empty">불러오는 중…</div>';
-      c.from("photo_comments").select("*").eq("photo_key", key0).order("created_at", { ascending: true })
+      c.from(TABLE).select("*").eq(COL, key0).order("created_at", { ascending: true })
         .then(function (res) {
           if (curKey !== key0) return;
-          var rows = res.data || [];
+          rows = res.data || [];
           listEl.innerHTML = rows.length ? rows.map(postItem).join("") : '<div class="pc-empty">첫 댓글을 남겨보세요.</div>';
         });
     }
     listEl.addEventListener("click", function (e) {
-      var del = e.target.closest && e.target.closest(".pc-del"); if (!del) return;
-      var it = del.closest(".pc-item"); var id = it && it.getAttribute("data-id"); if (!id) return;
+      var it = e.target.closest && e.target.closest(".pc-item"); if (!it) return;
+      var id = it.getAttribute("data-id");
+      if (e.target.closest(".pc-imgs")) {
+        var row = rows.filter(function (x) { return String(x.id) === id; })[0];
+        if (row) openGallery(imagesOf(row), 0, row.id);
+        return;
+      }
+      if (!e.target.closest(".pc-del") || !id) return;
       var pass = global.prompt("삭제하려면 연구실 암호를 입력하세요."); if (pass == null) return;
       var c = client(); if (!c) return;
-      c.rpc("delete_photo_comment", { p_id: Number(id), p_passcode: pass.trim() }).then(function (res) {
+      c.rpc(isNews ? "delete_comment" : "delete_photo_comment", { p_id: Number(id), p_passcode: pass.trim() }).then(function (res) {
         if (res.error) { global.alert(/invalid_passcode/i.test(res.error.message || "") ? "암호가 올바르지 않습니다." : "삭제 실패"); return; }
         load();
       });
@@ -441,7 +276,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var name = nameEl.value.trim(), pass = passEl.value.trim(), body = bodyEl.value.trim();
-      if (!body) return;
+      if (!body && !pendingImgs.length) return;
       if (!name || !pass) {
         msg.textContent = "이름과 연구실 암호를 입력하세요.";
         form.classList.add("has");
@@ -449,13 +284,22 @@
         return;
       }
       var c = client(); if (!c || !curKey) return;
+      var params;
+      if (isNews) {
+        params = { p_news_id: curKey, p_name: name, p_body: body, p_passcode: pass };
+        if (pendingImgs.length) params.p_images = pendingImgs;   // 사진 있을 때만 전송(구버전 함수와도 호환)
+      } else {
+        params = { p_photo_key: curKey, p_name: name, p_body: body, p_passcode: pass };
+      }
       sendEl.disabled = true; msg.textContent = "등록 중…";
-      c.rpc("add_photo_comment", { p_photo_key: curKey, p_name: name, p_body: body, p_passcode: pass }).then(function (res) {
+      c.rpc(isNews ? "add_comment" : "add_photo_comment", params).then(function (res) {
         if (res.error) {
           sendEl.disabled = false;
           var m = res.error.message || "";
           msg.textContent = /invalid_passcode/i.test(m) ? "암호가 올바르지 않습니다."
-            : /schema cache|find the function|photo_comments/i.test(m) ? "댓글 기능이 아직 설정 전이에요(관리자: comments-photos.sql 실행 필요)."
+            : /too_many_images/i.test(m) ? "사진은 최대 " + MAX_PHOTOS + "장까지예요."
+            : /image_too_large/i.test(m) ? "사진 용량이 너무 큽니다. 더 작은 이미지를 사용하세요."
+            : /p_image|schema cache|find the function|photo_comments/i.test(m) ? "댓글 기능이 아직 설정 전이에요(관리자: comments-photos.sql 실행 필요)."
             : "등록 실패: " + m;
           return;
         }
@@ -463,7 +307,8 @@
         if (keepEl.checked) { lsSet(NAME_KEY, name); lsSet(KEEP_KEY, "1"); }
         else { lsSet(NAME_KEY, null); lsSet(KEEP_KEY, "0"); }
         bodyEl.value = ""; passEl.value = ""; msg.textContent = "";
-        syncBody();
+        pendingImgs = []; renderPreview();
+        sync();
         load();
       });
     });
@@ -472,7 +317,8 @@
       setKey: function (k) {
         curKey = k || "";
         passEl.value = ""; bodyEl.value = ""; msg.textContent = "";
-        syncBody();
+        pendingImgs = []; renderPreview();
+        sync();
         load();
       },
       reload: load
@@ -552,9 +398,9 @@
   function mountNewsCount(el, newsId) {
     var c = client(); if (!c || !newsId) { el.textContent = ""; return; }
     c.from("comments").select("id", { count: "exact", head: true }).eq("news_id", newsId)
-      .then(function (res) { if (res.count != null) el.innerHTML = '<span class="cmt-badge2">💬 ' + res.count + "</span>"; });
+      .then(function (res) { if (res.count != null) el.innerHTML = statHtml(ICO_BUBBLE, res.count); });
   }
 
-  global.LitComments = { mount: mount, mountPanel: mountPanel, count: mountCommentCount, newsCount: mountNewsCount, client: client };
+  global.LitComments = { mountPanel: mountPanel, count: mountCommentCount, newsCount: mountNewsCount, client: client };
   global.LitLikes = { mount: mountLike, count: mountLikeCount };
 })(window);

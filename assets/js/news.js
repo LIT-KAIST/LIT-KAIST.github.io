@@ -61,7 +61,7 @@
   }
   function tagHtml(row) {
     var t = newsType(row);
-    return '<span class="ni-tag">' + t.emoji + " " + esc(lang() === "en" ? t.en : t.ko) + "</span>";
+    return '<span class="ni-tag">' + esc(lang() === "en" ? t.en : t.ko) + "</span>";
   }
 
   // 대표 이미지(1장) + 관련 앨범 연동 링크
@@ -90,7 +90,7 @@
     return items.map(function (u) {
       var label = u.replace(/^https?:\/\//, "").replace(/\/$/, "");
       if (label.length > 40) label = label.slice(0, 38) + "…";
-      return '<a class="ni-link" href="' + esc(u) + '" target="_blank" rel="noopener">🔗 ' + esc(label) + "</a>";
+      return '<a class="ni-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + "</a>";
     }).join("");
   }
 
@@ -148,21 +148,97 @@
       );
     }
 
-    function render() {
+    /* ---------- 필터: 연도 · 분류 드롭다운 + 지우기 ---------- */
+    var fYear = "all", fType = "all";
+    var filterEl = document.createElement("div");
+    filterEl.className = "nf-bar";
+    mount.parentNode.insertBefore(filterEl, mount);
+    var ICO_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    var ICO_CLEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    function L(ko, en) { return lang() === "en" ? en : ko; }
+    function typeKey(r) { return r._type || (r._type = newsType(r).key); }
+    function yearOf(r) { return (r.year || "").trim(); }
+    function typeLabel(k) {
+      if (k === "news") return L("소식", "News");
+      for (var i = 0; i < TYPES.length; i++) { if (TYPES[i].key === k) return L(TYPES[i].ko, TYPES[i].en); }
+      return k;
+    }
+    function matches(r, y, t) { return (y === "all" || yearOf(r) === y) && (t === "all" || typeKey(r) === t); }
+    function countOf(y, t) { return news.filter(function (r) { return matches(r, y, t); }).length; }
+
+    function dropdown(name, label, cur, curLabel, options) {
+      return '<div class="nf-dd' + (cur !== "all" ? " on" : "") + '" data-dd="' + name + '">' +
+        '<button type="button" class="nf-btn" aria-haspopup="listbox" aria-expanded="false">' +
+          '<span class="nf-label">' + esc(label) + '</span><span class="nf-val">' + esc(curLabel) + "</span>" + ICO_DOWN +
+        "</button>" +
+        '<div class="nf-menu" role="listbox" hidden>' +
+          options.map(function (o) {
+            return '<button type="button" class="nf-opt" role="option" data-val="' + esc(o.val) + '" aria-selected="' + (o.val === cur) + '">' +
+              "<span>" + esc(o.label) + "</span><b>" + o.n + "</b></button>";
+          }).join("") +
+        "</div></div>";
+    }
+    function buildFilter(shown) {
       var years = [];
-      news.forEach(function (r) { var y = (r.year || "").trim(); if (y && years.indexOf(y) < 0) years.push(y); });
+      news.forEach(function (r) { var y = yearOf(r); if (y && years.indexOf(y) < 0) years.push(y); });
+      years.sort(function (a, b) { return b - a; });
+      var yearOpts = [{ val: "all", label: L("전체", "All"), n: countOf("all", fType) }]
+        .concat(years.map(function (y) { return { val: y, label: y, n: countOf(y, fType) }; }));
+      var keys = TYPES.map(function (t) { return t.key; }).concat(["news"])
+        .filter(function (k) { return countOf("all", k) > 0; });
+      var typeOpts = [{ val: "all", label: L("전체", "All"), n: countOf(fYear, "all") }]
+        .concat(keys.map(function (k) { return { val: k, label: typeLabel(k), n: countOf(fYear, k) }; }));
+      var active = fYear !== "all" || fType !== "all";
+      filterEl.innerHTML =
+        dropdown("year", L("연도", "Year"), fYear, fYear === "all" ? L("전체", "All") : fYear, yearOpts) +
+        dropdown("type", L("분류", "Type"), fType, fType === "all" ? L("전체", "All") : typeLabel(fType), typeOpts) +
+        (active ? '<button type="button" class="nf-clear">' + ICO_CLEAR + L("필터 지우기", "Clear filters") + "</button>" : "") +
+        '<span class="nf-count">' + (lang() === "en" ? shown + (shown === 1 ? " item" : " items") : shown + "건") + "</span>";
+    }
+    function closeMenus(except) {
+      Array.prototype.forEach.call(filterEl.querySelectorAll(".nf-dd"), function (dd) {
+        if (dd === except) return;
+        dd.querySelector(".nf-menu").hidden = true;
+        dd.querySelector(".nf-btn").setAttribute("aria-expanded", "false");
+      });
+    }
+    filterEl.addEventListener("click", function (e) {
+      if (e.target.closest(".nf-clear")) { fYear = "all"; fType = "all"; render(); return; }
+      var opt = e.target.closest(".nf-opt");
+      if (opt) {
+        var which = opt.closest(".nf-dd").getAttribute("data-dd");
+        if (which === "year") fYear = opt.getAttribute("data-val"); else fType = opt.getAttribute("data-val");
+        render();
+        var again = filterEl.querySelector('.nf-dd[data-dd="' + which + '"] .nf-btn'); if (again) again.focus();
+        return;
+      }
+      var btn = e.target.closest(".nf-btn"); if (!btn) return;
+      var dd = btn.closest(".nf-dd"), menu = dd.querySelector(".nf-menu");
+      closeMenus(dd);
+      menu.hidden = !menu.hidden;
+      btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+    });
+    document.addEventListener("click", function (e) { if (!filterEl.contains(e.target)) closeMenus(null); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(null); });
+
+    function render() {
+      var shownList = news.filter(function (r) { return matches(r, fYear, fType); });
+      var years = [];
+      shownList.forEach(function (r) { var y = yearOf(r); if (y && years.indexOf(y) < 0) years.push(y); });
       years.sort(function (a, b) { return b - a; });
       var html = years.map(function (y) {
-        var list = news.filter(function (r) { return (r.year || "").trim() === y; });
+        var list = shownList.filter(function (r) { return yearOf(r) === y; });
         return '<section class="news-year"><h2 class="year">' + esc(y) +
           ' <span class="year-count">' + list.length + "</span></h2>" +
           '<div class="news-grid">' + list.map(itemHtml).join("") + "</div></section>";
       }).join("");
-      mount.innerHTML = html || '<p class="muted">뉴스가 없습니다.</p>';
+      buildFilter(shownList.length);
+      mount.innerHTML = html || '<p class="muted" style="padding:24px 0">' +
+        (news.length ? L("조건에 맞는 뉴스가 없습니다.", "No news matches these filters.") : L("뉴스가 없습니다.", "No news yet.")) + "</p>";
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
-      if (global.LitLikes) {
+      if (global.LitLikes && global.LitLikes.count) {
         Array.prototype.forEach.call(mount.querySelectorAll(".ni-like[data-key]"), function (el) {
-          global.LitLikes.mount(el, el.getAttribute("data-key"));
+          global.LitLikes.count(el, el.getAttribute("data-key"));
         });
       }
       if (global.LitComments && global.LitComments.newsCount) {
@@ -186,7 +262,7 @@
 
     // 카드 클릭 → 확대 모달 (좋아요·수정·삭제·링크 클릭은 제외)
     mount.addEventListener("click", function (e) {
-      if (e.target.closest(".ni-like") || e.target.closest(".ni-edit") || e.target.closest(".ni-del") || e.target.closest("a")) return;
+      if (e.target.closest(".ni-edit") || e.target.closest(".ni-del") || e.target.closest("a")) return;
       var art = e.target.closest(".news-item"); if (!art) return;
       var row = news.filter(function (r) { return slug(r.date) === art.id; })[0];
       if (row) openNews(row);
@@ -583,8 +659,17 @@
   }
 
   /* ====================== 뉴스 확대 모달 ====================== */
-  var TYPE_COLORS = { paper: "#2563eb", award: "#d97706", event: "#059669", people: "#7c3aed", obituary: "#64748b", news: "#475569" };
-  var newsModal = null;
+  var TYPE_COLORS = { paper: "#2563eb", award: "#b45309", event: "#047857", people: "#7c3aed", obituary: "#64748b", news: "#475569" };
+  var newsModal = null, newsPanel = null, newsLikeN = 0;
+  var ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var ICO_CMT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>';
+  function paintNewsLikes() {
+    if (!newsModal) return;
+    newsModal.querySelector(".lb-liken").textContent = newsLikeN > 0
+      ? (lang() === "en" ? newsLikeN + (newsLikeN === 1 ? " like" : " likes") : "좋아요 " + newsLikeN + "개")
+      : "";
+  }
+  // 글 모달 (앨범 포스트 모달의 글 버전): 분류·날짜 → 제목·본문 → 댓글 → 좋아요 → 한 줄 입력
   function buildNewsModal() {
     if (newsModal) return newsModal;
     newsModal = document.createElement("div");
@@ -592,15 +677,31 @@
     newsModal.setAttribute("aria-hidden", "true");
     newsModal.innerHTML =
       '<div class="nm-backdrop"></div>' +
-      '<div class="nm-panel"><button class="nm-close" type="button" aria-label="닫기">&times;</button><div class="nm-body"></div></div>';
+      '<div class="nm-panel" role="dialog" aria-modal="true">' +
+        '<div class="nm-head"><div class="ni-head"></div>' +
+          '<button class="lb-close nm-close" type="button" aria-label="닫기">' + ICO_X + "</button></div>" +
+        '<div class="nm-body"><div class="nm-article"></div><div class="lb-cmts nm-cmts"></div></div>' +
+        '<div class="lb-acts">' +
+          '<div class="lb-actrow"><span class="ni-like"></span>' +
+          '<button class="lb-cmtbtn" type="button" aria-label="댓글 쓰기">' + ICO_CMT + "</button></div>" +
+          '<div class="lb-liken"></div>' +
+        "</div>" +
+        '<div class="lb-comp"></div>' +
+      "</div>";
     document.body.appendChild(newsModal);
+    if (global.LitComments && global.LitComments.mountPanel) {
+      newsPanel = global.LitComments.mountPanel(newsModal.querySelector(".nm-cmts"), null, newsModal.querySelector(".lb-comp"), { news: true });
+    }
     function close() {
       newsModal.setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
-      newsModal.querySelector(".nm-body").innerHTML = "";
+      newsModal.querySelector(".nm-article").innerHTML = "";
     }
     newsModal.querySelector(".nm-close").addEventListener("click", close);
     newsModal.querySelector(".nm-backdrop").addEventListener("click", close);
+    newsModal.querySelector(".lb-cmtbtn").addEventListener("click", function () {
+      var t = newsModal.querySelector(".pc-body"); if (t) t.focus();
+    });
     global.addEventListener("keydown", function (e) {
       if (newsModal.getAttribute("aria-hidden") === "false" && e.key === "Escape") close();
     });
@@ -612,26 +713,27 @@
     var panel = m.querySelector(".nm-panel");
     panel.setAttribute("data-type", t.key);
     panel.style.setProperty("--nt", TYPE_COLORS[t.key] || "#475569");
-    var body = m.querySelector(".nm-body");
     var img = (row.image || "").trim();
     var alb = (row.album || "").trim();
     var newsId = slug(row.date);
-    body.innerHTML =
+    m.querySelector(".nm-head .ni-head").innerHTML = tagHtml(row) + '<span class="ni-date">' + esc(dateLabel(row)) + "</span>";
+    m.querySelector(".nm-article").innerHTML =
       (img ? '<img class="nm-banner" src="' + esc(img) + '" alt="' + esc(pick(row, "title")) + '">' : "") +
-      '<div class="nm-inner">' +
-        '<div class="ni-head">' + tagHtml(row) + '<span class="ni-date">' + esc(dateLabel(row)) + "</span></div>" +
-        '<h2 class="nm-title">' + esc(pick(row, "title")) + "</h2>" +
-        '<div class="nm-content">' + nl2br(pick(row, "content")) + "</div>" +
-        (linksHtml(row) ? '<div class="ni-links">' + linksHtml(row) + "</div>" : "") +
-        (alb ? '<p class="nm-albumlink"><a href="album.html?a=' + encodeURIComponent(alb) + '">' + (lang() === "en" ? "See related album →" : "관련 앨범 보기 →") + "</a></p>" : "") +
-        '<div class="nm-foot"><span class="nm-foot-label">' + (lang() === "en" ? "Like & comments" : "좋아요 · 댓글") + '</span><span class="ni-like" data-key="news:' + esc(newsId) + '"></span></div>' +
-        '<div class="ni-comments" data-news="' + esc(newsId) + '"></div>' +
-      "</div>";
-    if (global.LitLikes) { var lk = body.querySelector(".ni-like"); if (lk) global.LitLikes.mount(lk, lk.getAttribute("data-key")); }
-    if (global.LitComments) { global.LitComments.mount(body); var tg = body.querySelector(".cm-toggle"); if (tg) tg.click(); }
+      '<h2 class="nm-title">' + esc(pick(row, "title")) + "</h2>" +
+      '<div class="nm-content">' + nl2br(pick(row, "content")) + "</div>" +
+      (linksHtml(row) ? '<div class="ni-links">' + linksHtml(row) + "</div>" : "") +
+      (alb ? '<p class="nm-albumlink"><a href="album.html?a=' + encodeURIComponent(alb) + '">' + (lang() === "en" ? "See related album →" : "관련 앨범 보기 →") + "</a></p>" : "");
+    newsLikeN = 0; paintNewsLikes();
+    if (global.LitLikes) {
+      global.LitLikes.mount(m.querySelector(".ni-like"), "news:" + newsId, {
+        icon: true,
+        onCount: function (n) { newsLikeN = n; paintNewsLikes(); }
+      });
+    }
+    if (newsPanel) newsPanel.setKey(newsId);
     m.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
-    body.scrollTop = 0;
+    m.querySelector(".nm-body").scrollTop = 0;
   }
 
   global.News = { initPage: initPage, renderRecent: renderRecent, renderLatest: renderLatest };
