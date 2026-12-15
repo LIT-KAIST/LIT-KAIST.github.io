@@ -178,50 +178,80 @@
     }
 
     /* ---------- 라이트박스 ---------- */
-    var lb, lbImg, lbVid, lbFig, lbCap, lbCounter, lbPrev, lbNext, lbSide, albumPanel, albumLikeEl;
-    var curImgs = [], curPos = 0, curRow = null;
+    var lb, lbImg, lbVid, lbFig, lbCap, lbDesc, lbCounter, lbPrev, lbNext, lbLiken, albumPanel, albumLikeEl;
+    var curImgs = [], curPos = 0, curRow = null, likeN = 0;
     var reduceMotion = global.matchMedia &&
       global.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    var ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    var ICO_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    var ICO_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+    var ICO_CMT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>';
+
+    function isEn() { return !!(global.LitI18n && global.LitI18n.get() === "en"); }
+    function paintLikes() {
+      if (!lbLiken) return;
+      lbLiken.textContent = likeN > 0
+        ? (isEn() ? likeN + (likeN === 1 ? " like" : " likes") : "좋아요 " + likeN + "개")
+        : "";
+    }
+
+    // 포스트 모달: 왼쪽 사진 / 오른쪽 제목 → 설명 → 댓글 → 좋아요 → 한 줄 입력
     function buildLightbox() {
       if (lb) return;
       lb = document.createElement("div");
       lb.className = "lightbox";
       lb.setAttribute("aria-hidden", "true");
       lb.innerHTML =
-        '<div class="lb-stage">' +
-          '<button class="lb-close" type="button" aria-label="닫기">&times;</button>' +
-          '<button class="lb-nav lb-prev" type="button" aria-label="이전">&#10094;</button>' +
-          '<figure class="lb-figure">' +
-            '<img class="lb-img" alt="">' +
-            '<video class="lb-vid" controls playsinline preload="metadata" style="display:none"></video>' +
-            '<figcaption class="lb-caption"></figcaption>' +
-          "</figure>" +
-          '<button class="lb-nav lb-next" type="button" aria-label="다음">&#10095;</button>' +
-          '<div class="lb-counter"></div>' +
-        "</div>" +
-        '<aside class="lb-side">' +
-          '<div class="lb-side-head"><span class="lb-side-title">이 앨범</span><span class="lb-like" id="albumLike"></span></div>' +
-          '<div class="lb-side-inner"></div>' +
-        "</aside>";
+        '<button class="lb-close lb-close-out" type="button" aria-label="닫기">' + ICO_X + "</button>" +
+        '<div class="lb-modal" role="dialog" aria-modal="true">' +
+          '<div class="lb-stage">' +
+            '<figure class="lb-figure">' +
+              '<img class="lb-img" alt="">' +
+              '<video class="lb-vid" controls playsinline preload="metadata" style="display:none"></video>' +
+            "</figure>" +
+            '<button class="lb-nav lb-prev" type="button" aria-label="이전">' + ICO_PREV + "</button>" +
+            '<button class="lb-nav lb-next" type="button" aria-label="다음">' + ICO_NEXT + "</button>" +
+            '<div class="lb-counter"></div>' +
+          "</div>" +
+          '<aside class="lb-side">' +
+            '<div class="lb-head">' +
+              '<div class="lb-caption"></div>' +
+              '<button class="lb-close lb-close-in" type="button" aria-label="닫기">' + ICO_X + "</button>" +
+            "</div>" +
+            '<div class="lb-scroll"><p class="lb-desc"></p><div class="lb-cmts"></div></div>' +
+            '<div class="lb-acts">' +
+              '<div class="lb-actrow"><span class="lb-like" id="albumLike"></span>' +
+              '<button class="lb-cmtbtn" type="button" aria-label="댓글 쓰기">' + ICO_CMT + "</button></div>" +
+              '<div class="lb-liken"></div>' +
+            "</div>" +
+            '<div class="lb-comp"></div>' +
+          "</aside>" +
+        "</div>";
       document.body.appendChild(lb);
       lbImg = lb.querySelector(".lb-img");
       lbVid = lb.querySelector(".lb-vid");
       lbFig = lb.querySelector(".lb-figure");
       lbCap = lb.querySelector(".lb-caption");
+      lbDesc = lb.querySelector(".lb-desc");
       lbCounter = lb.querySelector(".lb-counter");
       lbPrev = lb.querySelector(".lb-prev");
       lbNext = lb.querySelector(".lb-next");
-      lbSide = lb.querySelector(".lb-side-inner");
+      lbLiken = lb.querySelector(".lb-liken");
       albumLikeEl = lb.querySelector("#albumLike");
-      if (global.LitComments && global.LitComments.mountPanel) albumPanel = global.LitComments.mountPanel(lbSide, null);
+      if (global.LitComments && global.LitComments.mountPanel) {
+        albumPanel = global.LitComments.mountPanel(lb.querySelector(".lb-cmts"), null, lb.querySelector(".lb-comp"));
+      }
 
-      lb.querySelector(".lb-close").addEventListener("click", closeLightbox);
+      Array.prototype.forEach.call(lb.querySelectorAll(".lb-close"), function (b) {
+        b.addEventListener("click", closeLightbox);
+      });
+      lb.querySelector(".lb-cmtbtn").addEventListener("click", function () {
+        var t = lb.querySelector(".pc-body"); if (t) t.focus();
+      });
       lbPrev.addEventListener("click", function (e) { e.stopPropagation(); step(-1); });
       lbNext.addEventListener("click", function (e) { e.stopPropagation(); step(1); });
-      lb.addEventListener("click", function (e) {
-        if (e.target === lb || e.target.classList.contains("lb-stage")) closeLightbox();
-      });
+      lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
       document.addEventListener("keydown", function (e) {
         if (lb.getAttribute("aria-hidden") === "true") return;
         var tag = (e.target && e.target.tagName || "").toLowerCase();
@@ -240,7 +270,13 @@
       updateMeta();
       // 앨범 단위 댓글·좋아요 (사진을 넘겨도 동일 유지)
       if (albumPanel) albumPanel.setKey(albumKey(curRow));
-      if (albumLikeEl && global.LitLikes) global.LitLikes.mount(albumLikeEl, albumKey(curRow));
+      likeN = 0; paintLikes();
+      if (albumLikeEl && global.LitLikes) {
+        global.LitLikes.mount(albumLikeEl, albumKey(curRow), {
+          icon: true,
+          onCount: function (n) { likeN = n; paintLikes(); }
+        });
+      }
       lb.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
       if (!reduceMotion && lb.animate) {
@@ -271,17 +307,21 @@
       showImg({ type: "slide", dir: d > 0 ? 1 : -1 });
     }
 
-    // 제목/날짜/설명/카운터/네비/스택 표시 (이미지와 무관, 즉시)
+    // 제목/날짜/설명/카운터/네비 표시 (이미지와 무관, 즉시)
     function updateMeta() {
-      var multi = curImgs.length > 1;
+      var n = curImgs.length, multi = n > 1;
+      var desc = tx(curRow, "content");
       lbImg.alt = tx(curRow, "title") + " (" + (curPos + 1) + ")";
       lbCap.innerHTML =
         "<strong>" + esc(tx(curRow, "title")) + "</strong>" +
-        '<span class="lb-date">' + esc(dateLabel(curRow)) + "</span>" +
-        (tx(curRow, "content") ? '<span class="lb-desc">' + esc(tx(curRow, "content")) + "</span>" : "");
-      lbCounter.textContent = multi ? (curPos + 1) + " / " + curImgs.length : "";
+        '<span class="lb-date">' + esc(dateLabel(curRow)) +
+          (multi ? " · " + (isEn() ? n + " photos" : "사진 " + n + "장") : "") + "</span>";
+      lbDesc.textContent = desc;
+      lbDesc.style.display = desc ? "" : "none";
+      lbCounter.textContent = multi ? (curPos + 1) + " / " + n : "";
       lbPrev.style.display = multi ? "" : "none";
       lbNext.style.display = multi ? "" : "none";
+      paintLikes();
     }
 
     // 이미지 교체 + 애니메이션 (flip=썸네일에서 다가옴, zoom=가운데서 확대, slide=좌우 이동)

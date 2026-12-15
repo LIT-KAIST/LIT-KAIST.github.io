@@ -358,37 +358,79 @@
     });
   }
 
-  // ============ 재사용 댓글 패널 (앨범 라이트박스 등, 고정 키) ============
-  function mountPanel(container, key) {
-    container.innerHTML =
-      '<div class="cm-lb-title">댓글</div>' +
-      '<div class="cm-lb-list"></div>' +
-      '<form class="cm-form cm-lb-form">' +
-        '<div class="cm-row">' +
-          '<input class="cm-name" maxlength="40" placeholder="이름" autocomplete="off">' +
-          '<input class="cm-pass" type="password" inputmode="numeric" maxlength="20" placeholder="연구실 암호" autocomplete="off">' +
+  // ============ 앨범 포스트 모달용 댓글 (목록 + 한 줄 입력) ============
+  // listEl: 댓글 목록이 들어갈 곳 / formEl: 입력창이 들어갈 곳
+  // 이름·암호 칸은 입력창에 포커스가 가거나 글자가 있을 때만 펼쳐짐.
+  // "이름 기억" 체크 → 등록 시 이 브라우저(localStorage)에 이름 저장, 체크 해제 → 저장된 이름 삭제.
+  var NAME_KEY = "lit-cmt-name", KEEP_KEY = "lit-cmt-keep";
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function fmtDay(ts) { return fmt(ts).slice(0, 10); }
+
+  function postItem(r) {
+    return '<div class="pc-item" data-id="' + r.id + '">' +
+      '<p class="pc-text"><b class="pc-who-name">' + esc(r.name) + "</b>" + richText(r.body) + "</p>" +
+      '<div class="pc-meta"><span title="' + esc(fmt(r.created_at)) + '">' + esc(fmtDay(r.created_at)) + "</span>" +
+      '<button type="button" class="pc-del">삭제</button></div>' +
+    "</div>";
+  }
+
+  function mountPanel(listEl, key, formEl) {
+    formEl.innerHTML =
+      '<form class="pc-form" autocomplete="off">' +
+        '<div class="pc-who">' +
+          '<input class="pc-name" maxlength="40" placeholder="이름" aria-label="이름" autocomplete="off">' +
+          '<input class="pc-pass" type="password" inputmode="numeric" maxlength="20" placeholder="연구실 암호" aria-label="연구실 암호" autocomplete="off">' +
+          '<label class="pc-keep"><input type="checkbox" class="pc-keepbox"><span>이름 기억</span></label>' +
         "</div>" +
-        '<textarea class="cm-body" rows="2" maxlength="2000" placeholder="댓글 달기"></textarea>' +
-        '<div class="cm-actions"><span class="cm-msg"></span><button type="submit" class="cm-submit">등록</button></div>' +
+        '<div class="pc-line">' +
+          '<textarea class="pc-body" rows="1" maxlength="2000" placeholder="댓글 달기…" aria-label="댓글"></textarea>' +
+          '<button type="submit" class="pc-send" disabled>게시</button>' +
+        "</div>" +
+        '<p class="pc-msg"></p>' +
       "</form>";
-    var listEl = container.querySelector(".cm-lb-list");
-    var form = container.querySelector(".cm-lb-form");
+    var form = formEl.querySelector(".pc-form");
+    var nameEl = form.querySelector(".pc-name");
+    var passEl = form.querySelector(".pc-pass");
+    var keepEl = form.querySelector(".pc-keepbox");
+    var bodyEl = form.querySelector(".pc-body");
+    var sendEl = form.querySelector(".pc-send");
+    var msg = form.querySelector(".pc-msg");
     var curKey = key || "";
+
+    nameEl.value = lsGet(NAME_KEY) || "";
+    keepEl.checked = lsGet(KEEP_KEY) !== "0";
+
+    function syncBody() {
+      var has = !!bodyEl.value.trim();
+      sendEl.disabled = !has;
+      form.classList.toggle("has", has);
+      bodyEl.style.height = "auto";
+      bodyEl.style.height = Math.min(bodyEl.scrollHeight, 96) + "px";
+    }
+    bodyEl.addEventListener("input", syncBody);
+    // Enter = 게시, Shift+Enter = 줄바꿈 (한글 조합 중 Enter 는 무시)
+    bodyEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        if (form.requestSubmit) form.requestSubmit(); else sendEl.click();
+      }
+    });
 
     function load() {
       var c = client(); if (!c || !curKey) { listEl.innerHTML = ""; return; }
       var key0 = curKey;
-      listEl.innerHTML = '<div class="cm-loading">불러오는 중…</div>';
+      listEl.innerHTML = '<div class="pc-empty">불러오는 중…</div>';
       c.from("photo_comments").select("*").eq("photo_key", key0).order("created_at", { ascending: true })
         .then(function (res) {
           if (curKey !== key0) return;
           var rows = res.data || [];
-          listEl.innerHTML = rows.length ? rows.map(commentItem).join("") : '<div class="cm-empty">첫 댓글을 남겨보세요.</div>';
+          listEl.innerHTML = rows.length ? rows.map(postItem).join("") : '<div class="pc-empty">첫 댓글을 남겨보세요.</div>';
         });
     }
     listEl.addEventListener("click", function (e) {
-      var del = e.target.closest && e.target.closest(".cm-del"); if (!del) return;
-      var it = del.closest(".cm-item"); var id = it && it.getAttribute("data-id"); if (!id) return;
+      var del = e.target.closest && e.target.closest(".pc-del"); if (!del) return;
+      var it = del.closest(".pc-item"); var id = it && it.getAttribute("data-id"); if (!id) return;
       var pass = global.prompt("삭제하려면 연구실 암호를 입력하세요."); if (pass == null) return;
       var c = client(); if (!c) return;
       c.rpc("delete_photo_comment", { p_id: Number(id), p_passcode: pass.trim() }).then(function (res) {
@@ -398,23 +440,30 @@
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var name = form.querySelector(".cm-name").value.trim();
-      var pass = form.querySelector(".cm-pass").value.trim();
-      var body = form.querySelector(".cm-body").value.trim();
-      var msg = form.querySelector(".cm-msg");
-      if (!name || !pass || !body) { msg.textContent = "이름·암호·내용을 입력하세요."; return; }
+      var name = nameEl.value.trim(), pass = passEl.value.trim(), body = bodyEl.value.trim();
+      if (!body) return;
+      if (!name || !pass) {
+        msg.textContent = "이름과 연구실 암호를 입력하세요.";
+        form.classList.add("has");
+        (name ? passEl : nameEl).focus();
+        return;
+      }
       var c = client(); if (!c || !curKey) return;
-      var btn = form.querySelector(".cm-submit"); btn.disabled = true; msg.textContent = "등록 중…";
+      sendEl.disabled = true; msg.textContent = "등록 중…";
       c.rpc("add_photo_comment", { p_photo_key: curKey, p_name: name, p_body: body, p_passcode: pass }).then(function (res) {
-        btn.disabled = false;
         if (res.error) {
+          sendEl.disabled = false;
           var m = res.error.message || "";
           msg.textContent = /invalid_passcode/i.test(m) ? "암호가 올바르지 않습니다."
             : /schema cache|find the function|photo_comments/i.test(m) ? "댓글 기능이 아직 설정 전이에요(관리자: comments-photos.sql 실행 필요)."
             : "등록 실패: " + m;
           return;
         }
-        form.querySelector(".cm-body").value = ""; msg.textContent = "";
+        // 이름 기억: 체크 → 저장, 해제 → 저장된 이름 삭제
+        if (keepEl.checked) { lsSet(NAME_KEY, name); lsSet(KEEP_KEY, "1"); }
+        else { lsSet(NAME_KEY, null); lsSet(KEEP_KEY, "0"); }
+        bodyEl.value = ""; passEl.value = ""; msg.textContent = "";
+        syncBody();
         load();
       });
     });
@@ -422,7 +471,8 @@
     return {
       setKey: function (k) {
         curKey = k || "";
-        form.querySelector(".cm-pass").value = ""; form.querySelector(".cm-body").value = ""; form.querySelector(".cm-msg").textContent = "";
+        passEl.value = ""; bodyEl.value = ""; msg.textContent = "";
+        syncBody();
         load();
       },
       reload: load
@@ -442,15 +492,22 @@
   function likedMap() { try { return JSON.parse(localStorage.getItem("lit-liked") || "{}"); } catch (e) { return {}; } }
   function setLikedLocal(key, on) { var s = likedMap(); if (on) s[key] = 1; else delete s[key]; try { localStorage.setItem("lit-liked", JSON.stringify(s)); } catch (e) {} }
 
-  function mountLike(el, key) {
+  var ICO_HEART_LINE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/></svg>';
+
+  // opts.icon: 알약 버튼 대신 하트 아이콘만 (앨범 포스트 모달) / opts.onCount(n, liked): 개수 바뀔 때 호출
+  function mountLike(el, key, opts) {
+    opts = opts || {};
     var c = client();
-    el.innerHTML = '<span class="like-btn" role="button" tabindex="0" aria-pressed="false" aria-label="좋아요">' +
-      '<span class="like-ic">♥</span><span class="like-n"></span></span>';
+    el.innerHTML = opts.icon
+      ? '<span class="like-btn like-icon" role="button" tabindex="0" aria-pressed="false" aria-label="좋아요">' +
+        ICO_HEART_LINE + '<span class="like-n" hidden></span></span>'
+      : '<span class="like-btn" role="button" tabindex="0" aria-pressed="false" aria-label="좋아요">' +
+        '<span class="like-ic">♥</span><span class="like-n"></span></span>';
     var btn = el.querySelector(".like-btn");
     var nEl = el.querySelector(".like-n");
     var liked = !!likedMap()[key];
     var count = 0, busy = false;
-    function paint() { btn.classList.toggle("on", liked); nEl.textContent = count > 0 ? count : ""; btn.setAttribute("aria-pressed", liked ? "true" : "false"); }
+    function paint() { btn.classList.toggle("on", liked); nEl.textContent = count > 0 ? count : ""; btn.setAttribute("aria-pressed", liked ? "true" : "false"); if (opts.onCount) opts.onCount(count, liked); }
     paint();
     if (c) {
       c.from("likes").select("client_id", { count: "exact", head: true }).eq("target_key", key)
