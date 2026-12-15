@@ -408,75 +408,105 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 .ra-fig:hover { box-shadow: 0 8px 26px rgba(0,0,0,.14); }
 @media (max-width: 600px) { .research-area { padding: 18px 18px; } }
 
-/* ---------- research projects (간결한 연도별 목록) ---------- */
+/* ---------- Projects · Seminar 공통 양식 ----------
+   항목(.entry): 기간 | 제목 · 주관(+역할) · 소개 · 자세히 보기
+   상세: 경로(.ent-crumb) → 머리(.ent-head / .ent-meta) → 본문 → 이전/다음(.ent-pn)
+   전환: 목록→상세는 오른쪽에서(.ent-in), 상세→목록은 왼쪽에서(.ent-back), 탭 전환은 살짝 올라옴(.ent-rise) */
+@keyframes ent-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ent-in   { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes ent-back { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+.ent-rise { animation: ent-rise .26s cubic-bezier(.2,.7,.2,1); }
+.ent-in   { animation: ent-in .28s cubic-bezier(.2,.7,.2,1); }
+.ent-back { animation: ent-back .28s cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .ent-rise, .ent-in, .ent-back { animation: none; } }
+
+.ent-list { padding: 6px 0 8px; }
+.entry {
+  font: inherit; color: var(--fg); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 24px; width: 100%; padding: 24px 0;
+}
+button.entry { cursor: pointer; }
+.ent-eyebrow { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.entry > .ent-eyebrow { padding-top: 6px; }
+.ent-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ent-title { font-family: var(--font-head); font-weight: 700; font-size: 1.36rem; line-height: 1.35; letter-spacing: .01em; text-wrap: balance; }
+button.entry:hover .ent-title { color: var(--accent); }
+.ent-org { font-size: .84rem; font-weight: 600; color: var(--accent); }
+/* 우리 연구실 역할(예: 총괄) — 각진 테두리 글자 */
+.ent-role {
+  display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 2px;
+  font-size: .74rem; font-weight: 700; line-height: 1.5; letter-spacing: .04em; color: var(--accent); vertical-align: 1px;
+}
+.ent-intro { font-size: .9rem; color: #374151; line-height: 1.65; max-width: 68ch; }
+.ent-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: .84rem; font-weight: 600; color: var(--accent); }
+.ent-more svg { width: 15px; height: 15px; display: block; }
+@media (max-width: 600px) {
+  .entry { grid-template-columns: minmax(0, 1fr); padding: 20px 0; }
+  .entry > .ent-eyebrow { padding-top: 0; }
+  .ent-title { font-size: 1.2rem; }
+}
+
+.ent-crumb { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 22px 0 0; font-size: .84rem; color: var(--muted); }
+.ent-crumb-back { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+.ent-crumb-back:hover { text-decoration: underline; }
+.ent-crumb-cur { min-width: 0; overflow-wrap: anywhere; }
+.ent-detail { padding-top: 14px; }
+.ent-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.ent-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 20px; border-bottom: 1px solid var(--fg); }
+.ent-dtitle { margin: 0; font-size: clamp(1.5rem, 3.4vw, 2.1rem); line-height: 1.25; text-wrap: balance; }
+.ent-sec { margin-top: 24px; }
+.ent-sec h3, .md-body h2 {
+  margin: 0 0 6px; font-family: var(--font-body); font-size: .76rem; font-weight: 700; line-height: 1.4;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.ent-sec p { margin: 0; color: #374151; line-height: 1.75; max-width: 70ch; }
+.ent-file { margin: 22px 0 0; }
+.ent-file a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .9rem; }
+.ent-file svg { width: 17px; height: 17px; display: block; }
+.ent-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line); }
+.ent-pn button { font: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ent-pn .ent-pn-next { text-align: right; align-items: flex-end; }
+.ent-pn small { font-size: .76rem; color: var(--muted); }
+.ent-pn strong { font-family: var(--font-head); font-size: .92rem; font-weight: 600; line-height: 1.4; color: var(--accent); }
+.ent-pn button:hover strong { text-decoration: underline; }
+.entry:focus-visible, .ent-crumb-back:focus-visible, .ent-pn button:focus-visible { outline: 2px solid #4d9bf0; outline-offset: 2px; }
+
+/* 완료 과제: 연도별 단순 목록 (기간 | 제목 · 주관) */
 .proj-year-group { margin-bottom: 6px; }
 .proj-list { list-style: none; margin: 0 0 18px; padding: 0; }
-.proj-item { display: block; padding: 16px 6px; border-bottom: 1px solid var(--line); }
-.proj-item:hover { background: var(--soft); }
-.pi-title { display: block; font-weight: 600; color: var(--fg);
-  font-size: clamp(1.08rem, 1.9vw, 1.3rem); line-height: 1.5; }
-.pi-meta { display: block; color: var(--muted); font-size: .92rem; margin-top: 5px; }
+.proj-item { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.proj-item > .ent-eyebrow { padding-top: 4px; }
+.pi-title { font-weight: 600; color: var(--fg); font-size: 1rem; line-height: 1.5; }
+.pi-meta { grid-column: 2; color: var(--accent); font-size: .8rem; font-weight: 600; }
+@media (max-width: 600px) {
+  .proj-item { grid-template-columns: minmax(0, 1fr); }
+  .proj-item > .ent-eyebrow { padding-top: 0; }
+  .pi-meta { grid-column: 1; }
+}
 
-/* Current 과제 카드 */
-.curproj { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px;
-  padding: 20px 22px; margin: 0 0 16px; background: var(--bg); }
-.curproj:first-child { margin-top: 24px; }
-.curproj:hover { box-shadow: 0 6px 22px rgba(0,0,0,.06); }
-.cp-title { margin: 0 0 .35em; font-size: clamp(1.15rem, 2.1vw, 1.45rem); color: var(--accent-dark); line-height: 1.4; }
-.cp-meta { color: var(--accent); font-size: .9rem; margin-bottom: .5em; }
-.cp-intro { margin: 0 0 .7em; color: #374151; font-size: 1rem; line-height: 1.6; }
-.cp-more { background: none; border: none; cursor: pointer; padding: 0; font: inherit; }
-
-/* Current 상세 (md 전문) */
-.proj-back { font: inherit; cursor: pointer; background: var(--soft); border: 1px solid var(--line);
-  border-radius: 8px; padding: 7px 14px; color: var(--accent); font-weight: 600; margin: 26px 0 18px; }
-.proj-back:hover { border-color: var(--accent); }
-.md-body { color: #1f2937; line-height: 1.75; }
-.md-body h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); color: var(--accent-dark); margin: .2em 0 .3em; line-height: 1.25; }
-.md-body h2 { font-size: clamp(1.25rem, 2.4vw, 1.6rem); color: var(--accent-dark); margin: 1.5em 0 .4em;
-  padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+/* 과제 상세 (md 전문) */
+.md-body { color: #1f2937; line-height: 1.75; margin-top: 10px; }
+.md-body h1 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); color: var(--fg); margin: .1em 0 .3em; line-height: 1.25; text-wrap: balance; }
+.md-body h2 { margin-top: 2.2em; padding: 0; border: 0; }
+.md-body h1 + p { margin-top: 0; }
 .md-body h3 { font-size: 1.15rem; margin: 1.2em 0 .3em; }
 .md-body p { margin: .6em 0; }
 .md-body ul { margin: .5em 0 1em; padding-left: 1.3em; }
 .md-body li { margin: .35em 0; line-height: 1.65; }
 .md-body em { color: var(--muted); }
-.md-body strong { color: var(--accent-dark); }
-.md-body img { display: block; max-width: 100%; height: auto; border-radius: 10px; margin: 16px auto;
-  border: 1.5px solid #9aa7b8; background: #fff; padding: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.07); }
+.md-body strong { color: var(--fg); }
+.md-body img { display: block; max-width: 100%; height: auto; border-radius: 3px; margin: 18px auto;
+  border: 1px solid var(--line); background: #fff; padding: 10px; }
 
-/* ---------- seminar page ---------- */
-.sem-list { display: flex; flex-direction: column; gap: 16px; padding: 22px 0 8px; }
-.sem-card { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px;
-  padding: 18px 22px; background: var(--bg); }
-.sem-card:hover { box-shadow: 0 6px 22px rgba(0,0,0,.06); }
-.sem-term { color: var(--accent); font-size: .85rem; font-weight: 600; }
-.sem-title { margin: .2em 0 .35em; font-size: clamp(1.15rem, 2.1vw, 1.45rem); color: var(--accent-dark); line-height: 1.4; }
-.sem-intro { margin: 0 0 .9em; color: #374151; line-height: 1.6; }
-.sem-open { display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-  padding: 9px 18px; border: none; border-radius: 999px; background: var(--accent); color: #fff;
-  font: inherit; font-weight: 600; font-size: .92rem; transition: background .15s, transform .15s, box-shadow .15s; }
-.sem-open:hover { background: var(--accent-dark); transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(11,92,173,.28); text-decoration: none; }
-
-.proj-back { font: inherit; cursor: pointer; background: var(--soft); border: 1px solid var(--line);
-  border-radius: 8px; padding: 7px 14px; color: var(--accent); font-weight: 600; margin: 26px 0 18px; }
-.proj-back:hover { border-color: var(--accent); }
-.sem-detail .sem-term { font-size: .9rem; }
-.sem-dtitle { margin: .2em 0 .4em; font-size: clamp(1.5rem, 3vw, 2.1rem); color: var(--accent-dark); }
-.sem-dintro { color: #374151; line-height: 1.7; max-width: 70ch; }
-.sem-h { font-size: 1.2rem; color: var(--accent-dark); margin: 1.4em 0 .5em;
-  padding-bottom: 6px; border-bottom: 2px solid var(--line); }
-.sem-pdf { display: inline-block; font-weight: 600; background: var(--soft); border: 1px solid var(--line);
-  border-radius: 8px; padding: 8px 14px; }
-.sem-pdf:hover { border-color: var(--accent); text-decoration: none; }
-.sem-refs { margin: .3em 0; padding-left: 1.3em; }
+/* ---------- seminar page (목록·상세 틀은 위 공통 양식) ---------- */
+.sem-refs { margin: 0; padding-left: 1.25em; color: #374151; line-height: 1.7; }
 .sem-refs li { margin: .3em 0; }
 .sem-weeks { overflow-x: auto; }
-.sem-weeks table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-.sem-weeks th, .sem-weeks td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.sem-weeks th { color: var(--accent-dark); font-weight: 700; white-space: nowrap; background: var(--soft); }
-.sem-weeks td:first-child, .sem-weeks th:first-child { width: 56px; text-align: center; }
-.sem-weeks td:nth-child(2), .sem-weeks th:nth-child(2) { white-space: nowrap; }
+.sem-weeks table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.sem-weeks th, .sem-weeks td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.sem-weeks th { padding-top: 0; padding-bottom: 8px; font-size: .76rem; font-weight: 700; letter-spacing: .06em; color: var(--muted); white-space: nowrap; border-bottom-color: var(--fg); }
+.sem-weeks td:nth-child(1), .sem-weeks td:nth-child(2) { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sem-weeks td:nth-child(4) { white-space: nowrap; }
 .sem-note { color: var(--muted); font-size: .88rem; }
 
 /* ---------- contact page ---------- */

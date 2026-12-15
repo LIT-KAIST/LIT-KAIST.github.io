@@ -283,6 +283,8 @@
         { name: "과제명", label: "과제명 (한국어)", required: true },
         { name: "과제명_en", label: "과제명 (English)" },
         { name: "지원기관", label: "지원기관" },
+        { name: "역할", label: "우리 연구실 역할 (예: 총괄) — 비우면 표시 안 함" },
+        { name: "역할_en", label: "우리 연구실 역할 (English, 예: Lead institution)" },
         { name: "유형", label: "유형" },
         { name: "시작", label: "시작 (예: 2026.04)" },
         { name: "종료", label: "종료 (예: 2030.12)" },
