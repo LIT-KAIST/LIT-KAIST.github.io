@@ -50,14 +50,16 @@
       '--t-white-bg':mix(c3,'#ffffff',0.55),'--t-white-fg':ink,'--t-white-head':deep,'--t-white-muted':mix(ink,c3,0.4),'--t-white-link':accent,'--t-white-border':mix(c2,'#ffffff',0.1),
       '--t-gray-bg':mix(c3,c2,0.45),'--t-gray-fg':ink,'--t-gray-head':deep,'--t-gray-muted':mix(ink,c3,0.4),'--t-gray-link':accent,'--t-gray-border':mix(c2,'#ffffff',0.0)
     };
-    // 겨울: 팔레트의 가장 밝은 색(하늘색)을 바탕에 쓰면 눈이 피로해서, 바탕·패널·선은 흰색 계열로 통일.
+    // 겨울: 팔레트의 가장 밝은 색(하늘색 #BDE8F5)을 그대로 바탕에 쓰면 눈이 피로해서,
+    // 흰색을 80% 섞은 "살짝 푸른 흰색"을 바탕으로 쓴다(다른 계절의 옅은 바탕과 비슷한 밝기).
     // 헤더·제목·링크의 남색은 그대로 둠. --header-active-bg(선택된 메뉴, 홈 히어로의 지구본·버튼 색)도 건드리지 않음.
     if (season === 'winter') {
+      var paper = mix(c3, '#ffffff', 0.8);            // 바탕
       var W = {
-        '--bg':'#ffffff','--muted':mix(ink,'#ffffff',0.45),
-        '--accent':deep,'--soft':'#f4f6f9','--line':'#e1e6ed',
-        '--t-white-bg':'#ffffff','--t-white-muted':mix(ink,'#ffffff',0.4),'--t-white-link':deep,'--t-white-border':'#e1e6ed',
-        '--t-gray-bg':'#f3f5f8','--t-gray-muted':mix(ink,'#ffffff',0.4),'--t-gray-link':deep,'--t-gray-border':'#dfe5ec'
+        '--bg':paper,'--muted':mix(ink,paper,0.45),
+        '--accent':deep,'--soft':mix(c3,'#ffffff',0.92),'--line':mix(c3,'#c9d6e2',0.75),
+        '--t-white-bg':mix(c3,'#ffffff',0.9),'--t-white-muted':mix(ink,paper,0.4),'--t-white-link':deep,'--t-white-border':mix(c3,'#c9d6e2',0.75),
+        '--t-gray-bg':mix(c3,'#ffffff',0.62),'--t-gray-muted':mix(ink,paper,0.4),'--t-gray-link':deep,'--t-gray-border':mix(c3,'#c9d6e2',0.85)
       };
       for (var wk in W) V[wk] = W[wk];
     }
