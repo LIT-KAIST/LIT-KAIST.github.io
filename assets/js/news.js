@@ -700,7 +700,7 @@
     newsModal.querySelector(".nm-close").addEventListener("click", close);
     newsModal.querySelector(".nm-backdrop").addEventListener("click", close);
     newsModal.querySelector(".lb-cmtbtn").addEventListener("click", function () {
-      var t = newsModal.querySelector(".pc-body"); if (t) t.focus();
+      var t = newsModal.querySelector(".cf-body"); if (t) t.focus();
     });
     global.addEventListener("keydown", function (e) {
       if (newsModal.getAttribute("aria-hidden") === "false" && e.key === "Escape") close();

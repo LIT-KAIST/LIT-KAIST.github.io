@@ -143,26 +143,26 @@
     return en + (ko ? ' <span class="p-name-ko">' + ko + "</span>" : "");
   }
 
-  // 좌측 사진 + 우측 정보 (Faculty / Members)
+  // 좌측 사진 + 우측 정보 (Members): 이름 → 과정(+대표 학생) → 관심 분야 → 메일·링크
   function rowCard(p) {
     var email = (p.email || "").trim();
     var emailHtml = email
       ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>"
       : "";
     var links = linkBtns(p);
+    var title = (p["직함"] || "").trim();
     var coord = isCoord(p) ? COORD_BADGE : "";
     return (
       '<article class="person-row reveal">' +
         '<div class="pr-photo">' + photoTag(p, "pr-img") + "</div>" +
         '<div class="pr-info">' +
           '<h3 class="pr-name">' + nameBlock(p) + "</h3>" +
-          ((p["직함"] || "").trim() ? '<div class="pr-title">' + esc(p["직함"]) + "</div>" : "") +
+          ((title || coord) ? '<div class="pr-title">' + esc(title) + coord + "</div>" : "") +
           ((p["관심분야"] || "").trim()
             ? '<div class="pr-interest"><span class="pr-interest-label" data-ko="관심 분야" data-en="Research interests">관심 분야</span>' +
-              esc(p["관심분야"].trim()) + "</div>"
+              "<span>" + esc(p["관심분야"].trim()) + "</span></div>"
             : "") +
-          (emailHtml ? '<div class="pr-email">' + emailHtml + "</div>" : "") +
-          ((coord || links) ? '<div class="pr-links">' + coord + links + "</div>" : "") +
+          ((emailHtml || links) ? '<div class="pr-links">' + emailHtml + links + "</div>" : "") +
         "</div>" +
       "</article>"
     );
@@ -185,7 +185,7 @@
         ((p["직함"] || "").trim() ? '<div class="pc-title">' + esc(p["직함"]) + "</div>" : "") +
         (pos
           ? '<div class="pc-pos"><span class="pc-label" data-ko="현 소속" data-en="Now">현 소속</span>' +
-            esc(pos) + "</div>"
+            "<span>" + esc(pos) + "</span></div>"
           : "") +
         (thesis
           ? '<div class="pc-thesis"><span class="pc-label" data-ko="학위논문" data-en="Thesis">학위논문</span>' +

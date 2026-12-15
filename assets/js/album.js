@@ -247,7 +247,7 @@
         b.addEventListener("click", closeLightbox);
       });
       lb.querySelector(".lb-cmtbtn").addEventListener("click", function () {
-        var t = lb.querySelector(".pc-body"); if (t) t.focus();
+        var t = lb.querySelector(".cf-body"); if (t) t.focus();
       });
       lbPrev.addEventListener("click", function (e) { e.stopPropagation(); step(-1); });
       lbNext.addEventListener("click", function (e) { e.stopPropagation(); step(1); });
