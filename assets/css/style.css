@@ -743,47 +743,38 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 
 /* ---------- album page ---------- */
 .album-year { margin-bottom: 10px; }
-.album-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 18px; padding: 8px 0 24px;
-}
+.album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 0 28px; }
+/* 인스타그램식 정사각 타일 — 카드 장식 없이 사진만, 정보는 호버 시 오버레이 */
 .album-card {
-  font: inherit; text-align: left; cursor: pointer; padding: 0; overflow: hidden;
-  display: flex; flex-direction: column;
-  border: 1px solid #c4ccd6; border-radius: 14px; background: var(--bg);
-  box-shadow: 0 1px 3px rgba(0,0,0,.06);
-  transition: box-shadow .15s, transform .15s, border-color .15s;
+  font: inherit; position: relative; display: block; padding: 0; border: 0; border-radius: 0;
+  aspect-ratio: 1; overflow: hidden; background: var(--soft); color: #fff; cursor: pointer;
 }
-.album-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.12); transform: translateY(-2px); border-color: var(--accent); }
-.ac-thumb {
-  position: relative; display: block; aspect-ratio: 4 / 3; background: var(--soft); overflow: hidden;
-  border-bottom: 1px solid #dde3ea;
+.album-card img, .album-card .ac-vid { width: 100%; height: 100%; object-fit: cover; display: block; }
+.album-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 우상단: 여러 장(겹친 사각형) / 영상(▶) 표시 */
+.ac-badge { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); pointer-events: none; }
+.ac-over {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 14px; text-align: center; background: rgba(10,16,24,.58);
+  opacity: 0; transition: opacity .15s;
 }
-.ac-thumb img, .ac-thumb .ac-vid { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
-.album-card:hover .ac-thumb img, .album-card:hover .ac-thumb .ac-vid { transform: scale(1.04); }
-/* 영상 썸네일 위 재생(▶) 배지 */
-.ac-play {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 46px; height: 46px; display: flex; align-items: center; justify-content: center;
-  font-size: 1rem; color: #fff; background: rgba(0,0,0,.55); border-radius: 50%;
-  padding-left: 3px; pointer-events: none;
+.album-card:hover .ac-over, .album-card:focus-visible .ac-over { opacity: 1; }
+.ac-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: .9rem; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+.ac-date { font-size: .76rem; opacity: .85; font-variant-numeric: tabular-nums; }
+.ac-stats { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.ac-stats:not(:has(.ac-stat)) { display: none; }
+.ac-like, .ac-cmt { display: contents; }
+.ac-stat { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ac-stat svg { width: 17px; height: 17px; }
+@media (max-width: 560px) {
+  .album-grid { gap: 2px; }
+  .ac-over { padding: 8px; gap: 3px; }
+  .ac-title { font-size: .76rem; -webkit-line-clamp: 2; }
+  .ac-date { font-size: .68rem; }
+  .ac-stats { display: none; }
 }
-.ac-count {
-  position: absolute; right: 8px; bottom: 8px; font-size: .74rem; font-weight: 600;
-  color: #fff; background: rgba(0,0,0,.6); padding: 2px 8px; border-radius: 999px;
-}
-/* 앨범 카드 댓글 수 배지 (좌하단 .ac-meta 안) */
-.ac-cmt { display: inline-flex; }
-.cmt-badge { font-size: .76rem; font-weight: 600; color: #fff; background: rgba(0,0,0,.55);
-  padding: 3px 9px; border-radius: 999px; line-height: 1; }
-.ac-body { display: flex; flex-direction: column; flex: 1; padding: 12px 14px 14px; }
-.ac-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font-weight: 600; color: var(--fg); line-height: 1.35; }
-.ac-date { display: block; color: var(--accent); font-size: .8rem; margin-top: 3px; }
-.ac-desc {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  color: var(--muted); font-size: .86rem; margin-top: 6px; line-height: 1.5;
-}
+@media (prefers-reduced-motion: reduce) { .ac-over { transition: none; } }
 
 /* 라이트박스 */
 .lightbox {
@@ -939,11 +930,6 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 .like-btn:hover { color: #e0245e; border-color: color-mix(in srgb, #e0245e 40%, var(--line)); }
 .like-btn.on { color: #e0245e; border-color: color-mix(in srgb, #e0245e 45%, var(--line));
   background: color-mix(in srgb, #e0245e 10%, var(--bg)); }
-/* 앨범 카드 오버레이: 좌하단에 좋아요+댓글 묶음 */
-.ac-meta { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; }
-.ac-meta .like-btn { padding: 3px 9px; font-size: .76rem; background: rgba(0, 0, 0, .55); border-color: rgba(255, 255, 255, .35); color: #fff; }
-.ac-meta .like-btn:hover, .ac-meta .like-btn.on { color: #fff; background: #e0245e; border-color: #e0245e; }
-
 /* ---------- home: research areas + recent news ---------- */
 .home-research { padding: 28px 0 8px; }
 

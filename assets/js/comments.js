@@ -472,11 +472,23 @@
     btn.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") toggle(e); });
   }
 
-  // 특정 키(앨범 등)의 댓글 수 배지 렌더
+  // 앨범 타일 호버 오버레이용 숫자(아이콘 + 개수). 0 이면 아무것도 그리지 않음
+  var ICO_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.8s-8-4.9-8-10.6A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.9c0 5.7-8 10.6-8 10.6z"/></svg>';
+  var ICO_BUBBLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>';
+  function statHtml(icon, n) { return n > 0 ? '<span class="ac-stat">' + icon + n + "</span>" : ""; }
+
+  // 특정 키(앨범 등)의 댓글 수
   function mountCommentCount(el, key) {
     var c = client(); if (!c || !key) { el.textContent = ""; return; }
     c.from("photo_comments").select("id", { count: "exact", head: true }).eq("photo_key", key)
-      .then(function (res) { if (res.count != null) el.innerHTML = '<span class="cmt-badge">💬 ' + res.count + "</span>"; });
+      .then(function (res) { if (res.count != null) el.innerHTML = statHtml(ICO_BUBBLE, res.count); });
+  }
+
+  // 특정 키의 좋아요 수 (읽기 전용 — 누르는 건 라이트박스 안의 버튼에서)
+  function mountLikeCount(el, key) {
+    var c = client(); if (!c || !key) { el.textContent = ""; return; }
+    c.from("likes").select("client_id", { count: "exact", head: true }).eq("target_key", key)
+      .then(function (res) { if (res.count != null) el.innerHTML = statHtml(ICO_HEART, res.count); });
   }
 
   // 뉴스 댓글 수 배지 (comments 테이블, news_id 기준)
@@ -487,5 +499,5 @@
   }
 
   global.LitComments = { mount: mount, mountPanel: mountPanel, count: mountCommentCount, newsCount: mountNewsCount, client: client };
-  global.LitLikes = { mount: mountLike };
+  global.LitLikes = { mount: mountLike, count: mountLikeCount };
 })(window);

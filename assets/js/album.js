@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LIT @ KAIST — Album (연도별 썸네일 그리드 + 라이트박스 갤러리)
+   LIT @ KAIST — Album (연도별 정사각 타일 그리드 + 라이트박스 갤러리)
    - data/album.csv 를 pubs.js 파서로 읽습니다.
    - image_files 는 '|' 로 구분된 상대경로 (베이스: assets/img/album/)
    - status === 'publish' 만 표시합니다.
@@ -109,29 +109,29 @@
     }
 
     /* ---------- 카드 / 연도 섹션 ---------- */
+    var ICO_MULTI = '<svg class="ac-badge" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 3h10a3 3 0 0 1 3 3v10a1 1 0 0 1-2 0V6a1 1 0 0 0-1-1H8a1 1 0 0 1 0-2z"/><rect x="3" y="7" width="14" height="14" rx="3"/></svg>';
+    var ICO_PLAY = '<svg class="ac-badge" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l13-7.5a1 1 0 0 0 0-1.72l-13-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+
+    // 인스타그램식 정사각 타일: 사진만 보이고, 제목·날짜·좋아요·댓글 수는 호버(포커스) 시 오버레이
     function card(row, idx) {
       var thumb = (row.thumbnail_file || imgList(row)[0] || "").trim();
       var n = imgList(row).length;
+      var vid = isVideo(thumb);
       var media = !thumb ? ""
-        : (isVideo(thumb)
-            ? '<video class="ac-vid" src="' + esc(BASE + thumb) + '#t=0.1" muted preload="metadata" playsinline></video>' +
-              '<span class="ac-play" aria-hidden="true">▶</span>'
-            : '<img src="' + esc(BASE + thumb) + '" alt="' + esc(tx(row, "title")) +
-              '" loading="lazy" onerror="this.classList.add(\'p-imgerr\')">');
+        : (vid
+            ? '<video class="ac-vid" src="' + esc(BASE + thumb) + '#t=0.1" muted preload="metadata" playsinline></video>'
+            : '<img src="' + esc(BASE + thumb) + '" alt="" loading="lazy" onerror="this.classList.add(\'p-imgerr\')">');
       return (
         '<button class="album-card reveal" type="button" data-idx="' + idx + '">' +
-          '<span class="ac-thumb">' +
-            media +
-            (n > 1 ? '<span class="ac-count">🖼 ' + n + "</span>" : "") +
-            '<span class="ac-meta">' +
+          media +
+          (vid ? ICO_PLAY : (n > 1 ? ICO_MULTI : "")) +
+          '<span class="ac-over">' +
+            '<span class="ac-title">' + esc(tx(row, "title")) + "</span>" +
+            '<span class="ac-date">' + esc(dateLabel(row)) + "</span>" +
+            '<span class="ac-stats">' +
               '<span class="ac-like" data-key="' + esc(albumKey(row)) + '"></span>' +
               '<span class="ac-cmt" data-key="' + esc(albumKey(row)) + '"></span>' +
             "</span>" +
-          "</span>" +
-          '<span class="ac-body">' +
-            '<span class="ac-title">' + esc(tx(row, "title")) + "</span>" +
-            '<span class="ac-date">' + esc(dateLabel(row)) + "</span>" +
-            (tx(row, "content") ? '<span class="ac-desc">' + esc(tx(row, "content")) + "</span>" : "") +
           "</span>" +
         "</button>"
       );
@@ -160,14 +160,14 @@
       mount.innerHTML = html || '<p class="muted" style="padding:24px 0">표시할 앨범이 없습니다.</p>';
       Array.prototype.forEach.call(mount.querySelectorAll(".album-card"), function (el) {
         el.addEventListener("click", function () {
-          var im = el.querySelector(".ac-thumb img, .ac-thumb video");
+          var im = el.querySelector("img, video");
           openLightbox(+el.getAttribute("data-idx"), im ? im.getBoundingClientRect() : null);
         });
       });
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
-      if (global.LitLikes) {
+      if (global.LitLikes && global.LitLikes.count) {
         Array.prototype.forEach.call(mount.querySelectorAll(".ac-like[data-key]"), function (el) {
-          global.LitLikes.mount(el, el.getAttribute("data-key"));
+          global.LitLikes.count(el, el.getAttribute("data-key"));
         });
       }
       if (global.LitComments && global.LitComments.count) {
