@@ -532,18 +532,10 @@ button.entry:hover .ent-title { color: var(--accent); }
 }
 .cp-copy:hover { color: var(--phead); }
 .cp-mail:focus-visible, .cp-copy:focus-visible { outline: 2px solid #4d9bf0; outline-offset: 3px; }
-/* 메일에 함께 보낼 세 가지: 굵은 윗줄 아래 세 칸 */
-.cp-docs {
-  list-style: none; margin: 32px 0 0; padding: 0; width: 100%; max-width: 720px;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 2px solid var(--phead); border-bottom: 1px solid var(--pborder);
-}
-.cp-docs li { padding: 16px 12px; font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; line-height: 1.4; color: var(--phead); }
-.cp-docs li + li { border-left: 1px solid var(--pborder); }
-@media (max-width: 600px) {
-  .cp-docs { grid-template-columns: minmax(0, 1fr); }
-  .cp-docs li + li { border-left: 0; border-top: 1px solid var(--pborder); }
-}
+/* 메일에 함께 보낼 세 가지: 가운뎃점으로 이은 한 줄 */
+.cp-docs { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; }
+.cp-docs li { font-size: 1.08rem; font-weight: 600; line-height: 1.5; color: var(--pfg); }
+.cp-docs li + li::before { content: "·"; margin: 0 12px; font-weight: 400; color: var(--pmuted); }
 .contact-cols { display: grid; grid-template-columns: 1fr 1.1fr; gap: 32px; align-items: start; }
 .map-wrap { display: flex; flex-direction: column; gap: 10px; }
 .map-frame { width: 100%; height: 360px; border: 0; border-radius: 14px; box-shadow: 0 6px 22px rgba(0,0,0,.08); }
