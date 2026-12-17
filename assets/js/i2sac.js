@@ -2,7 +2,7 @@
    LIT @ KAIST — I²SAC(지능통감융합연구센터) 페이지
    - data/i2sac_members.csv 를 읽어 (1) 참여연구원 세부별 목록,
      (2) 연구 체계 세부 항목의 "참여" 줄, (3) 상단 참여교수 수를 채웁니다.
-   - 링크: http(s) 는 새 탭(↗), 사이트 내부 경로는 같은 탭(→), 비어 있으면 숨김.
+   - 링크: http(s) 는 새 탭(바깥 화살표 아이콘), 사이트 내부 경로는 같은 탭, 비어 있으면 숨김.
    - 연구 기간 파노라마: 지난 차년도/올해/남은 차년도를 구분하고, 좌우 버튼으로
      넘기며, 처음에는 올해(진행 중) 차년도가 보이도록 스크롤해 둡니다.
    - 시나리오 그림 속 (N세부) 박스·조직도의 세부를 누르면 해당 세부과제로 이동해 잠깐 강조합니다.
@@ -36,31 +36,33 @@
     return h ? (h.getAttribute("data-" + lang()) || h.textContent) : "";
   }
 
+  var EXT_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
   function link(r) {
     var u = (r["링크"] || "").trim();
     if (!u) return "";
     var label = (r["연구실"] || "").trim() || (lang() === "en" ? "Homepage" : "홈페이지");
     var ext = /^https?:\/\//i.test(u);
     return '<a class="i2-link" href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" +
-      esc(label) + '<span aria-hidden="true">' + (ext ? " ↗" : " →") + "</span></a>";
+      esc(label) + (ext ? EXT_ICON : "") + "</a>";
   }
 
+  // People 과 같은 모양: 명함판(5:7) 사진 위, 대문자 영문 이름 · 한글 이름, 각진 표시
   function card(r) {
     var company = (r["구분"] || "").trim() === "기업";
-    var nm = names(r), aff = pick(r, "소속"), role = pick(r, "역할");
+    var ko = r.name_korean || "", en = r.name_english || "";
+    var aff = pick(r, "소속"), role = pick(r, "역할");
     var tag = pick(r, "배지") || (company ? (lang() === "en" ? "Participating company" : "참여기업") : "");
     var img = r.photo_path
-      ? '<img src="' + esc(r.photo_path) + '" alt="' + esc(nm[0]) + '" loading="lazy">' : "";
+      ? '<img src="' + esc(r.photo_path) + '" alt="' + esc(en || ko) + '" loading="lazy">' : "";
     return '<article class="i2-pc' + (company ? " is-company" : "") + '">' +
       '<div class="i2-pc-photo">' + img + "</div>" +
-      '<div class="i2-pc-info">' +
-        (tag ? '<p class="i2-pc-tag">' + esc(tag) + "</p>" : "") +
-        '<h4 class="i2-pc-name">' + esc(nm[0]) +
-          (nm[1] && nm[1] !== nm[0] ? '<span class="i2-pc-alt">' + esc(nm[1]) + "</span>" : "") + "</h4>" +
-        (aff ? '<p class="i2-pc-aff">' + esc(aff) + "</p>" : "") +
-        (role ? '<p class="i2-pc-role">' + esc(role) + "</p>" : "") +
-        link(r) +
-      "</div></article>";
+      '<h4 class="i2-pc-name">' + esc(en || ko) +
+        (en && ko && ko !== en ? '<span class="i2-pc-alt">' + esc(ko) + "</span>" : "") + "</h4>" +
+      (tag ? '<p class="i2-pc-tag">' + esc(tag) + "</p>" : "") +
+      (aff ? '<p class="i2-pc-aff">' + esc(aff) + "</p>" : "") +
+      (role ? '<p class="i2-pc-role">' + esc(role) + "</p>" : "") +
+      link(r) +
+      "</article>";
   }
 
   function render() {
@@ -88,7 +90,7 @@
     });
 
     var cnt = document.getElementById("i2ProfCount");
-    if (cnt) cnt.textContent = rows.filter(function (r) { return (r["구분"] || "").trim() === "교수"; }).length;
+    if (cnt) cnt.textContent = rows.filter(function (r) { return (r["구분"] || "").trim() === "교수"; }).length + (lang() === "en" ? "" : "명");
   }
 
   /* ---- 연구 기간 파노라마 ---- */
