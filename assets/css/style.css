@@ -704,11 +704,11 @@ button.entry:hover .ent-title { color: var(--accent); }
 .ppl-section-count { color: var(--muted); font-weight: 400; font-size: .85rem; }
 
 /* Members — 과정 필터 + 3열 색 판 카드
-   사진 틀은 3:4 한 가지로 고정(원본의 확대·위치는 people.js cropPhoto 가 맞춤).
+   사진 틀은 가로형 4:3 한 가지로 고정(원본의 확대·위치는 people.js cropPhoto 가 맞춤).
    사람 구분은 바탕보다 조금 진한 판 하나로만 하고, 테두리·그림자·호버 효과는 쓰지 않음. */
 .pm-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
 .pm-chip {
-  font: inherit; font-size: .84rem; padding: 8px 14px; cursor: pointer;
+  font: inherit; font-family: var(--font-head); font-size: .86rem; font-weight: 500; padding: 8px 14px; cursor: pointer;
   border: 1px solid var(--line); border-radius: 4px; background: var(--soft); color: var(--fg);
 }
 .pm-chip:hover { border-color: var(--fg); }
@@ -721,14 +721,15 @@ button.entry:hover .ent-title { color: var(--accent); }
   background: color-mix(in srgb, var(--line) 45%, var(--bg));
 }
 .pm-photo {
-  width: 100%; aspect-ratio: 3 / 4; background-repeat: no-repeat;
+  width: 100%; aspect-ratio: 4 / 3; background-repeat: no-repeat;
   background-color: color-mix(in srgb, var(--line) 75%, var(--bg));
 }
 .pm-body { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 18px 18px 20px; }
 .pm-name { margin: 0; font-size: 1.3rem; font-weight: 500; line-height: 1.3; }
 .pm-last { display: block; }
 .pm-name .p-name-ko { display: block; margin: 3px 0 0; font-size: .78rem; }
-.pm-title { font-size: .84rem; color: color-mix(in srgb, var(--fg) 85%, var(--bg)); }
+/* 과정(Ph.D. / M.S.)은 제목용 글꼴 + 강조색으로 본문과 구분 */
+.pm-title { margin-top: 2px; font-family: var(--font-head); font-size: .92rem; font-weight: 600; letter-spacing: .01em; color: var(--accent); }
 .pm-card .p-coord {
   display: inline-block; align-self: flex-start; margin: 4px 0 0; padding: 0 6px; border: 1px solid var(--accent); border-radius: 2px;
   background: none; color: var(--accent); font-size: .7rem; font-weight: 700; line-height: 1.5; letter-spacing: .03em;
