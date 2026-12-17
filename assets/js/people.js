@@ -168,7 +168,7 @@
     );
   }
 
-  /* ---------- Members: 색 판 카드 (고정 4:3 사진 + 이름 두 줄 + 정보) ---------- */
+  /* ---------- Members: 상자 없는 3열 (고정 4:3 사진 + 대문자 이름 + 정보) ---------- */
   // 원본 사진은 비율·얼굴 위치가 제각각이고 가장자리에 흰 테두리 효과가 있어서,
   // 고정 틀(가로형 4:3)을 채운 뒤 PM_Z 배 더 키우고 가장자리(가로 11%, 세로 13%)는 보이는 범위에서 뺀다.
   // 그 안에서 얼굴 중심(photo_focus 칸의 "가로,세로", 0~1)이 틀의 가로 가운데·세로 42% 지점에 오도록 맞춘다.
@@ -197,10 +197,9 @@
     img.src = src;
   }
 
+  // 상자 없이: 사진 → 대문자 이름 → 과정 → 메일·링크 → 관심 분야(강조색)
   function panelCard(p) {
     var en = (p.name_english || "").trim(), ko = (p.name_korean || "").trim();
-    var cut = en.lastIndexOf(" ");
-    var first = cut > 0 ? en.slice(0, cut) : en, last = cut > 0 ? en.slice(cut + 1) : "";
     var src = (p.photo_path || "").trim(), f = focusOf(p);
     var email = (p.email || "").trim();
     var emailHtml = email ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>" : "";
@@ -213,18 +212,12 @@
           ? '<div class="pm-photo" role="img" aria-label="' + esc(en || ko) + '" data-src="' + esc(src) +
             '" data-fx="' + f[0] + '" data-fy="' + f[1] + '"></div>'
           : '<div class="pm-photo p-noimg" aria-hidden="true"></div>') +
-        '<div class="pm-body">' +
-          '<h3 class="pm-name">' + esc(first || ko) +
-            (last ? '<span class="pm-last">' + esc(last) + "</span>" : "") +
-            (ko && (first || last) ? '<span class="p-name-ko">' + esc(ko) + "</span>" : "") + "</h3>" +
-          (title ? '<div class="pm-title">' + esc(title) + "</div>" : "") +
-          (isCoord(p) ? COORD_BADGE : "") +
-          (interest
-            ? '<div class="pm-int"><span class="pm-label" data-ko="관심 분야" data-en="Research interests">관심 분야</span>' +
-              "<span>" + esc(interest) + "</span></div>"
-            : "") +
-          ((emailHtml || links) ? '<div class="pm-links">' + emailHtml + links + "</div>" : "") +
-        "</div>" +
+        '<h3 class="pm-name">' + esc(en || ko) +
+          (ko && en ? '<span class="p-name-ko">' + esc(ko) + "</span>" : "") + "</h3>" +
+        (title ? '<div class="pm-title">' + esc(title) + "</div>" : "") +
+        (isCoord(p) ? COORD_BADGE : "") +
+        ((emailHtml || links) ? '<div class="pm-links">' + emailHtml + links + "</div>" : "") +
+        (interest ? '<div class="pm-int">' + esc(interest) + "</div>" : "") +
       "</article>"
     );
   }
@@ -390,7 +383,7 @@
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
     }
 
-    // Members: 구획 제목 대신 과정 필터(전체 / 박사과정 / 석사과정 …) + 3열 색 판 카드
+    // Members: 구획 제목 대신 과정 필터(전체 / 박사과정 / 석사과정 …) + 상자 없는 3열
     var panelFilter = "all";
     function renderPanels(g, rows) {
       var key = g.groupBy, order = g.order || [];
@@ -413,6 +406,7 @@
       mount.innerHTML =
         (opts.length > 2
           ? '<div class="pm-filter" role="group">' +
+              '<span class="pm-flabel" data-ko="과정" data-en="Course">과정</span>' +
               opts.map(function (o) {
                 return '<button type="button" class="pm-chip' + (o.value === panelFilter ? " active" : "") +
                   '" data-val="' + esc(o.value) + '" aria-pressed="' + (o.value === panelFilter) +
