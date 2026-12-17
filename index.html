@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261111g" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261217k" />
   <script src="assets/js/theme.js?v=20261215j"></script>
   <style>
     /* 히어로 비율 단위: 첫 화면의 글자·여백·패널을 모두 1u 로 계산 → 해상도가 달라도 같은 비율
@@ -60,10 +60,10 @@
     .v3-title .ln { display: block; }
     .v3-sub { font-size: max(14px, calc(var(--u) * 1.6)); opacity: .92; margin: .95em 0 0; }
     .v3-cta { margin-top: calc(var(--u) * 2.4); display: flex; gap: .75em; flex-wrap: wrap; font-size: max(13px, calc(var(--u) * 1.1)); }
-    .v3-btn { font-family: var(--font-head); font-weight: 600; font-size: 1em; padding: .72em 1.4em; border-radius: 999px; cursor: pointer; text-decoration: none; }
+    .v3-btn { font-family: var(--font-head); font-weight: 600; font-size: 1em; padding: .72em 1.4em; border-radius: 3px; cursor: pointer; text-decoration: none; }
     .v3-btn.primary { background: var(--header-active-bg); color: var(--header-active-fg); }
     .v3-btn.ghost { border: 1px solid currentColor; color: var(--header-fg); }
-    .v3-btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .v3-btn:hover { text-decoration: none; opacity: .88; }
     /* 옵션1: 지구를 드래그/클릭할 수 있도록 텍스트 레이어는 통과(버튼만 클릭) */
     .v3hero .wrap { pointer-events: none; }
     .v3hero .v3-cta a, .v3hero .v3-eyebrow a { pointer-events: auto; }
@@ -284,13 +284,13 @@
       <div class="fan-stage" id="fanStage"><!-- 앨범에서 자동 로드 --></div>
       <button class="fan-nav next" type="button" aria-label="다음">›</button>
     </div>
-    <p class="ru d3"><a class="about-morelink" href="album.html" data-ko="앨범 전체 보기 →" data-en="See all photos →">앨범 전체 보기 →</a></p>
+    <p class="ru d3"><a class="about-morelink" href="album.html" data-ko="앨범 전체 보기" data-en="See all photos">앨범 전체 보기</a></p>
   </div></section>
 
   <section class="snap panel c-navy area" id="join"><div class="wrap panel-content" style="text-align:center">
     <h2 class="ru" data-ko="함께 연구할 사람을 찾습니다" data-en="Join our lab">함께 연구할 사람을 찾습니다</h2>
     <p class="lead ru d1" style="margin-left:auto;margin-right:auto" data-ko="6G 전송 기술에 관심 있는 대학원생·연구원을 모집합니다." data-en="We are recruiting graduate students and researchers interested in 6G transmission.">6G 전송 기술에 관심 있는 대학원생·연구원을 모집합니다.</p>
-    <p class="ru d2"><a class="v3-btn primary" style="background:var(--accent);color:#fff" href="contact.html" data-ko="지원·문의하기 →" data-en="Get in touch →">지원·문의하기 →</a></p>
+    <p class="ru d2"><a class="v3-btn primary" style="background:var(--accent);color:#fff" href="contact.html" data-ko="지원·문의하기" data-en="Get in touch">지원·문의하기</a></p>
   </div></section>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -301,8 +301,8 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script src="assets/js/globe-land.js?v=20261111g"></script>
-  <script src="assets/js/pubs.js?v=20261111g"></script>
-  <script src="assets/js/news.js?v=20261111g"></script>
+  <script src="assets/js/pubs.js?v=20261217k"></script>
+  <script src="assets/js/news.js?v=20261217k"></script>
   <script src="assets/js/i18n.js?v=20261111g"></script>
   <script>
   /* 히어로 최신 소식 카드 — 부고는 홈 소식으로 노출하지 않음(뉴스 페이지에는 그대로) */

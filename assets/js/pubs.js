@@ -291,7 +291,7 @@
     let idx = records.length; // descending running index
     for (const y of years) {
       html += '<section class="year-group"><h2 class="year">' + esc(y) +
-              ' <span class="year-count">(' + groups.get(y).length + ')</span></h2><ol class="pub-list">';
+              ' <span class="year-count">' + groups.get(y).length + '</span></h2><ol class="pub-list">';
       for (const rec of groups.get(y)) {
         // status: forthcoming(게재 예정) · early access(DOI 로 온라인 선공개, 권·호 미배정) · 그 외 = 출판
         const status = (rec.status || "").toLowerCase().replace(/[\s_-]+/g, " ").trim();
@@ -438,7 +438,7 @@
         // 버튼 옆 숫자 = 지금 검색어에 맞는 건수 → 다른 쪽에 결과가 있는지 바로 보임
         split.options.forEach(function (o) {
           const c = splitEl && splitEl.querySelector('[data-subcount="' + o.key + '"]');
-          if (c) c.textContent = "(" + filtered.filter((r) => r[split.field] === o.key).length + ")";
+          if (c) c.textContent = filtered.filter((r) => r[split.field] === o.key).length;
         });
         all = all.filter((r) => r[split.field] === sub);
         filtered = filtered.filter((r) => r[split.field] === sub);
@@ -517,7 +517,7 @@
         data[s.key] = recs;
         if (tabsEl) {
           const c = tabsEl.querySelector('[data-count="' + s.key + '"]');
-          if (c) c.textContent = "(" + recs.length + ")";
+          if (c) c.textContent = recs.length;
         }
       });
     }))

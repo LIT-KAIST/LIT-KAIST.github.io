@@ -44,11 +44,22 @@
         out.push("<ul>" + items.join("") + "</ul>");
         continue;
       }
+      // 번호 목록 (1. 2. 3.)
+      if (/^\s*\d+[.)]\s+/.test(line)) {
+        var nums = [];
+        while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { nums.push("<li>" + inlineMd(lines[i].replace(/^\s*\d+[.)]\s+/, "")) + "</li>"); i++; }
+        out.push("<ol>" + nums.join("") + "</ol>");
+        continue;
+      }
       var para = [];
-      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^\s*[-*]\s+/.test(lines[i]) &&
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^\s*[-*]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i]) &&
              !/^#{1,6}\s/.test(lines[i]) && !/^\s*!\[/.test(lines[i])) { para.push(lines[i]); i++; }
       out.push("<p>" + inlineMd(para.join(" ")) + "</p>");
     }
+    // 내용 없이 제목만 있는 구획(예: 비어 있는 '연구원')은 제목도 빼기
+    out = out.filter(function (h, k) {
+      return !(/^<h[2-6]>/.test(h) && (k === out.length - 1 || /^<h[1-6]>/.test(out[k + 1])));
+    });
     return out.join("\n");
   }
 

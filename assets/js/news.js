@@ -71,7 +71,7 @@
     var alb = (row.album || "").trim();
     var im = '<img class="ni-img" src="' + esc(img) + '" alt="' + esc(pick(row, "title")) + '" loading="lazy">';
     if (alb) {
-      var more = lang() === "en" ? "See more photos →" : "사진 더 보기 →";
+      var more = lang() === "en" ? "See more photos" : "사진 더 보기";
       return '<div class="ni-media"><a class="ni-imglink album" href="album.html?a=' + encodeURIComponent(alb) + '">' + im +
         '<span class="ni-more">' + more + "</span></a></div>";
     }
@@ -278,8 +278,8 @@
       var bar = document.createElement("div");
       bar.className = "admin-launch";
       bar.innerHTML =
-        '<button type="button" class="admin-btn" id="adminNew">✎ 새 뉴스</button>' +
-        '<button type="button" class="admin-btn" id="adminComments">💬 댓글 관리</button>' +
+        '<button type="button" class="admin-btn" id="adminNew">새 뉴스</button>' +
+        '<button type="button" class="admin-btn" id="adminComments">댓글 관리</button>' +
         '<button type="button" class="admin-btn" id="adminMode">관리 모드</button>';
       mount.parentNode.insertBefore(bar, mount);
 
@@ -722,7 +722,7 @@
       '<h2 class="nm-title">' + esc(pick(row, "title")) + "</h2>" +
       '<div class="nm-content">' + nl2br(pick(row, "content")) + "</div>" +
       (linksHtml(row) ? '<div class="ni-links">' + linksHtml(row) + "</div>" : "") +
-      (alb ? '<p class="nm-albumlink"><a href="album.html?a=' + encodeURIComponent(alb) + '">' + (lang() === "en" ? "See related album →" : "관련 앨범 보기 →") + "</a></p>" : "");
+      (alb ? '<p class="nm-albumlink"><a href="album.html?a=' + encodeURIComponent(alb) + '">' + (lang() === "en" ? "See related album" : "관련 앨범 보기") + "</a></p>" : "");
     newsLikeN = 0; paintNewsLikes();
     if (global.LitLikes) {
       global.LitLikes.mount(m.querySelector(".ni-like"), "news:" + newsId, {
