@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261111g" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261217h" />
   <script src="assets/js/theme.js?v=20261215j"></script>
 </head>
 <body>
@@ -117,12 +117,15 @@
           지원을 희망하시는 분은 이력서(CV)와 성적증명서, 그리고 관심 있는 연구 분야를 함께 보내주시면 검토 후 연락드리겠습니다.
         </p>
 
-        <div class="contact-card">
-          <div class="cc-label" data-ko="학생 모집 담당자" data-en="Student Recruitment Manager">학생 모집 담당자</div>
-          <div class="cc-name" id="ccName" data-ko="황민영" data-en="Minyoung Hwang">황민영</div>
-          <a class="cc-mail" id="ccMail" href="mailto:robco@kaist.ac.kr">robco@kaist.ac.kr</a>
-          <p><a class="about-morelink" id="ccMailLink" href="mailto:robco@kaist.ac.kr"
-                data-ko="이메일로 문의하기 →" data-en="Email the manager →">이메일로 문의하기 →</a></p>
+        <!-- 문의 블록: 메일 주소를 가장 크게, 가운데 정렬 (값은 contact.js 가 data/contact.csv 로 채움) -->
+        <div class="contact-point">
+          <div class="cp-label" data-ko="문의 · 지원 메일" data-en="Inquiries &amp; applications">문의 · 지원 메일</div>
+          <a class="cp-mail" id="ccMail" href="mailto:robco@kaist.ac.kr">robco@kaist.ac.kr</a>
+          <div class="cp-who">
+            <span class="cp-label" data-ko="학생 모집 담당자" data-en="Student Recruitment Manager">학생 모집 담당자</span>
+            <span class="cp-name"><span id="ccNameEn">Minyoung Hwang</span><span class="cp-name-ko" id="ccNameKo">황민영</span></span>
+            <button type="button" class="cp-copy" id="ccCopy" data-ko="주소 복사" data-en="Copy address">주소 복사</button>
+          </div>
         </div>
       </div>
     </section>
@@ -160,7 +163,7 @@
 
   <script src="assets/js/pubs.js?v=20261111g"></script>
   <script src="assets/js/i18n.js?v=20261111g"></script>
-  <script src="assets/js/contact.js?v=20261111g"></script>
+  <script src="assets/js/contact.js?v=20261217h"></script>
   <script src="assets/js/reveal.js?v=20261111g"></script>
   <script src="assets/js/footer.js?v=20261111g"></script>
   <script>

@@ -35,11 +35,14 @@
       }).join("");
     }
     // 2) 모집 담당자
-    setBi($("ccName"), r.manager_ko, r.manager_en);
+    //    영문 이름(대문자 표기) 옆에 한글 이름을 가운뎃점으로 붙임. 한쪽만 있으면 있는 것만.
+    var en = (r.manager_en || "").trim(), ko = (r.manager_ko || "").trim();
+    var ne = $("ccNameEn"), nk = $("ccNameKo");
+    if (ne) ne.textContent = en || ko;
+    if (nk) { nk.textContent = en ? ko : ""; nk.hidden = !(en && ko); }
     var mail = (r.email || "").trim();
     if (mail) {
       var a = $("ccMail"); if (a) { a.href = "mailto:" + mail; a.textContent = mail; }
-      var al = $("ccMailLink"); if (al) al.href = "mailto:" + mail;
       var ml = $("mailLoc"); if (ml) { ml.href = "mailto:" + mail; ml.textContent = mail; }
     }
     // 3) 오시는 길
@@ -81,6 +84,23 @@
       })
       .catch(function () { /* 정적 폴백 유지 */ });
   }
+
+  // "주소 복사": 메일 앱이 없는 환경에서도 주소를 가져갈 수 있게
+  function wireCopy() {
+    var b = $("ccCopy"); if (!b) return;
+    b.addEventListener("click", function () {
+      var a = $("ccMail"), mail = a ? a.textContent.trim() : "";
+      var en = global.LitI18n && global.LitI18n.get() === "en";
+      function done(ok) {
+        b.textContent = ok ? (en ? "Copied" : "복사됨") : (en ? "Could not copy — please select the address" : "복사하지 못했습니다 — 주소를 직접 선택해 주세요");
+        setTimeout(function () { b.textContent = b.getAttribute(en ? "data-en" : "data-ko"); }, 2500);
+      }
+      try { navigator.clipboard.writeText(mail).then(function () { done(true); }, function () { done(false); }); }
+      catch (e) { done(false); }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireCopy);
+  else wireCopy();
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
   else load();
