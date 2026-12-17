@@ -148,13 +148,11 @@
       );
     }
 
-    /* ---------- 필터: 연도 · 분류 드롭다운 + 지우기 ---------- */
+    /* ---------- 필터: Album 과 같은 연도 탭 줄 + 그 아래 분류 탭 줄 ---------- */
     var fYear = "all", fType = "all";
     var filterEl = document.createElement("div");
-    filterEl.className = "nf-bar";
+    filterEl.className = "news-filter";
     mount.parentNode.insertBefore(filterEl, mount);
-    var ICO_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-    var ICO_CLEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     function L(ko, en) { return lang() === "en" ? en : ko; }
     function typeKey(r) { return r._type || (r._type = newsType(r).key); }
     function yearOf(r) { return (r.year || "").trim(); }
@@ -166,60 +164,31 @@
     function matches(r, y, t) { return (y === "all" || yearOf(r) === y) && (t === "all" || typeKey(r) === t); }
     function countOf(y, t) { return news.filter(function (r) { return matches(r, y, t); }).length; }
 
-    function dropdown(name, label, cur, curLabel, options) {
-      return '<div class="nf-dd' + (cur !== "all" ? " on" : "") + '" data-dd="' + name + '">' +
-        '<button type="button" class="nf-btn" aria-haspopup="listbox" aria-expanded="false">' +
-          '<span class="nf-label">' + esc(label) + '</span><span class="nf-val">' + esc(curLabel) + "</span>" + ICO_DOWN +
-        "</button>" +
-        '<div class="nf-menu" role="listbox" hidden>' +
-          options.map(function (o) {
-            return '<button type="button" class="nf-opt" role="option" data-val="' + esc(o.val) + '" aria-selected="' + (o.val === cur) + '">' +
-              "<span>" + esc(o.label) + "</span><b>" + o.n + "</b></button>";
-          }).join("") +
-        "</div></div>";
+    function tabRow(name, cur, options, cls) {
+      return '<div class="tabs' + (cls ? " " + cls : "") + '" role="group" data-row="' + name + '">' +
+        options.map(function (o) {
+          return '<button type="button" class="tab' + (o.val === cur ? " active" : "") + '" data-val="' + esc(o.val) +
+            '" aria-pressed="' + (o.val === cur) + '">' + esc(o.label) +
+            (o.n != null ? ' <span class="tab-count">' + o.n + "</span>" : "") + "</button>";
+        }).join("") + "</div>";
     }
-    function buildFilter(shown) {
+    function buildFilter() {
       var years = [];
       news.forEach(function (r) { var y = yearOf(r); if (y && years.indexOf(y) < 0) years.push(y); });
       years.sort(function (a, b) { return b - a; });
-      var yearOpts = [{ val: "all", label: L("전체", "All"), n: countOf("all", fType) }]
-        .concat(years.map(function (y) { return { val: y, label: y, n: countOf(y, fType) }; }));
+      var yearOpts = [{ val: "all", label: "All" }].concat(years.map(function (y) { return { val: y, label: y }; }));
       var keys = TYPES.map(function (t) { return t.key; }).concat(["news"])
         .filter(function (k) { return countOf("all", k) > 0; });
       var typeOpts = [{ val: "all", label: L("전체", "All"), n: countOf(fYear, "all") }]
         .concat(keys.map(function (k) { return { val: k, label: typeLabel(k), n: countOf(fYear, k) }; }));
-      var active = fYear !== "all" || fType !== "all";
-      filterEl.innerHTML =
-        dropdown("year", L("연도", "Year"), fYear, fYear === "all" ? L("전체", "All") : fYear, yearOpts) +
-        dropdown("type", L("분류", "Type"), fType, fType === "all" ? L("전체", "All") : typeLabel(fType), typeOpts) +
-        (active ? '<button type="button" class="nf-clear">' + ICO_CLEAR + L("필터 지우기", "Clear filters") + "</button>" : "") +
-        '<span class="nf-count">' + (lang() === "en" ? shown + (shown === 1 ? " item" : " items") : shown + "건") + "</span>";
-    }
-    function closeMenus(except) {
-      Array.prototype.forEach.call(filterEl.querySelectorAll(".nf-dd"), function (dd) {
-        if (dd === except) return;
-        dd.querySelector(".nf-menu").hidden = true;
-        dd.querySelector(".nf-btn").setAttribute("aria-expanded", "false");
-      });
+      filterEl.innerHTML = tabRow("year", fYear, yearOpts, "") + tabRow("type", fType, typeOpts, "tabs-sub");
     }
     filterEl.addEventListener("click", function (e) {
-      if (e.target.closest(".nf-clear")) { fYear = "all"; fType = "all"; render(); return; }
-      var opt = e.target.closest(".nf-opt");
-      if (opt) {
-        var which = opt.closest(".nf-dd").getAttribute("data-dd");
-        if (which === "year") fYear = opt.getAttribute("data-val"); else fType = opt.getAttribute("data-val");
-        render();
-        var again = filterEl.querySelector('.nf-dd[data-dd="' + which + '"] .nf-btn'); if (again) again.focus();
-        return;
-      }
-      var btn = e.target.closest(".nf-btn"); if (!btn) return;
-      var dd = btn.closest(".nf-dd"), menu = dd.querySelector(".nf-menu");
-      closeMenus(dd);
-      menu.hidden = !menu.hidden;
-      btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+      var tab = e.target.closest(".tab"); if (!tab) return;
+      var row = tab.closest(".tabs").getAttribute("data-row");
+      if (row === "year") fYear = tab.getAttribute("data-val"); else fType = tab.getAttribute("data-val");
+      render();
     });
-    document.addEventListener("click", function (e) { if (!filterEl.contains(e.target)) closeMenus(null); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(null); });
 
     function render() {
       var shownList = news.filter(function (r) { return matches(r, fYear, fType); });
@@ -232,7 +201,7 @@
           ' <span class="year-count">' + list.length + "</span></h2>" +
           '<div class="news-grid">' + list.map(itemHtml).join("") + "</div></section>";
       }).join("");
-      buildFilter(shownList.length);
+      buildFilter();
       mount.innerHTML = html || '<p class="muted" style="padding:24px 0">' +
         (news.length ? L("조건에 맞는 뉴스가 없습니다.", "No news matches these filters.") : L("뉴스가 없습니다.", "No news yet.")) + "</p>";
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));

@@ -1562,12 +1562,12 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 }
 
 /* ==========================================================================
-   공용 필터 줄 — People(.pm-filter) · News(.nf-bar)
-   굵은 윗줄 + 가는 아랫줄 사이에 글자로만 놓는다. 선택지가 적으면 글자 나열, 많으면(연도 등) 같은 줄 안의 드롭다운,
+   공용 필터 줄 — People(.pm-filter) · Publications(.toolbar)
+   굵은 윗줄 + 가는 아랫줄 사이에 글자로만 놓는다. 선택지는 글자 나열, 검색은 테두리 없는 입력칸,
    개수는 오른쪽 끝. 선택된 것은 강조색 + 밑줄.
-   (Publications 의 검색·등록/출원 전환과 Album 의 연도 탭은 각자의 모양을 유지)
+   (Album 과 News 는 연도 탭 줄을 쓴다 — 아래 .tabs-sub 참고)
    ========================================================================== */
-.pm-filter, .nf-bar {
+.pm-filter, .nf-bar, .toolbar, .toolbar-split {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-top: 22px; padding: 10px 0;
   border-top: 2px solid var(--fg); border-bottom: 1px solid var(--line);
 }
@@ -1583,3 +1583,25 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 .nf-bar .nf-opt { font-family: var(--font-head); }
 .nf-bar .nf-clear { padding: 4px 0; }
 .nf-bar .nf-count { font-size: .8rem; }
+/* 등록 | 출원 (Patents) — 상자형 전환 대신 글자 나열 */
+.toolbar .seg { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; margin-right: 6px; }
+.toolbar .seg-btn { font-size: .88rem; font-weight: 500; padding: 4px 0; margin-right: 18px; border-radius: 0; color: var(--muted); }
+.toolbar .seg-btn:hover { color: var(--fg); }
+.toolbar .seg-btn[aria-pressed="true"] {
+  background: none; box-shadow: none; color: var(--accent); font-weight: 700;
+  text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px;
+}
+.toolbar .seg-btn .tab-count { display: inline-block; text-decoration: none; margin-left: 2px; }
+/* 검색 (Journal · Conferences · Patents) */
+.toolbar .search, .toolbar-split .search {
+  flex: 1 1 240px; max-width: none; min-width: 0; padding: 4px 0 4px 26px; border: 0; border-radius: 0;
+  font: inherit; font-size: .9rem; color: var(--fg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23768291' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.3-4.3'/%3E%3C/svg%3E") left center / 17px 17px no-repeat;
+}
+.toolbar .search:focus { outline: none; background-color: transparent; box-shadow: 0 2px 0 var(--accent); }
+.toolbar .search::placeholder { color: var(--muted); }
+
+/* News: Album 과 같은 연도 탭 줄 + 그 아래 분류 줄(.tabs-sub, 한 단계 작게) */
+.news-filter .tabs { margin-top: 12px; }
+.tabs-sub { margin-top: 0 !important; }
+.tabs-sub .tab { font-family: var(--font-body); font-size: .86rem; padding: 8px 14px; }
