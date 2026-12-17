@@ -168,6 +168,67 @@
     );
   }
 
+  /* ---------- Members: 색 판 카드 (고정 3:4 사진 + 이름 두 줄 + 정보) ---------- */
+  // 원본 사진은 비율·얼굴 위치가 제각각이고 가장자리에 흰 테두리 효과가 있어서,
+  // 고정 틀(3:4)을 채운 뒤 PM_Z 배 더 키우고 가장자리(가로 11%, 세로 13%)는 보이는 범위에서 뺀다.
+  // 그 안에서 얼굴 중심(photo_focus 칸의 "가로,세로", 0~1)이 틀의 가로 가운데·세로 42% 지점에 오도록 맞춘다.
+  var PM_BOX = 3 / 4, PM_Z = 1.4, PM_MX = 0.11, PM_MY = 0.13;
+  function focusOf(p) {
+    var m = /^\s*(\d*\.?\d+)\s*[,\s]\s*(\d*\.?\d+)\s*$/.exec(p.photo_focus || "");
+    return m ? [Math.min(1, +m[1]), Math.min(1, +m[2])] : [0.5, 0.42];
+  }
+  function cropPhoto(el) {
+    var src = el.getAttribute("data-src"); if (!src) return;
+    var fx = +el.getAttribute("data-fx"), fy = +el.getAttribute("data-fy");
+    var img = new Image();
+    img.onload = function () {
+      var ar = img.naturalWidth / img.naturalHeight, vx, vy;      // vx, vy: 틀에 보이는 원본의 비율
+      if (PM_BOX < ar) { vy = 1 / PM_Z; vx = (PM_BOX / ar) / PM_Z; } else { vx = 1 / PM_Z; vy = (ar / PM_BOX) / PM_Z; }
+      function pos(f, v, at, mg) {
+        if (v >= 1) return 50;
+        var lo = Math.min(mg, (1 - v) / 2), hi = 1 - v - lo;
+        return Math.max(lo, Math.min(hi, f - v * at)) / (1 - v) * 100;
+      }
+      el.style.backgroundImage = 'url("' + src.replace(/"/g, "%22") + '")';
+      el.style.backgroundSize = (100 / vx).toFixed(1) + "% " + (100 / vy).toFixed(1) + "%";
+      el.style.backgroundPosition = pos(fx, vx, 0.5, PM_MX).toFixed(1) + "% " + pos(fy, vy, 0.42, PM_MY).toFixed(1) + "%";
+    };
+    img.onerror = function () { el.classList.add("p-noimg"); };
+    img.src = src;
+  }
+
+  function panelCard(p) {
+    var en = (p.name_english || "").trim(), ko = (p.name_korean || "").trim();
+    var cut = en.lastIndexOf(" ");
+    var first = cut > 0 ? en.slice(0, cut) : en, last = cut > 0 ? en.slice(cut + 1) : "";
+    var src = (p.photo_path || "").trim(), f = focusOf(p);
+    var email = (p.email || "").trim();
+    var emailHtml = email ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>" : "";
+    var links = linkBtns(p);
+    var title = (p["직함"] || "").trim();
+    var interest = (p["관심분야"] || "").trim();
+    return (
+      '<article class="pm-card reveal">' +
+        (src
+          ? '<div class="pm-photo" role="img" aria-label="' + esc(en || ko) + '" data-src="' + esc(src) +
+            '" data-fx="' + f[0] + '" data-fy="' + f[1] + '"></div>'
+          : '<div class="pm-photo p-noimg" aria-hidden="true"></div>') +
+        '<div class="pm-body">' +
+          '<h3 class="pm-name">' + esc(first || ko) +
+            (last ? '<span class="pm-last">' + esc(last) + "</span>" : "") +
+            (ko && (first || last) ? '<span class="p-name-ko">' + esc(ko) + "</span>" : "") + "</h3>" +
+          (title ? '<div class="pm-title">' + esc(title) + "</div>" : "") +
+          (isCoord(p) ? COORD_BADGE : "") +
+          (interest
+            ? '<div class="pm-int"><span class="pm-label" data-ko="관심 분야" data-en="Research interests">관심 분야</span>' +
+              "<span>" + esc(interest) + "</span></div>"
+            : "") +
+          ((emailHtml || links) ? '<div class="pm-links">' + emailHtml + links + "</div>" : "") +
+        "</div>" +
+      "</article>"
+    );
+  }
+
   // 사진 카드 그리드 (Alumni)
   function gridCard(p) {
     var pos = (p.current_position || "").trim();
@@ -315,6 +376,7 @@
           " 데이터를 불러오지 못했습니다. 로컬에서는 <code>python3 -m http.server</code> 로 열어주세요.</div>";
         return;
       }
+      if (g.layout === "panel") { renderPanels(g, rows); return; }
       if (g.groupBy && g.order) {
         mount.innerHTML = renderGrouped(rows, g);
       } else if (g.layout === "grid") {
@@ -324,6 +386,46 @@
         mount.innerHTML =
           '<div class="people-rows">' + rows.map(rowCard).join("") + "</div>";
       }
+      if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
+      if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
+    }
+
+    // Members: 구획 제목 대신 과정 필터(전체 / 박사과정 / 석사과정 …) + 3열 색 판 카드
+    var panelFilter = "all";
+    function renderPanels(g, rows) {
+      var key = g.groupBy, order = g.order || [];
+      function val(r) { return (r[key] || "").trim(); }
+      function known(v) { return order.some(function (s) { return s.value === v; }); }
+      // 과정 순서대로, 그 안에서는 대표 학생이 맨 앞
+      var sorted = [];
+      order.forEach(function (sec) {
+        sorted = sorted.concat(rows.filter(function (r) { return val(r) === sec.value; }).sort(coordFirst));
+      });
+      var rest = rows.filter(function (r) { return !known(val(r)); }).sort(coordFirst);
+      sorted = sorted.concat(rest);
+      var opts = [{ value: "all", ko: "전체", en: "All" }]
+        .concat(order.filter(function (sec) { return rows.some(function (r) { return val(r) === sec.value; }); }))
+        .concat(rest.length ? [{ value: "__rest", ko: "기타", en: "Others" }] : []);
+      if (!opts.some(function (o) { return o.value === panelFilter; })) panelFilter = "all";
+      var list = sorted.filter(function (r) {
+        return panelFilter === "all" || (panelFilter === "__rest" ? !known(val(r)) : val(r) === panelFilter);
+      });
+      mount.innerHTML =
+        (opts.length > 2
+          ? '<div class="pm-filter" role="group">' +
+              opts.map(function (o) {
+                return '<button type="button" class="pm-chip' + (o.value === panelFilter ? " active" : "") +
+                  '" data-val="' + esc(o.value) + '" aria-pressed="' + (o.value === panelFilter) +
+                  '" data-ko="' + esc(o.ko) + '" data-en="' + esc(o.en) + '">' + esc(o.ko) + "</button>";
+              }).join("") +
+              '<span class="pm-count" data-ko="' + list.length + '명" data-en="' + list.length + '">' + list.length + "명</span>" +
+            "</div>"
+          : "") +
+        '<div class="pm-grid">' + list.map(panelCard).join("") + "</div>";
+      Array.prototype.forEach.call(mount.querySelectorAll(".pm-chip"), function (b) {
+        b.addEventListener("click", function () { panelFilter = b.getAttribute("data-val"); renderPanels(g, rows); });
+      });
+      Array.prototype.forEach.call(mount.querySelectorAll(".pm-photo[data-src]"), cropPhoto);
       if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
     }
