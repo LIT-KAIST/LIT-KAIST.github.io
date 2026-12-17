@@ -104,7 +104,7 @@
     };
   }
 
-  // 표시할 링크 버튼 (칸에 값이 있는 것만 렌더)
+  // 표시할 링크 (칸에 값이 있는 것만 렌더)
   var LINKS = [
     { key: "homepage", label: "Homepage" },
     { key: "scholar", label: "Scholar" },
@@ -112,61 +112,11 @@
     { key: "cv", label: "CV" },
   ];
 
-  function linkBtns(p) {
-    var html = LINKS.filter(function (l) { return (p[l.key] || "").trim(); })
-      .map(function (l) {
-        return '<a class="p-btn p-btn-' + l.key + '" href="' + esc(p[l.key].trim()) +
-          '" target="_blank" rel="noopener">' + l.label + "</a>";
-      }).join("");
-    return html;
-  }
-
-  function photoTag(p, cls) {
-    var src = (p.photo_path || "").trim();
-    var alt = esc(p.name_english || p.name_korean || "");
-    if (src) {
-      return '<img class="' + cls + '" src="' + esc(src) + '" alt="' + alt +
-        '" loading="lazy" onerror="this.classList.add(\'p-imgerr\')">';
-    }
-    return '<div class="' + cls + ' p-noimg" aria-hidden="true"></div>';
-  }
-
   function isCoord(p) {
     return /^(y|yes|1|true|o|예|✓)$/i.test((p["랩장"] || "").trim());
   }
   var COORD_BADGE =
     '<span class="p-coord"><span data-ko="연구실 대표 학생" data-en="Student Representative">연구실 대표 학생</span></span>';
-
-  function nameBlock(p) {
-    var en = esc(p.name_english || "");
-    var ko = esc(p.name_korean || "");
-    return en + (ko ? ' <span class="p-name-ko">' + ko + "</span>" : "");
-  }
-
-  // 좌측 사진 + 우측 정보 (Faculty / Members)
-  function rowCard(p) {
-    var email = (p.email || "").trim();
-    var emailHtml = email
-      ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>"
-      : "";
-    var links = linkBtns(p);
-    var coord = isCoord(p) ? COORD_BADGE : "";
-    return (
-      '<article class="person-row reveal">' +
-        '<div class="pr-photo">' + photoTag(p, "pr-img") + "</div>" +
-        '<div class="pr-info">' +
-          '<h3 class="pr-name">' + nameBlock(p) + "</h3>" +
-          ((p["직함"] || "").trim() ? '<div class="pr-title">' + esc(p["직함"]) + "</div>" : "") +
-          ((p["관심분야"] || "").trim()
-            ? '<div class="pr-interest"><span class="pr-interest-label" data-ko="관심 분야" data-en="Research interests">관심 분야</span>' +
-              esc(p["관심분야"].trim()) + "</div>"
-            : "") +
-          (emailHtml ? '<div class="pr-email">' + emailHtml + "</div>" : "") +
-          ((coord || links) ? '<div class="pr-links">' + coord + links + "</div>" : "") +
-        "</div>" +
-      "</article>"
-    );
-  }
 
   /* ---------- Members: 상자 없는 3열 (고정 4:3 사진 + 대문자 이름 + 정보) ---------- */
   // 원본 사진은 비율·얼굴 위치가 제각각이고 가장자리에 흰 테두리 효과가 있어서,
@@ -290,67 +240,8 @@
     );
   }
 
-  // 사진 카드 그리드 (Alumni)
-  function gridCard(p) {
-    var pos = (p.current_position || "").trim();
-    var thesis = (p["졸업논문"] || "").trim();
-    var links = linkBtns(p);
-    var email = (p.email || "").trim();
-    // mailto → OS 기본 메일 앱(Windows: Microsoft Mail / Mac: Mail)으로 연결
-    var emailBtn = email
-      ? '<a class="p-btn p-btn-email" href="mailto:' + esc(email) + '">Email</a>'
-      : "";
-    return (
-      '<article class="person-card reveal">' +
-        '<div class="pc-photo">' + photoTag(p, "pc-img") + "</div>" +
-        '<h3 class="pc-name">' + nameBlock(p) + "</h3>" +
-        ((p["직함"] || "").trim() ? '<div class="pc-title">' + esc(p["직함"]) + "</div>" : "") +
-        (pos
-          ? '<div class="pc-pos"><span class="pc-label" data-ko="현 소속" data-en="Now">현 소속</span>' +
-            esc(pos) + "</div>"
-          : "") +
-        (thesis
-          ? '<div class="pc-thesis"><span class="pc-label" data-ko="학위논문" data-en="Thesis">학위논문</span>' +
-            '<span class="pc-thesis-t">' + esc(thesis) + "</span></div>"
-          : "") +
-        ((emailBtn || links) ? '<div class="pc-links">' + emailBtn + links + "</div>" : "") +
-      "</article>"
-    );
-  }
-
-  // 학위(또는 임의 칸) 기준으로 섹션을 나눠 렌더 (row / grid 둘 다 지원)
-  function sectionHtml(ko, en, items, layout) {
-    var body = layout === "grid"
-      ? '<div class="people-grid">' + items.map(gridCard).join("") + "</div>"
-      : '<div class="people-rows">' + items.map(rowCard).join("") + "</div>";
-    return (
-      '<section class="ppl-section">' +
-        '<h2 class="ppl-section-title">' +
-          '<span data-ko="' + esc(ko) + '" data-en="' + esc(en) + '">' + esc(ko) + "</span>" +
-          ' <span class="ppl-section-count">' + items.length + "</span>" +
-        "</h2>" +
-        body +
-      "</section>"
-    );
-  }
-
   // 랩장(연구실 대표 학생)을 그 그룹(박사/석사 등) 안에서 맨 위로
   function coordFirst(a, b) { return (isCoord(b) ? 1 : 0) - (isCoord(a) ? 1 : 0); }
-
-  function renderGrouped(rows, g) {
-    var key = g.groupBy;
-    var html = "";
-    g.order.forEach(function (sec) {
-      var items = rows.filter(function (r) { return (r[key] || "").trim() === sec.value; });
-      if (items.length) html += sectionHtml(sec.ko, sec.en, items.slice().sort(coordFirst), g.layout);
-    });
-    // order 에 없는 값들은 "기타"로 모음
-    var rest = rows.filter(function (r) {
-      return !g.order.some(function (s) { return s.value === (r[key] || "").trim(); });
-    });
-    if (rest.length) html += sectionHtml("기타", "Others", rest.slice().sort(coordFirst), g.layout);
-    return html;
-  }
 
   function init(cfg) {
     var mount = document.getElementById(cfg.mount);
@@ -437,18 +328,7 @@
           " 데이터를 불러오지 못했습니다. 로컬에서는 <code>python3 -m http.server</code> 로 열어주세요.</div>";
         return;
       }
-      if (g.layout === "panel" || g.layout === "apanel") { renderPanels(g, rows); return; }
-      if (g.groupBy && g.order) {
-        mount.innerHTML = renderGrouped(rows, g);
-      } else if (g.layout === "grid") {
-        mount.innerHTML =
-          '<div class="people-grid">' + rows.map(gridCard).join("") + "</div>";
-      } else {
-        mount.innerHTML =
-          '<div class="people-rows">' + rows.map(rowCard).join("") + "</div>";
-      }
-      if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
-      if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
+      renderPanels(g, rows);   // Members("panel") · Alumni("apanel") 모두 카드 격자
     }
 
     // Members · Alumni: 구획 제목 대신 필터(전체 / 박사 / 석사 …) + 상자 없는 카드 격자

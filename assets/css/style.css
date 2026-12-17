@@ -39,12 +39,11 @@ body {
 }
 
 /* 제목: 영문은 Space Grotesk(넓은 자간), 한글은 Pretendard로 자동 폴백 */
-h1, h2, h3, .slide-title, .identity .lead, .page-head h1, .ni-title, .year,
-.rt-text h3, .research-area h3, .contact-sub {
+h1, h2, h3, .identity .lead, .page-head h1, .ni-title, .year, .research-area h3, .contact-sub {
   font-family: var(--font-head);
   letter-spacing: .01em;
 }
-.slide-title, .identity .lead, .page-head h1, .panel h1 { letter-spacing: .02em; }
+.identity .lead, .page-head h1, .panel h1 { letter-spacing: .02em; }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -154,64 +153,8 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 }
 
 /* ---------- full-width hero slider (home) ---------- */
-.hero-slider {
-  position: relative; width: 100%; height: 90vh; min-height: 540px; max-height: 980px;
-  overflow: hidden; background: var(--accent-dark);
-}
-.hero-slider .slides { position: absolute; inset: 0; }
-.hero-slider .slide {
-  position: absolute; inset: 0;
-  background-size: cover; background-position: center; background-repeat: no-repeat;
-  display: flex; align-items: flex-start;
-  opacity: 0; transition: opacity .8s ease; pointer-events: none;
-}
-.hero-slider .slide.is-active { opacity: 1; pointer-events: auto; }
+
 /* 텍스트 가독성용 어두운 오버레이 */
-.hero-slider .slide::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,.38), rgba(0,0,0,.55));
-}
-.hero-slider .slide-inner {
-  position: relative; z-index: 2; color: #fff;
-  max-width: 1180px; width: 100%; margin: 0 auto; padding: 13vh 24px 0;
-  /* 스크롤 내릴 때 reveal.js 가 --hero-fade(1→0) 를 갱신 */
-  opacity: var(--hero-fade, 1);
-  transform: translateY(calc((1 - var(--hero-fade, 1)) * -40px));
-}
-.hero-slider .slide-title {
-  font-size: clamp(1.8rem, 4.5vw, 3.2rem); margin: 0 0 .25em; line-height: 1.15;
-  text-shadow: 0 2px 16px rgba(0,0,0,.35);
-}
-.hero-slider .slide-sub {
-  font-size: clamp(1rem, 2vw, 1.3rem); margin: 0; opacity: .95;
-  text-shadow: 0 2px 12px rgba(0,0,0,.35);
-}
-
-.slider-arrow {
-  position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
-  width: 44px; height: 44px; border: none; border-radius: 50%; cursor: pointer;
-  background: rgba(255,255,255,.22); color: #fff; font-size: 1.1rem; line-height: 1;
-  display: flex; align-items: center; justify-content: center; transition: background .15s;
-}
-.slider-arrow:hover { background: rgba(255,255,255,.42); }
-.slider-arrow.prev { left: 18px; }
-.slider-arrow.next { right: 18px; }
-
-.slider-dots {
-  position: absolute; bottom: 18px; left: 0; right: 0; z-index: 3;
-  display: flex; justify-content: center; gap: 9px;
-}
-.slider-dot {
-  width: 10px; height: 10px; padding: 0; border: none; border-radius: 50%;
-  background: rgba(255,255,255,.5); cursor: pointer; transition: background .15s, transform .15s;
-}
-.slider-dot:hover { background: rgba(255,255,255,.8); }
-.slider-dot.is-active { background: #fff; transform: scale(1.25); }
-
-@media (max-width: 600px) {
-  .hero-slider { height: 68vh; min-height: 420px; }
-  .slider-arrow { width: 38px; height: 38px; }
-}
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px; padding: 24px 0 56px; }
@@ -221,8 +164,7 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 }
 .card:hover { text-decoration: none; border-color: var(--accent); }
 .card h3 { margin: 0 0 .25em; color: var(--fg); font-size: 1.2rem; }
-.card .c-count { color: var(--accent); font-weight: 700; font-size: 1.6rem; }
-.card .c-desc { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+
 .card .c-break { color: var(--muted); font-size: .8rem; margin-top: 8px;
   padding-top: 8px; border-top: 1px dashed var(--line); }
 
@@ -535,6 +477,11 @@ button.entry:hover .ent-title { color: var(--accent); }
 .cp-docs { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; }
 .cp-docs li { font-size: 1.08rem; font-weight: 600; line-height: 1.5; color: var(--pfg); }
 .cp-docs li + li::before { content: "·"; margin: 0 12px; font-weight: 400; color: var(--pmuted); }
+/* 좁은 화면: 한 줄에 안 들어가면 점이 줄 머리에 오므로 세로로 쌓는다 */
+@media (max-width: 480px) {
+  .cp-docs { flex-direction: column; align-items: center; gap: 2px; }
+  .cp-docs li + li::before { content: none; }
+}
 .contact-cols { display: grid; grid-template-columns: 1fr 1.1fr; gap: 32px; align-items: start; }
 .map-wrap { display: flex; flex-direction: column; gap: 10px; }
 .map-frame { width: 100%; height: 360px; border: 1px solid var(--pborder); border-radius: 3px; }
@@ -544,64 +491,22 @@ button.entry:hover .ent-title { color: var(--accent); }
 .identity .lead { font-weight: 800; font-size: clamp(1.6rem, 4.6vw, 2.7rem); line-height: 1.2; letter-spacing: .02em; white-space: nowrap; }
 @media (max-width: 560px) { .identity .lead { white-space: normal; } }
 .identity .eyebrow { font-size: .95rem; }
-.identity .id-sub { color: var(--pmuted); font-size: clamp(1rem, 1.8vw, 1.2rem); margin: .8em 0 0; max-width: 60ch; }
 
 /* ---------- home: research tabs (qe.skku 스타일) ---------- */
-.rt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
-.rt-tab { font: inherit; font-family: var(--font-head); font-weight: 600; cursor: pointer; padding: 9px 18px; border-radius: 3px;
-  border: 1px solid var(--pborder); background: transparent; color: var(--pmuted); transition: all .15s; }
-.rt-tab:hover { color: var(--phead); }
-.rt-tab.active { background: var(--phead); color: #fff; border-color: var(--phead); }
-.rt-panel { display: none; }
-.rt-panel.active { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: center;
-  animation: rtIn .45s ease both; }
+
 @keyframes rtIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.rt-text h3 { color: var(--phead); font-size: clamp(1.3rem, 2.4vw, 1.7rem); margin: 0 0 .4em; }
-.rt-text p { color: var(--pmuted); font-size: clamp(1rem, 1.8vw, 1.15rem); line-height: 1.7; margin: 0 0 .8em; }
-.rt-text ul { margin: 0; padding-left: 1.2em; }
-.rt-text li { color: var(--pfg); margin: .35em 0; line-height: 1.55; }
+
 .rt-img { aspect-ratio: 4 / 3; border-radius: 3px; overflow: hidden; background: #ffffff;
   border: 1px solid var(--pborder); padding: 12px;
   display: flex; align-items: center; justify-content: center; }
 .rt-img img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; }
 .md-body img { cursor: zoom-in; }
-@media (max-width: 720px) { .rt-panel.active { grid-template-columns: 1fr; } .rt-img { order: -1; } }
+@media (max-width: 720px) { .rt-img { order: -1; } }
 
 /* ---------- home: news + gallery ---------- */
-.panel .hn-head h2 { font-size: clamp(1.55rem, 2.8vw, 2.05rem); margin: 0; color: var(--phead); }
-.panel .hn-head { border-bottom-width: 2px; border-bottom-color: var(--phead); padding-bottom: 10px; }
-.panel .hn-more { color: var(--plink); }
-.home-bottom { display: grid; grid-template-columns: 1.7fr 1fr; gap: 40px; align-items: start; }
-.home-gallery { border-left: 1px solid var(--pborder); padding-left: 40px; }
-@media (max-width: 720px) {
-  .home-gallery { border-left: none; padding-left: 0; border-top: 1px solid var(--pborder); padding-top: 22px; }
-}
-.home-gallery .hn-head { margin-bottom: 6px; }
-.hg-grid { display: grid; gap: 12px; }
-.hg-item { display: block; aspect-ratio: 4 / 3; border-radius: 3px; overflow: hidden; background: var(--soft); border: 1px solid var(--pborder); }
-.hg-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
-.hg-item:hover img { transform: scale(1.05); }
-@media (max-width: 720px) { .home-bottom { grid-template-columns: 1fr; gap: 22px; } }
 
 /* ---------- about page (legacy contact/topic base) ---------- */
-.about-hero { padding: 48px 0 8px; }
-.about-hero .eyebrow {
-  color: var(--accent); font-weight: 600; letter-spacing: .04em;
-  text-transform: uppercase; font-size: .8rem; margin: 0 0 6px;
-}
-.about-hero h1 { font-size: 2.2rem; margin: 0 0 .3em; line-height: 1.2; }
-.about-hero p.lead { font-size: 1.1rem; color: var(--muted); margin: 0; max-width: 62ch; }
 
-.about-block { padding: 28px 0; border-top: 1px solid var(--line); }
-.about-block:first-of-type { border-top: none; }
-.about-block h2 {
-  font-size: 1.4rem; margin: 0 0 .6em; color: var(--accent-dark);
-}
-.about-block .muted-body { color: #374151; max-width: 70ch; margin: 0; }
-
-.topic-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;
-}
 .topic {
   border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: var(--soft);
 }
@@ -626,15 +531,6 @@ button.entry:hover .ent-title { color: var(--accent); }
 .highlight-list li:last-child { border-bottom: none; }
 .highlight-list em { color: #4b5563; }
 
-.contact-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;
-}
-.contact-item {
-  border-left: 3px solid var(--accent); padding: 4px 0 4px 14px;
-}
-.contact-label { color: var(--muted); font-size: .8rem; font-weight: 600; }
-.contact-value { color: var(--fg); }
-
 /* ---------- people page ---------- */
 /* 공통: 사진 placeholder / 로드 실패 */
 .p-noimg, .p-imgerr {
@@ -644,25 +540,14 @@ button.entry:hover .ent-title { color: var(--accent); }
 .p-name-ko { color: var(--muted); font-weight: 500; font-size: .86em; margin-left: 6px; }
 
 /* 링크 버튼 (Homepage / Scholar / GitHub / CV) */
-.p-btn {
-  display: inline-block; font-size: .8rem; font-weight: 600; line-height: 1;
-  padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
-  color: var(--accent); background: var(--soft);
-}
-.p-btn:hover { text-decoration: none; border-color: var(--accent); background: #fff; }
-.p-btn-email { background: var(--accent); color: #fff; border-color: var(--accent); }
-.p-btn-email:hover { background: var(--accent-dark); color: #fff; border-color: var(--accent-dark); }
 
 /* 연구실 대표 학생(랩장) — 이름 앞 왕관 + CV 영역 앞 배지 (무채색) */
-.p-crown-ico { width: 1em; height: 1em; flex: none; display: inline-block; }
-.p-crown { margin-right: 6px; color: var(--fg); }
-.p-crown .p-crown-ico { width: .95em; height: .95em; vertical-align: -.12em; }
+
 .p-coord {
   display: inline-flex; align-items: center; font-size: .76rem; font-weight: 700; line-height: 1;
   padding: 6px 11px; border-radius: 999px; letter-spacing: .01em;
   color: #fff; background: #1a1d21; border: 1px solid #1a1d21;
 }
-.p-coord .p-crown-ico { margin-right: 5px; }
 
 /* Faculty — 큰 사진 + 프로필 (md 기반) */
 .faculty-profile { padding: 24px 0 8px; }
@@ -710,13 +595,6 @@ button.entry:hover .ent-title { color: var(--accent); }
 }
 
 /* Members — 학위별 섹션 */
-.ppl-section { margin-bottom: 8px; }
-.ppl-section + .ppl-section { margin-top: 26px; }
-.ppl-section-title {
-  font-size: 1.2rem; margin: 18px 0 4px; padding-bottom: 6px;
-  border-bottom: 2px solid var(--line); color: var(--accent-dark);
-}
-.ppl-section-count { color: var(--muted); font-weight: 400; font-size: .85rem; }
 
 /* Members — 글자형 과정 필터 + 상자 없는 3열
    사진 틀은 가로형 4:3 한 가지로 고정(원본의 확대·위치는 people.js cropPhoto 가 맞춤).
@@ -787,74 +665,17 @@ button.entry:hover .ent-title { color: var(--accent); }
 .pa-card .pm-link svg { width: 15px; height: 15px; }
 @media (max-width: 820px) { .pa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .pa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 14px; } }
+/* 좁은 화면의 Alumni(2열): 한글 이름이 다음 줄로 넘어가므로 점 없이 아래 줄에 둔다 */
+@media (max-width: 600px) {
+  .pa-card .pm-name .p-name-ko { display: block; margin: 1px 0 0; }
+  .pa-card .pm-name .p-name-ko::before { content: none; }
+}
 
 /* Faculty / Members — 좌측 사진 + 우측 정보 */
-.people-rows { display: grid; gap: 16px; padding: 20px 0 8px; }
-.person-row {
-  display: grid; grid-template-columns: 132px 1fr; gap: 20px;
-  border: 1px solid var(--line); border-radius: 14px; padding: 18px;
-  background: var(--bg); transition: box-shadow .15s, border-color .15s;
-}
-.person-row:hover { box-shadow: 0 6px 22px rgba(0,0,0,.06); border-color: #d3dae3; }
-.pr-photo { width: 132px; height: 162px; border-radius: 10px; overflow: hidden; background: var(--soft); }
-.pr-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pr-info { min-width: 0; }
-.pr-name { margin: 2px 0 .15em; font-size: 1.25rem; }
-.pr-title { color: var(--accent-dark); font-size: .95rem; }
-.pr-interest {
-  margin-top: 8px; font-size: .9rem; color: #374151; line-height: 1.5;
-}
-.pr-interest-label {
-  display: inline-block; font-size: .72rem; font-weight: 700; color: var(--accent);
-  background: var(--soft); border: 1px solid var(--line); border-radius: 999px;
-  padding: 1px 8px; margin-right: 8px; vertical-align: middle;
-}
-.pr-email { margin-top: 6px; font-size: .9rem; }
-.pr-email a { word-break: break-all; }
-.pr-links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Alumni — 사진 카드 3열 그리드 */
-.people-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  gap: 18px; padding: 20px 0 8px;
-}
-.person-card {
-  display: flex; flex-direction: column; align-items: center;
-  border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; text-align: center;
-  background: var(--bg); transition: box-shadow .15s, transform .15s, border-color .15s;
-}
-.person-card:hover { box-shadow: 0 6px 22px rgba(0,0,0,.06); transform: translateY(-2px); border-color: #d3dae3; }
-.pc-photo {
-  width: 120px; height: 144px; margin: 0 auto 12px; border-radius: 10px;
-  overflow: hidden; background: var(--soft); flex: none;
-}
-.pc-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pc-name { margin: 0 0 .1em; font-size: 1.02rem; }
-.pc-title { color: var(--accent-dark); font-size: .82rem; }
-/* 현 소속 / 학위논문 — 카드 본문은 왼쪽 정렬이 읽기 좋음 */
-.pc-pos, .pc-thesis {
-  align-self: stretch; text-align: left; font-size: .82rem; margin-top: 8px;
-  color: #374151; line-height: 1.5;
-}
-.pc-label {
-  display: inline-block; font-size: .68rem; font-weight: 700; color: var(--accent);
-  background: var(--soft); border: 1px solid var(--line); border-radius: 999px;
-  padding: 1px 7px; margin-right: 6px; vertical-align: middle;
-}
-.pc-thesis-t { font-style: italic; color: var(--muted); }
-.pc-links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 
-@media (max-width: 780px) {
-  .people-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 600px) {
-  .person-row { grid-template-columns: 96px 1fr; gap: 14px; padding: 14px; }
-  .pr-photo { width: 96px; height: 120px; }
-  .pr-name { font-size: 1.1rem; }
-}
-@media (max-width: 480px) {
-  .people-grid { grid-template-columns: 1fr; }
-}
+/* 현 소속 / 학위논문 — 카드 본문은 왼쪽 정렬이 읽기 좋음 */
 
 /* ---------- album page ---------- */
 .album-year { margin-bottom: 10px; }
@@ -1098,14 +919,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 .like-btn.like-icon.on svg path { fill: currentColor; }
 
 /* ---------- home: research areas + recent news ---------- */
-.home-research { padding: 28px 0 8px; }
 
-.home-news { padding: 8px 0 48px; }
-.hn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 6px; }
-.hn-head h2 { margin: 0; font-size: 1.3rem; color: var(--accent-dark); }
-.hn-more { font-size: .9rem; font-weight: 600; white-space: nowrap; }
-.recent-news { list-style: none; margin: 0; padding: 0; }
 .rn-item { border-bottom: 1px solid var(--line); }
 .rn-link { display: flex; gap: 14px; align-items: baseline; padding: 11px 6px; color: var(--fg); }
 .rn-link:hover { background: var(--soft); text-decoration: none; }
@@ -1115,40 +929,6 @@ button.entry:hover .ent-title { color: var(--accent); }
 
 /* ---------- news page ---------- */
 /* 필터: 연도 · 분류 드롭다운 + 지우기 */
-.nf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 4px; }
-.nf-dd { position: relative; }
-.nf-btn {
-  font: inherit; font-size: .86rem; display: inline-flex; align-items: center; gap: 8px;
-  padding: 7px 10px 7px 12px; border: 1px solid #cfd6df; border-radius: 3px;
-  background: var(--bg); color: var(--fg); cursor: pointer;
-}
-.nf-btn:hover, .nf-btn[aria-expanded="true"] { border-color: var(--fg); }
-.nf-label { color: var(--muted); }
-.nf-val { font-weight: 600; }
-.nf-btn svg { width: 14px; height: 14px; color: var(--muted); display: block; }
-.nf-dd.on .nf-btn { border-color: var(--accent); }
-.nf-dd.on .nf-val { color: var(--accent); }
-.nf-menu {
-  position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; min-width: 190px; max-height: 320px; overflow-y: auto;
-  padding: 4px; background: var(--bg); border: 1px solid #cfd6df; border-radius: 3px; box-shadow: 0 8px 24px rgba(15,23,42,.12);
-}
-.nf-menu[hidden] { display: none; }
-.nf-opt {
-  font: inherit; font-size: .86rem; display: flex; align-items: baseline; justify-content: space-between; gap: 18px;
-  width: 100%; padding: 7px 10px; border: 0; border-radius: 4px; background: none; color: var(--fg);
-  text-align: left; white-space: nowrap; cursor: pointer;
-}
-.nf-opt:hover { background: var(--soft); }
-.nf-opt[aria-selected="true"] { font-weight: 700; color: var(--accent); }
-.nf-opt b { font-weight: 400; font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.nf-clear {
-  font: inherit; font-size: .82rem; display: inline-flex; align-items: center; gap: 4px;
-  padding: 7px 8px; border: 0; background: none; color: var(--muted); cursor: pointer;
-}
-.nf-clear:hover { color: #c0392b; }
-.nf-clear svg { width: 14px; height: 14px; display: block; }
-.nf-count { margin-left: auto; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.nf-btn:focus-visible, .nf-opt:focus-visible, .nf-clear:focus-visible { outline: 2px solid #4d9bf0; outline-offset: 2px; }
 
 .news-year { margin-bottom: 30px; }
 /* 3열 그리드 — 카드 장식 없이 가는 구분선만. 분류는 색 글자, 제목은 제목용 글꼴로 크게 */
@@ -1567,22 +1347,12 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
    개수는 오른쪽 끝. 선택된 것은 강조색 + 밑줄.
    (Album 과 News 는 연도 탭 줄을 쓴다 — 아래 .tabs-sub 참고)
    ========================================================================== */
-.pm-filter, .nf-bar, .toolbar, .toolbar-split {
+.pm-filter, .toolbar, .toolbar-split {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-top: 22px; padding: 10px 0;
   border-top: 2px solid var(--fg); border-bottom: 1px solid var(--line);
 }
 /* 드롭다운 (News 연도·분류) */
-.nf-bar .nf-dd { margin-right: 24px; }
-.nf-bar .nf-btn { gap: 6px; padding: 4px 0; border: 0; border-radius: 0; background: none; font-size: inherit; }
-.nf-bar .nf-btn:hover, .nf-bar .nf-btn[aria-expanded="true"] { border: 0; }
-.nf-bar .nf-label { margin-right: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .1em; color: var(--fg); }
-.nf-bar .nf-val { font-family: var(--font-head); font-size: .88rem; font-weight: 500; color: var(--muted); }
-.nf-bar .nf-btn:hover .nf-val { color: var(--fg); }
-.nf-bar .nf-dd.on .nf-val { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
-.nf-bar .nf-menu { top: calc(100% + 10px); }
-.nf-bar .nf-opt { font-family: var(--font-head); }
-.nf-bar .nf-clear { padding: 4px 0; }
-.nf-bar .nf-count { font-size: .8rem; }
+
 /* 등록 | 출원 (Patents) — 상자형 전환 대신 글자 나열 */
 .toolbar .seg { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; margin-right: 6px; }
 .toolbar .seg-btn { font-size: .88rem; font-weight: 500; padding: 4px 0; margin-right: 18px; border-radius: 0; color: var(--muted); }

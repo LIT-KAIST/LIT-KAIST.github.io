@@ -116,7 +116,9 @@
       .then(function (rows) {
         news = rows;
         render();
-        if (cfg.admin) buildAdmin();
+        // 관리 버튼(새 뉴스 · 댓글 관리 · 관리 모드)은 방문자에게 보이지 않는다.
+        // 보이는 경우: 주소에 ?admin 이 붙었을 때, 또는 이 브라우저에 관리용 GitHub 토큰이 저장돼 있을 때(admin 페이지를 써 본 브라우저).
+        if (cfg.admin && adminVisible()) buildAdmin();
         focusHash();
       })
       .catch(function (err) {
@@ -246,6 +248,10 @@
     /* ---------------- 관리자(깃허브 토큰) 등록/수정/삭제 ---------------- */
     var amModal = null;
 
+    function adminVisible() {
+      if (/[?&]admin(=|&|$)/.test(location.search)) return true;
+      try { return !!(localStorage.getItem("lit-gh-token") || "").trim(); } catch (e) { return false; }
+    }
     function buildAdmin() {
       var bar = document.createElement("div");
       bar.className = "admin-launch";
