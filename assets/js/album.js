@@ -69,6 +69,7 @@
         buildLightbox();
         // 한/영 전환 시 카드와 열린 앨범 설명을 다시 그림
         document.addEventListener("lit:lang", function () {
+          buildFilter();
           render();
           if (curRow && lb && lb.getAttribute("aria-hidden") === "false") updateMeta();
         });
@@ -87,25 +88,52 @@
           "<code>python3 -m http.server</code> 로 열어주세요.<br>" + esc(err.message) + "</div>";
       });
 
-    /* ---------- 연도 필터 ---------- */
+    /* ---------- 연도 필터: 공용 필터 줄(.nf-bar) + 드롭다운 — News 와 같은 부품 ---------- */
+    var ICO_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    var ICO_CLEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    var filterWired = false;
+    function countOf(y) { return y === "all" ? albums.length : albums.filter(function (r) { return (r.year || "").trim() === y; }).length; }
+    function setYear(y) {
+      active = y;
+      buildFilter();
+      render();
+      if (history.replaceState) history.replaceState(null, "", y === "all" ? "#" : "#" + y);
+    }
     function buildFilter() {
-      filterEl.innerHTML = "";
-      var all = ["all"].concat(years);
-      all.forEach(function (y) {
-        var b = document.createElement("button");
-        b.className = "tab" + (y === active ? " active" : "");
-        b.type = "button";
-        b.textContent = y === "all" ? "All" : y;
-        b.addEventListener("click", function () {
-          active = y;
-          Array.prototype.forEach.call(filterEl.querySelectorAll(".tab"), function (el) {
-            el.classList.toggle("active", el === b);
-          });
-          render();
-          if (history.replaceState) history.replaceState(null, "", y === "all" ? "#" : "#" + y);
-        });
-        filterEl.appendChild(b);
+      var en = !!(global.LitI18n && global.LitI18n.get() === "en");
+      var allLabel = en ? "All" : "전체";
+      var shown = countOf(active);
+      filterEl.className = "nf-bar";
+      filterEl.innerHTML =
+        '<div class="nf-dd' + (active !== "all" ? " on" : "") + '">' +
+          '<button type="button" class="nf-btn" aria-haspopup="listbox" aria-expanded="false">' +
+            '<span class="nf-label">' + (en ? "Year" : "연도") + '</span><span class="nf-val">' + (active === "all" ? allLabel : esc(active)) + "</span>" + ICO_DOWN +
+          "</button>" +
+          '<div class="nf-menu" role="listbox" hidden>' +
+            ["all"].concat(years).map(function (y) {
+              return '<button type="button" class="nf-opt" role="option" data-val="' + esc(y) + '" aria-selected="' + (y === active) + '">' +
+                "<span>" + (y === "all" ? allLabel : esc(y)) + "</span><b>" + countOf(y) + "</b></button>";
+            }).join("") +
+          "</div></div>" +
+        (active !== "all" ? '<button type="button" class="nf-clear">' + ICO_CLEAR + (en ? "Clear filter" : "필터 지우기") + "</button>" : "") +
+        '<span class="nf-count">' + (en ? shown + (shown === 1 ? " album" : " albums") : shown + "개") + "</span>";
+      if (filterWired) return;
+      filterWired = true;
+      function closeMenu() {
+        var m = filterEl.querySelector(".nf-menu"), bt = filterEl.querySelector(".nf-btn");
+        if (m) m.hidden = true; if (bt) bt.setAttribute("aria-expanded", "false");
+      }
+      filterEl.addEventListener("click", function (e) {
+        if (e.target.closest(".nf-clear")) { setYear("all"); return; }
+        var opt = e.target.closest(".nf-opt");
+        if (opt) { setYear(opt.getAttribute("data-val")); var again = filterEl.querySelector(".nf-btn"); if (again) again.focus(); return; }
+        var btn = e.target.closest(".nf-btn"); if (!btn) return;
+        var menu = filterEl.querySelector(".nf-menu");
+        menu.hidden = !menu.hidden;
+        btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
       });
+      document.addEventListener("click", function (e) { if (!filterEl.contains(e.target)) closeMenu(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
     }
 
     /* ---------- 카드 / 연도 섹션 ---------- */
