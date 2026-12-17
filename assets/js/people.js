@@ -197,13 +197,31 @@
     img.src = src;
   }
 
+  // Members 카드의 링크(CV / Homepage / Scholar / GitHub): 작은 아이콘 + 밑줄 글자. 메일 아래 줄에 놓는다.
+  function pmIcon(inner) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + "</svg>";
+  }
+  var PM_ICONS = {
+    cv: pmIcon('<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M7.4 17.6c.8-2.4 2.6-3.4 4.6-3.4s3.8 1 4.6 3.4"/>'),
+    homepage: pmIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/>'),
+    scholar: pmIcon('<path d="M4 5.5C6.5 4.5 9.5 4.8 12 6.5c2.5-1.7 5.5-2 8-1v12.5c-2.5-1-5.5-.7-8 1-2.5-1.7-5.5-2-8-1z"/><path d="M12 6.500V19"/>'),
+    github: pmIcon('<path d="M8.5 7 4 12l4.5 5M15.5 7 20 12l-4.5 5"/>')
+  };
+  function pmLinks(p) {
+    return LINKS.filter(function (l) { return (p[l.key] || "").trim(); })
+      .map(function (l) {
+        return '<a class="pm-link" href="' + esc(p[l.key].trim()) + '" target="_blank" rel="noopener">' +
+          (PM_ICONS[l.key] || "") + "<span>" + l.label + "</span></a>";
+      }).join("");
+  }
+
   // 상자 없이: 사진 → 대문자 이름 → 과정 → 메일·링크 → 관심 분야(강조색)
   function panelCard(p) {
     var en = (p.name_english || "").trim(), ko = (p.name_korean || "").trim();
     var src = (p.photo_path || "").trim(), f = focusOf(p);
     var email = (p.email || "").trim();
     var emailHtml = email ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>" : "";
-    var links = linkBtns(p);
+    var links = pmLinks(p);
     var title = (p["직함"] || "").trim();
     var interest = (p["관심분야"] || "").trim();
     return (
@@ -216,7 +234,9 @@
           (ko && en ? '<span class="p-name-ko">' + esc(ko) + "</span>" : "") + "</h3>" +
         (title ? '<div class="pm-title">' + esc(title) + "</div>" : "") +
         (isCoord(p) ? COORD_BADGE : "") +
-        ((emailHtml || links) ? '<div class="pm-links">' + emailHtml + links + "</div>" : "") +
+        ((emailHtml || links)
+          ? '<div class="pm-links">' + emailHtml + (links ? '<div class="pm-linkrow">' + links + "</div>" : "") + "</div>"
+          : "") +
         (interest ? '<div class="pm-int">' + esc(interest) + "</div>" : "") +
       "</article>"
     );

@@ -727,19 +727,24 @@ button.entry:hover .ent-title { color: var(--accent); }
   background-color: color-mix(in srgb, var(--line) 75%, var(--bg));
 }
 .pm-name { margin: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.35; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
-.pm-name .p-name-ko { display: block; margin: 1px 0 0; font-size: .78rem; letter-spacing: 0; }
+/* 한글 이름: 회색 작은 글자 대신 본문색으로 또렷하게 */
+.pm-name .p-name-ko { display: block; margin: 2px 0 0; font-size: .94rem; font-weight: 600; letter-spacing: 0; color: var(--fg); }
 /* 과정(Ph.D. / M.S.)은 제목용 글꼴로 본문과 구분 */
 .pm-title { font-family: var(--font-head); font-size: .9rem; font-weight: 500; letter-spacing: .01em; color: var(--fg); }
 .pm-card .p-coord {
   display: inline-block; margin: 3px 0 0; padding: 0 6px; border: 1px solid var(--accent); border-radius: 2px;
   background: none; color: var(--accent); font-size: .7rem; font-weight: 700; line-height: 1.5; letter-spacing: .03em;
 }
-.pm-links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
-.pm-links .p-email, .pm-links .p-btn, .pm-links .p-btn:hover {
-  font-size: .84rem; font-weight: 500; line-height: 1.5; color: var(--accent); overflow-wrap: anywhere;
-  padding: 0; border: 0; border-radius: 0; background: none;
+.pm-links { margin-top: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pm-links .p-email { font-size: .84rem; font-weight: 500; line-height: 1.5; color: var(--accent); overflow-wrap: anywhere; }
+/* CV 등 링크: 메일 아래 줄, 아이콘 + 밑줄 글자 */
+.pm-linkrow { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.pm-link {
+  display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-head); font-size: .82rem; font-weight: 600;
+  line-height: 1.4; color: var(--accent); text-decoration: underline; text-underline-offset: 4px;
 }
-.pm-links .p-btn:hover { text-decoration: underline; }
+.pm-link:hover { text-decoration-thickness: 2px; }
+.pm-link svg { width: 17px; height: 17px; flex: none; display: block; }
 .pm-int { margin-top: 8px; font-size: .84rem; font-weight: 600; line-height: 1.45; color: var(--accent); overflow-wrap: anywhere; }
 @media (max-width: 820px) { .pm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 18px; } }
 @media (max-width: 440px) { .pm-grid { grid-template-columns: minmax(0, 1fr); } }
