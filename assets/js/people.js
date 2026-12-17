@@ -177,24 +177,50 @@
     var m = /^\s*(\d*\.?\d+)\s*[,\s]\s*(\d*\.?\d+)\s*$/.exec(p.photo_focus || "");
     return m ? [Math.min(1, +m[1]), Math.min(1, +m[2])] : [0.5, 0.42];
   }
+  // photo_face 칸: 얼굴 상자 "가로,세로,폭,높이" (왼쪽 위 기준 0~1, 얼굴 인식으로 구한 값)
+  function faceOf(p) {
+    var m = /^\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\s*$/.exec(p.photo_face || "");
+    return m && +m[3] > 0 ? [+m[1], +m[2], +m[3], +m[4]] : null;
+  }
+  // 틀(data-box = 가로/세로 비)에 원본을 맞춘다.
+  //  - data-face 가 있으면: 얼굴 폭이 틀 폭의 약 30%가 되도록 확대(원본의 42%보다 좁게는 자르지 않음),
+  //    원본 가장자리 8%는 쓰지 않고, 얼굴 중심을 틀의 가로 가운데·세로 42% 지점에 둔다.
+  //  - 없으면: 틀을 채운 뒤 PM_Z 배 키우고 data-fx / data-fy(얼굴 중심)를 같은 지점에 둔다.
   function cropPhoto(el) {
     var src = el.getAttribute("data-src"); if (!src) return;
+    var box = +el.getAttribute("data-box") || PM_BOX;
+    var face = (el.getAttribute("data-face") || "").split(",").map(Number);
     var fx = +el.getAttribute("data-fx"), fy = +el.getAttribute("data-fy");
     var img = new Image();
     img.onload = function () {
-      var ar = img.naturalWidth / img.naturalHeight, vx, vy;      // vx, vy: 틀에 보이는 원본의 비율
-      if (PM_BOX < ar) { vy = 1 / PM_Z; vx = (PM_BOX / ar) / PM_Z; } else { vx = 1 / PM_Z; vy = (ar / PM_BOX) / PM_Z; }
-      function pos(f, v, at, mg) {
-        if (v >= 1) return 50;
-        var lo = Math.min(mg, (1 - v) / 2), hi = 1 - v - lo;
-        return Math.max(lo, Math.min(hi, f - v * at)) / (1 - v) * 100;
+      var ar = img.naturalWidth / img.naturalHeight, vx, vy, sx, sy;   // vx, vy: 틀에 보이는 원본의 비율 / sx, sy: 그 시작점
+      if (face.length === 4 && face[2] > 0) {
+        var mg = 0.08, lim = 1 - 2 * mg;
+        vx = face[2] / 0.30; vy = vx * ar / box;
+        var k = Math.max(vx / lim, vy / lim, 1); vx /= k; vy /= k;
+        if (vx < 0.42) { vy *= 0.42 / vx; vx = 0.42; if (vy > lim) { vx *= lim / vy; vy = lim; } }
+        sx = Math.max(mg, Math.min(1 - mg - vx, face[0] + face[2] / 2 - vx / 2));
+        sy = Math.max(mg, Math.min(1 - mg - vy, face[1] + face[3] / 2 - vy * 0.42));
+      } else {
+        if (box < ar) { vy = 1 / PM_Z; vx = (box / ar) / PM_Z; } else { vx = 1 / PM_Z; vy = (ar / box) / PM_Z; }
+        var lox = Math.min(PM_MX, (1 - vx) / 2), loy = Math.min(PM_MY, (1 - vy) / 2);
+        sx = Math.max(lox, Math.min(1 - vx - lox, fx - vx * 0.5));
+        sy = Math.max(loy, Math.min(1 - vy - loy, fy - vy * 0.42));
       }
       el.style.backgroundImage = 'url("' + src.replace(/"/g, "%22") + '")';
       el.style.backgroundSize = (100 / vx).toFixed(1) + "% " + (100 / vy).toFixed(1) + "%";
-      el.style.backgroundPosition = pos(fx, vx, 0.5, PM_MX).toFixed(1) + "% " + pos(fy, vy, 0.42, PM_MY).toFixed(1) + "%";
+      el.style.backgroundPosition = (vx >= 1 ? 50 : sx / (1 - vx) * 100).toFixed(1) + "% " + (vy >= 1 ? 50 : sy / (1 - vy) * 100).toFixed(1) + "%";
     };
     img.onerror = function () { el.classList.add("p-noimg"); };
     img.src = src;
+  }
+  function photoBox(p, box) {
+    var src = (p.photo_path || "").trim();
+    if (!src) return '<div class="pm-photo p-noimg" aria-hidden="true"></div>';
+    var face = faceOf(p), f = focusOf(p);
+    return '<div class="pm-photo" role="img" aria-label="' + esc((p.name_english || p.name_korean || "").trim()) +
+      '" data-src="' + esc(src) + '"' + (box ? ' data-box="' + box + '"' : "") +
+      (face ? ' data-face="' + face.join(",") + '"' : ' data-fx="' + f[0] + '" data-fy="' + f[1] + '"') + "></div>";
   }
 
   // Members 카드의 링크(CV / Homepage / Scholar / GitHub): 작은 아이콘 + 밑줄 글자. 메일 아래 줄에 놓는다.
@@ -218,7 +244,6 @@
   // 상자 없이: 사진 → 대문자 이름 → 과정 → 메일·링크 → 관심 분야(강조색)
   function panelCard(p) {
     var en = (p.name_english || "").trim(), ko = (p.name_korean || "").trim();
-    var src = (p.photo_path || "").trim(), f = focusOf(p);
     var email = (p.email || "").trim();
     var emailHtml = email ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>" : "";
     var links = pmLinks(p);
@@ -226,10 +251,7 @@
     var interest = (p["관심분야"] || "").trim();
     return (
       '<article class="pm-card reveal">' +
-        (src
-          ? '<div class="pm-photo" role="img" aria-label="' + esc(en || ko) + '" data-src="' + esc(src) +
-            '" data-fx="' + f[0] + '" data-fy="' + f[1] + '"></div>'
-          : '<div class="pm-photo p-noimg" aria-hidden="true"></div>') +
+        photoBox(p) +
         '<h3 class="pm-name">' + esc(en || ko) +
           (ko && en ? '<span class="p-name-ko">' + esc(ko) + "</span>" : "") + "</h3>" +
         (title ? '<div class="pm-title">' + esc(title) + "</div>" : "") +
@@ -238,6 +260,32 @@
           ? '<div class="pm-links">' + emailHtml + (links ? '<div class="pm-linkrow">' + links + "</div>" : "") + "</div>"
           : "") +
         (interest ? '<div class="pm-int">' + esc(interest) + "</div>" : "") +
+      "</article>"
+    );
+  }
+
+  // Alumni: Members 와 같은 글자 규칙의 작은 카드 (4열, 사진 틀 5:4)
+  //   사진 → 대문자 이름 · 한글 → 학위·졸업 → 현 소속(강조색) → 학위논문(기울인 회색) → 메일·링크
+  var PA_BOX = 5 / 4;
+  function alumniCard(p) {
+    var en = (p.name_english || "").trim(), ko = (p.name_korean || "").trim();
+    var email = (p.email || "").trim();
+    var emailHtml = email ? '<a class="p-email" href="mailto:' + esc(email) + '">' + esc(email) + "</a>" : "";
+    var links = pmLinks(p);
+    var title = (p["직함"] || "").trim();
+    var pos = (p.current_position || "").trim();
+    var thesis = (p["졸업논문"] || "").trim();
+    return (
+      '<article class="pm-card pa-card reveal">' +
+        photoBox(p, PA_BOX) +
+        '<h3 class="pm-name">' + esc(en || ko) +
+          (ko && en ? '<span class="p-name-ko">' + esc(ko) + "</span>" : "") + "</h3>" +
+        (title ? '<div class="pm-title">' + esc(title) + "</div>" : "") +
+        (pos ? '<div class="pa-pos">' + esc(pos) + "</div>" : "") +
+        (thesis ? '<div class="pa-thesis" title="' + esc(thesis) + '">' + esc(thesis) + "</div>" : "") +
+        ((emailHtml || links)
+          ? '<div class="pm-links">' + emailHtml + (links ? '<div class="pm-linkrow">' + links + "</div>" : "") + "</div>"
+          : "") +
       "</article>"
     );
   }
@@ -389,7 +437,7 @@
           " 데이터를 불러오지 못했습니다. 로컬에서는 <code>python3 -m http.server</code> 로 열어주세요.</div>";
         return;
       }
-      if (g.layout === "panel") { renderPanels(g, rows); return; }
+      if (g.layout === "panel" || g.layout === "apanel") { renderPanels(g, rows); return; }
       if (g.groupBy && g.order) {
         mount.innerHTML = renderGrouped(rows, g);
       } else if (g.layout === "grid") {
@@ -403,41 +451,49 @@
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
     }
 
-    // Members: 구획 제목 대신 과정 필터(전체 / 박사과정 / 석사과정 …) + 상자 없는 3열
-    var panelFilter = "all";
+    // Members · Alumni: 구획 제목 대신 필터(전체 / 박사 / 석사 …) + 상자 없는 카드 격자
+    //   layout "panel"  = Members (3열, panelCard) / "apanel" = Alumni (4열, alumniCard)
+    var panelFilters = {};
     function renderPanels(g, rows) {
       var key = g.groupBy, order = g.order || [];
+      var isAlumni = g.layout === "apanel";
+      var cardFn = isAlumni ? alumniCard : panelCard;
+      var label = g.filterLabel || { ko: "과정", en: "Course" };
+      var cur = panelFilters[g.key] || "all";
       function val(r) { return (r[key] || "").trim(); }
       function known(v) { return order.some(function (s) { return s.value === v; }); }
-      // 과정 순서대로, 그 안에서는 대표 학생이 맨 앞
+      // 구획 순서대로. Members 는 그 안에서 대표 학생이 맨 앞, Alumni 는 CSV 순서(최근 졸업 먼저) 그대로.
       var sorted = [];
       order.forEach(function (sec) {
-        sorted = sorted.concat(rows.filter(function (r) { return val(r) === sec.value; }).sort(coordFirst));
+        var part = rows.filter(function (r) { return val(r) === sec.value; });
+        sorted = sorted.concat(isAlumni ? part : part.sort(coordFirst));
       });
-      var rest = rows.filter(function (r) { return !known(val(r)); }).sort(coordFirst);
+      var rest = rows.filter(function (r) { return !known(val(r)); });
+      if (!isAlumni) rest.sort(coordFirst);
       sorted = sorted.concat(rest);
       var opts = [{ value: "all", ko: "전체", en: "All" }]
         .concat(order.filter(function (sec) { return rows.some(function (r) { return val(r) === sec.value; }); }))
         .concat(rest.length ? [{ value: "__rest", ko: "기타", en: "Others" }] : []);
-      if (!opts.some(function (o) { return o.value === panelFilter; })) panelFilter = "all";
+      if (!opts.some(function (o) { return o.value === cur; })) cur = "all";
+      panelFilters[g.key] = cur;
       var list = sorted.filter(function (r) {
-        return panelFilter === "all" || (panelFilter === "__rest" ? !known(val(r)) : val(r) === panelFilter);
+        return cur === "all" || (cur === "__rest" ? !known(val(r)) : val(r) === cur);
       });
       mount.innerHTML =
         (opts.length > 2
           ? '<div class="pm-filter" role="group">' +
-              '<span class="pm-flabel" data-ko="과정" data-en="Course">과정</span>' +
+              '<span class="pm-flabel" data-ko="' + esc(label.ko) + '" data-en="' + esc(label.en) + '">' + esc(label.ko) + "</span>" +
               opts.map(function (o) {
-                return '<button type="button" class="pm-chip' + (o.value === panelFilter ? " active" : "") +
-                  '" data-val="' + esc(o.value) + '" aria-pressed="' + (o.value === panelFilter) +
+                return '<button type="button" class="pm-chip' + (o.value === cur ? " active" : "") +
+                  '" data-val="' + esc(o.value) + '" aria-pressed="' + (o.value === cur) +
                   '" data-ko="' + esc(o.ko) + '" data-en="' + esc(o.en) + '">' + esc(o.ko) + "</button>";
               }).join("") +
               '<span class="pm-count" data-ko="' + list.length + '명" data-en="' + list.length + '">' + list.length + "명</span>" +
             "</div>"
           : "") +
-        '<div class="pm-grid">' + list.map(panelCard).join("") + "</div>";
+        '<div class="pm-grid' + (isAlumni ? " pa-grid" : "") + '">' + list.map(cardFn).join("") + "</div>";
       Array.prototype.forEach.call(mount.querySelectorAll(".pm-chip"), function (b) {
-        b.addEventListener("click", function () { panelFilter = b.getAttribute("data-val"); renderPanels(g, rows); });
+        b.addEventListener("click", function () { panelFilters[g.key] = b.getAttribute("data-val"); renderPanels(g, rows); });
       });
       Array.prototype.forEach.call(mount.querySelectorAll(".pm-photo[data-src]"), cropPhoto);
       if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());

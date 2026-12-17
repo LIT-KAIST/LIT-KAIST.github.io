@@ -754,6 +754,25 @@ button.entry:hover .ent-title { color: var(--accent); }
 @media (max-width: 820px) { .pm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 18px; } }
 @media (max-width: 440px) { .pm-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* Alumni — Members 와 같은 글자 규칙의 작은 카드 (4열, 사진 틀 5:4) */
+.pa-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 20px; }
+.pa-card { gap: 3px; }
+.pa-card .pm-photo { aspect-ratio: 5 / 4; margin-bottom: 10px; }
+.pa-card .pm-name { font-size: .92rem; letter-spacing: .05em; }
+.pa-card .pm-name .p-name-ko { font-size: .8rem; }
+.pa-card .pm-title { font-size: .78rem; }
+.pa-pos { margin-top: 5px; font-size: .78rem; font-weight: 600; line-height: 1.4; color: var(--accent); overflow-wrap: anywhere; }
+.pa-thesis {
+  margin-top: 4px; font-size: .74rem; font-style: italic; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pa-card .pm-links { margin-top: 6px; gap: 4px; }
+.pa-card .pm-links .p-email { font-size: .76rem; }
+.pa-card .pm-link { font-size: .76rem; }
+.pa-card .pm-link svg { width: 15px; height: 15px; }
+@media (max-width: 820px) { .pa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .pa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 14px; } }
+
 /* Faculty / Members — 좌측 사진 + 우측 정보 */
 .people-rows { display: grid; gap: 16px; padding: 20px 0 8px; }
 .person-row {

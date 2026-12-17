@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261217f" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261217g" />
   <script src="assets/js/theme.js?v=20261215j"></script>
 </head>
 <body>
@@ -96,7 +96,7 @@
   <footer class="site-footer" id="siteFooter"></footer>
 
   <script src="assets/js/pubs.js?v=20261111g"></script>
-  <script src="assets/js/people.js?v=20261217e"></script>
+  <script src="assets/js/people.js?v=20261217g"></script>
   <script src="assets/js/i18n.js?v=20261111g"></script>
   <script src="assets/js/reveal.js?v=20261111g"></script>
   <script src="assets/js/footer.js?v=20261111g"></script>
@@ -116,7 +116,8 @@
             { value: "연구원", ko: "연구원", en: "Researcher" },
             { value: "방문연구원", ko: "방문연구원", en: "Visiting Researcher" },
           ] },
-        { key: "alumni",  label: "Alumni",  csv: "data/people_alumni.csv",  layout: "grid",
+        { key: "alumni",  label: "Alumni",  csv: "data/people_alumni.csv",  layout: "apanel",
+          filterLabel: { ko: "학위", en: "Degree" },
           groupBy: "학위",
           order: [
             { value: "박사", ko: "박사 (Ph.D.)", en: "Ph.D." },

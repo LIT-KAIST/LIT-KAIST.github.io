@@ -193,6 +193,7 @@
         { name: "homepage", label: "Homepage URL" },
         { name: "scholar", label: "Google Scholar URL" },
         { name: "photo_path", label: "사진", type: "image" },
+        { name: "photo_face", label: "사진의 얼굴 상자 — 가로,세로,폭,높이 (0~1, 왼쪽 위 기준) · 비우면 사진 가운데 기준" },
       ],
     },
     album: {
