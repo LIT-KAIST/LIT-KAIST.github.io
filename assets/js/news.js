@@ -177,8 +177,11 @@
       news.forEach(function (r) { var y = yearOf(r); if (y && years.indexOf(y) < 0) years.push(y); });
       years.sort(function (a, b) { return b - a; });
       var yearOpts = [{ val: "all", label: "All" }].concat(years.map(function (y) { return { val: y, label: y }; }));
-      var keys = TYPES.map(function (t) { return t.key; }).concat(["news"])
-        .filter(function (k) { return countOf("all", k) > 0; });
+      // 분류 탭: 좋은 소식 먼저, 부고는 맨 뒤 (TYPES 배열 순서는 자동 분류의 우선순위라 그대로 둠).
+      // 고른 연도에 해당 글이 없는 분류는 탭에 넣지 않는다.
+      var keys = ["award", "paper", "people", "event", "news", "obituary"]
+        .filter(function (k) { return countOf(fYear, k) > 0; });
+      if (fType !== "all" && keys.indexOf(fType) < 0) fType = "all";
       var typeOpts = [{ val: "all", label: L("전체", "All"), n: countOf(fYear, "all") }]
         .concat(keys.map(function (k) { return { val: k, label: typeLabel(k), n: countOf(fYear, k) }; }));
       filterEl.innerHTML = tabRow("year", fYear, yearOpts, "") + tabRow("type", fType, typeOpts, "tabs-sub");
@@ -191,6 +194,7 @@
     });
 
     function render() {
+      buildFilter();   // 먼저 그려야, 고른 연도에 없는 분류가 선택돼 있을 때 '전체'로 풀린 값으로 목록을 거른다
       var shownList = news.filter(function (r) { return matches(r, fYear, fType); });
       var years = [];
       shownList.forEach(function (r) { var y = yearOf(r); if (y && years.indexOf(y) < 0) years.push(y); });
@@ -201,7 +205,6 @@
           ' <span class="year-count">' + list.length + "</span></h2>" +
           '<div class="news-grid">' + list.map(itemHtml).join("") + "</div></section>";
       }).join("");
-      buildFilter();
       mount.innerHTML = html || '<p class="muted" style="padding:24px 0">' +
         (news.length ? L("조건에 맞는 뉴스가 없습니다.", "No news matches these filters.") : L("뉴스가 없습니다.", "No news yet.")) + "</p>";
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
