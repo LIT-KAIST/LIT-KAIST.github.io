@@ -60,13 +60,13 @@ a:hover { text-decoration: underline; }
 .site-header.scrolled { box-shadow: 0 6px 20px rgba(0,0,0,.18); }
 .site-header .wrap {
   display: flex; align-items: stretch; justify-content: space-between;
-  flex-wrap: wrap; gap: 8px; min-height: 66px; padding-top: 0; padding-bottom: 0;
+  flex-wrap: wrap; gap: 8px; min-height: 80px; padding-top: 0; padding-bottom: 0;
   max-width: 1020px; /* 메뉴 한 줄은 유지하되, 로고와 메뉴가 과하게 벌어지지 않게 */
 }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--header-fg); letter-spacing: .02em; display: flex; align-items: center; }
 .brand span { color: var(--header-fg); }
-.brand-logo { height: 38px; width: auto; display: block; filter: brightness(0) invert(1); opacity: .95; }
-@media (max-width: 600px) { .brand-logo { height: 32px; } }
+.brand-logo { height: 46px; width: auto; display: block; filter: brightness(0) invert(1); opacity: .95; }
+@media (max-width: 600px) { .brand-logo { height: 34px; } }
 .nav { display: flex; gap: 4px; flex-wrap: nowrap; align-items: stretch; }
 .nav a {
   color: var(--header-fg); padding: 0 12px; border-radius: 0; font-size: 15.2px; /* 루트 확대와 무관하게 원래 크기 유지 */
@@ -493,8 +493,10 @@ button.entry:hover .ent-title { color: var(--accent); }
 @media (max-width: 760px) { .contact-cols { grid-template-columns: 1fr; gap: 22px; } .map-frame { height: 300px; } }
 
 /* ---------- home: identity line ---------- */
-.identity .lead { font-weight: 800; font-size: clamp(1.6rem, 4.6vw, 2.7rem); line-height: 1.2; letter-spacing: .02em; white-space: nowrap; }
-@media (max-width: 560px) { .identity .lead { white-space: normal; } }
+/* Contact 첫 화면: 모집 문구를 큰 글자 두 줄로 (홈의 분야명과 같은 무게) */
+.panel.identity.compact { padding: clamp(72px, 11vw, 132px) 0 clamp(56px, 8vw, 96px); }
+.identity .lead { font-weight: 800; font-size: clamp(2.1rem, 8.2vw, 5.3rem); line-height: 1.04; letter-spacing: -.025em; max-width: none; color: var(--phead); }
+.identity .lead .ln { display: block; }
 .identity .eyebrow { font-size: .95rem; }
 
 /* ---------- home: research tabs (qe.skku 스타일) ---------- */
@@ -1176,7 +1178,7 @@ html[lang="ko"] .lang-en { display: none; }
 
 /* ---------- I²SAC center page (i2sac.html) ---------- */
 /* 박스·알약 대신 가는 선과 여백, 텍스트 위계로 구성 */
-.i2-page .panel[id] { scroll-margin-top: 66px; }
+.i2-page .panel[id] { scroll-margin-top: 80px; }
 .i2-kicker { margin: 0 0 6px; color: var(--plink); font-size: .85rem; font-weight: 600; letter-spacing: -.005em; }
 .i2-h3 { color: var(--phead); font-size: clamp(1.25rem, 2.3vw, 1.6rem); margin: 64px 0 18px; }
 .i2-intro { color: var(--pmuted); font-size: clamp(1rem, 1.7vw, 1.15rem); line-height: 1.75; max-width: 72ch; margin: 0 0 24px; }
