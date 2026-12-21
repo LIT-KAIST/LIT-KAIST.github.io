@@ -74,7 +74,9 @@ a:hover { text-decoration: underline; }
   display: flex; align-items: center;
 }
 .nav a:hover:not(.active) { background: rgba(127,127,127,.22); text-decoration: none; }
-.nav a.active { background: var(--header-active-bg); color: var(--header-active-fg); border-radius: 0; }
+/* 선택된 메뉴: 색 블록 대신 굵은 글자 + 아래 밑줄 (띠 색은 그대로) */
+.nav > a, .dropdown > a { font-weight: 500; }
+.nav a.active { background: none; color: var(--header-fg); font-weight: 700; border-radius: 0; box-shadow: inset 0 -3px 0 var(--header-active-bg); }
 /* 좁은 화면에서는 한 줄 강제 해제(가로 넘침 방지) */
 @media (max-width: 980px) { .nav { flex-wrap: wrap; } }
 
@@ -106,7 +108,7 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 /* nav dropdown (Journal/Conferences/Patents → International / Domestic) */
 .dropdown { position: relative; display: flex; align-items: stretch; }
 .dropdown > .drop-toggle::after { content: " ▾"; font-size: .8em; color: var(--muted); }
-.dropdown > .drop-toggle.active::after { color: #fff; }
+.dropdown > .drop-toggle.active::after { color: inherit; }
 .dropdown-menu {
   position: absolute; left: 0; top: 100%; min-width: 200px;
   background: #fff; border: 1px solid var(--line); border-radius: 8px;
