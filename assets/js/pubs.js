@@ -307,7 +307,7 @@
         if (type === "patent") html += patentLine(rec) + relatedLine(rec);
         html += '<div class="pub-meta">';
         if (link) html += '<a class="link" href="' + esc(link) + '" target="_blank" rel="noopener">' +
-                          (/doi\.org/.test(link) ? "DOI" : /patents\.google\./.test(link) ? "Google Patents" : "Link") + " ↗</a>";
+                          (/doi\.org/.test(link) ? "DOI" : /patents\.google\./.test(link) ? "Google Patents" : "Link") + "</a>";
         if (abs) html += '<button type="button" class="abs-toggle" aria-expanded="false">초록 ▾</button>';
         html += "</div>";
         if (abs) html += '<div class="abstract" hidden>' + esc(abs) + "</div>";

@@ -620,7 +620,7 @@
       if (!recent) return;
       mount.innerHTML =
         '<div class="nd-head"><span class="nd-label">' + T("최신 소식", "Latest News") + "</span>" +
-          '<a class="nd-all" href="news.html">' + T("모든 소식 보기", "See all news") + '<span class="nd-arr" aria-hidden="true">→</span></a></div>' +
+          '<a class="nd-all" href="news.html">' + T("모든 소식 보기", "See all news") + '</a></div>' +
         (recent.length ? '<ul class="nd-list">' + recent.map(function (r) {
           return '<li><a href="news.html#' + slug(r.date) + '">' +
             '<span class="nd-meta"><span class="nd-date">' + dateHtml(r) + "</span>" +

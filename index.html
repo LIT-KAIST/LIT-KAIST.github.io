@@ -94,11 +94,9 @@
     .nd-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding-bottom: .6em; border-bottom: 2px solid currentColor; }
     .nd-label { font-family: var(--font-head); font-weight: 700; font-size: 1.05em; letter-spacing: .01em; }
     /* 모든 소식 보기: 판 색을 뒤집은 진한 버튼 (마우스를 올리면 화살표가 움직임) */
-    .nd-all { display: inline-flex; align-items: center; gap: .5em; padding: .5em 1.05em; border-radius: 999px; white-space: nowrap; text-decoration: none;
+    .nd-all { display: inline-flex; align-items: center; padding: .5em 1.05em; border-radius: 999px; white-space: nowrap; text-decoration: none;
       background: var(--header-active-fg); color: var(--header-active-bg); font-family: var(--font-head); font-weight: 700; font-size: .9em; transition: background .2s ease; }
     .nd-all:hover { text-decoration: none; background: color-mix(in srgb, var(--header-active-fg) 82%, var(--header-active-bg)); }
-    .nd-arr { transition: transform .2s ease; }
-    .nd-all:hover .nd-arr { transform: translateX(.25em); }
     .nd-list { list-style: none; margin: 0; padding: 0; }
     .nd-list a { display: flex; align-items: flex-start; column-gap: .9em; padding: .62em calc(var(--nd-slack) * 1em) .62em 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); color: inherit; text-decoration: none; }
     .nd-list li:first-child a { border-top: 0; }
@@ -308,8 +306,8 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script src="assets/js/globe-land.js?v=20261111g"></script>
-  <script src="assets/js/pubs.js?v=20261217k"></script>
-  <script src="assets/js/news.js?v=20261217r"></script>
+  <script src="assets/js/pubs.js?v=20261221a"></script>
+  <script src="assets/js/news.js?v=20261221a"></script>
   <script src="assets/js/i18n.js?v=20261111g"></script>
   <script>
   /* 히어로 최신 소식 카드 — 부고는 홈 소식으로 노출하지 않음(뉴스 페이지에는 그대로) */
