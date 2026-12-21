@@ -218,6 +218,9 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 .pub-cite .authors strong { color: var(--accent-dark); }
 
 .pub-meta { margin-top: 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* DOI·특허 링크: 기호 대신 밑줄로 링크임을 표시 (마우스를 올리면 밑줄이 굵어짐) */
+.pub-meta a.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.pub-meta a.link:hover { text-decoration-thickness: 2px; }
 .link { font-size: .85rem; font-weight: 600; }
 .abs-toggle {
   font: inherit; font-size: .85rem; color: var(--accent); background: none;
