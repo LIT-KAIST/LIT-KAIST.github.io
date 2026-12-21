@@ -15,12 +15,12 @@
   /* 헤더(단색 + 선택 반전) — theme.js 가 계절별로 덮어씀 (없으면 이 기본값) */
   --header-bg: #073f78; --header-fg: #ffffff; --header-active-bg: #ffffff; --header-active-fg: #073f78; --header-line: #0a2f5e;
   /* 패널 그룹색 — theme.js 가 계절별로 덮어씀 */
-  --t-navy-bg: linear-gradient(150deg, #0a4884, #073f78 55%, #06365f); --t-navy-fg:#eaf1fb; --t-navy-head:#fff; --t-navy-muted:#c4d4ea; --t-navy-link:#9fccff; --t-navy-border:rgba(255,255,255,.22);
+  --t-navy-bg: #073f78; --t-navy-fg:#eaf1fb; --t-navy-head:#fff; --t-navy-muted:#c4d4ea; --t-navy-link:#9fccff; --t-navy-border:rgba(255,255,255,.22);
   --t-white-bg:#ffffff; --t-white-fg:#28323f; --t-white-head:#073f78; --t-white-muted:#5b6675; --t-white-link:#073f78; --t-white-border:#e5e7eb;
   --t-gray-bg:#f3f5f8; --t-gray-fg:#28323f; --t-gray-head:#073f78; --t-gray-muted:#5b6675; --t-gray-link:#073f78; --t-gray-border:#e2e7ee;
-  --font-body: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-body: "Wanted Sans Variable", "Wanted Sans", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI",
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Arial, sans-serif;
-  --font-head: "Space Grotesk", "Pretendard", -apple-system, BlinkMacSystemFont,
+  --font-head: "Wanted Sans Variable", "Wanted Sans", "Pretendard", -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Arial, sans-serif;
 }
 
@@ -38,12 +38,12 @@ body {
   line-height: 1.6;
 }
 
-/* 제목: 영문은 Space Grotesk(넓은 자간), 한글은 Pretendard로 자동 폴백 */
+/* 제목·본문 모두 Wanted Sans 한 가지 — 제목은 굵게, 자간은 좁게 */
 h1, h2, h3, .identity .lead, .page-head h1, .ni-title, .year, .research-area h3, .contact-sub {
   font-family: var(--font-head);
-  letter-spacing: .01em;
+  letter-spacing: -.015em;
 }
-.identity .lead, .page-head h1, .panel h1 { letter-spacing: .02em; }
+.identity .lead, .page-head h1, .panel h1 { letter-spacing: -.035em; }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -314,9 +314,8 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 .panel-content { width: 100%; will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) { .panel-content { opacity: 1 !important; transform: none !important; } }
 
-.panel .eyebrow { color: var(--plink); font-weight: 600;
-  letter-spacing: .05em; text-transform: uppercase; font-size: .85rem; margin: 0 0 16px; }
-.panel h1 { color: var(--phead); font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 .55em; line-height: 1.15; letter-spacing: .02em; }
+.panel .eyebrow { color: var(--plink); font-weight: 600; font-size: 1rem; margin: 0 0 14px; }
+.panel h1 { color: var(--phead); font-size: clamp(2.2rem, 5vw, 3.4rem); margin: 0 0 .55em; line-height: 1.1; letter-spacing: -.035em; }
 .panel h2 { color: var(--phead); font-size: clamp(2rem, 4.4vw, 3rem);
   margin: 0 0 .85em; border: none; padding: 0; line-height: 1.2; }
 .panel .lead { color: var(--pfg); font-size: clamp(1.2rem, 2.3vw, 1.6rem); max-width: 62ch; margin: 0; line-height: 1.75; }
@@ -369,7 +368,7 @@ button.entry { cursor: pointer; }
 .ent-eyebrow { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .entry > .ent-eyebrow { padding-top: 6px; }
 .ent-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.ent-title { font-family: var(--font-head); font-weight: 700; font-size: 1.36rem; line-height: 1.35; letter-spacing: .01em; text-wrap: balance; }
+.ent-title { font-family: var(--font-head); font-weight: 700; font-size: 1.36rem; line-height: 1.35; letter-spacing: -.015em; text-wrap: balance; }
 button.entry:hover .ent-title { color: var(--accent); }
 .ent-org { font-size: .84rem; font-weight: 600; color: var(--accent); }
 /* 우리 연구실 역할(예: 총괄) — 각진 테두리 글자 */
@@ -397,7 +396,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 .ent-sec { margin-top: 24px; }
 /* 상세 화면 안의 구획 제목은 한 가지 모양 (Faculty 프로필 · 과제 상세 · 세미나 상세 공통) */
 .fp-body h2, .md-body h2, .ent-sec h3 {
-  font-family: var(--font-head); font-size: 1.12rem; font-weight: 700; line-height: 1.35; letter-spacing: .01em;
+  font-family: var(--font-head); font-size: 1.12rem; font-weight: 700; line-height: 1.35; letter-spacing: -.015em;
   color: var(--accent-dark); margin: 1.9em 0 .55em; padding-bottom: 6px; border-bottom: 1px solid var(--line);
 }
 .ent-sec h3 { margin-top: 0; }
@@ -545,7 +544,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 
 .p-coord {
   display: inline-flex; align-items: center; font-size: .76rem; font-weight: 700; line-height: 1;
-  padding: 6px 11px; border-radius: 999px; letter-spacing: .01em;
+  padding: 6px 11px; border-radius: 999px; letter-spacing: -.015em;
   color: #fff; background: #1a1d21; border: 1px solid #1a1d21;
 }
 
@@ -628,7 +627,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 }
 .pm-name .p-name-ko::before { content: "·"; margin-right: 8px; letter-spacing: 0; font-weight: 400; color: var(--muted); }
 /* 과정(Ph.D. / M.S.)은 제목용 글꼴로 본문과 구분 */
-.pm-title { font-family: var(--font-head); font-size: .9rem; font-weight: 500; letter-spacing: .01em; color: var(--fg); }
+.pm-title { font-family: var(--font-head); font-size: .9rem; font-weight: 500; letter-spacing: -.015em; color: var(--fg); }
 .pm-card .p-coord {
   display: inline-block; margin: 3px 0 0; padding: 0 6px; border: 1px solid var(--accent); border-radius: 2px;
   background: none; color: var(--accent); font-size: .7rem; font-weight: 700; line-height: 1.5; letter-spacing: .03em;
@@ -696,7 +695,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 }
 .album-card:hover .ac-over, .album-card:focus-visible .ac-over { opacity: 1; }
 .ac-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  font-family: var(--font-head); font-size: 1.08rem; font-weight: 700; line-height: 1.3; letter-spacing: .01em; text-wrap: balance; }
+  font-family: var(--font-head); font-size: 1.08rem; font-weight: 700; line-height: 1.3; letter-spacing: -.015em; text-wrap: balance; }
 .ac-date { font-size: .76rem; opacity: .85; font-variant-numeric: tabular-nums; }
 .ac-stats { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
 .ac-stats:not(:has(.ac-stat)) { display: none; }
@@ -728,7 +727,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 .lb-side { width: 360px; flex: 0 0 360px; display: flex; flex-direction: column; border-left: 1px solid var(--line); font-size: .86rem; }
 .lb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .lb-caption { min-width: 0; }
-.lb-caption strong { display: block; font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; line-height: 1.3; letter-spacing: .01em; }
+.lb-caption strong { display: block; font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; line-height: 1.3; letter-spacing: -.015em; }
 .lb-caption .lb-date { display: block; margin-top: 1px; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .lb-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
 .lb-desc { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
@@ -948,7 +947,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 .ni-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .ni-tag { font-size: .86rem; font-weight: 700; white-space: nowrap; color: var(--nt, var(--accent)); }
 .ni-date { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ni-title { margin: 0; font-family: var(--font-head); font-size: 1.14rem; font-weight: 700; line-height: 1.35; letter-spacing: .01em;
+.ni-title { margin: 0; font-family: var(--font-head); font-size: 1.14rem; font-weight: 700; line-height: 1.35; letter-spacing: -.015em;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .news-item:hover .ni-title { color: var(--accent); }
 .ni-content { margin: 0; color: #4b5563; line-height: 1.6; font-size: .84rem; overflow-wrap: anywhere;
@@ -984,7 +983,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 .nm-head .ni-head { justify-content: flex-start; gap: 12px; }
 .nm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
 .nm-banner { width: 100%; max-height: 320px; object-fit: cover; display: block; border-radius: 3px; margin-bottom: 14px; }
-.nm-title { margin: 0; font-family: var(--font-head); font-size: 1.45rem; line-height: 1.3; letter-spacing: .01em; text-wrap: balance; }
+.nm-title { margin: 0; font-family: var(--font-head); font-size: 1.45rem; line-height: 1.3; letter-spacing: -.015em; text-wrap: balance; }
 .nm-content { margin: 12px 0 0; color: var(--fg); line-height: 1.75; overflow-wrap: anywhere; }
 .nm-albumlink { margin: 14px 0 0; }
 .nm-cmts { padding-top: 16px; border-top: 1px solid var(--line); font-size: .86rem; }
@@ -1173,7 +1172,7 @@ html[lang="ko"] .lang-en { display: none; }
 /* ---------- I²SAC center page (i2sac.html) ---------- */
 /* 박스·알약 대신 가는 선과 여백, 텍스트 위계로 구성 */
 .i2-page .panel[id] { scroll-margin-top: 66px; }
-.i2-kicker { margin: 0 0 6px; color: var(--plink); font-size: .85rem; font-weight: 600; letter-spacing: .01em; }
+.i2-kicker { margin: 0 0 6px; color: var(--plink); font-size: .85rem; font-weight: 600; letter-spacing: -.015em; }
 .i2-h3 { color: var(--phead); font-size: clamp(1.25rem, 2.3vw, 1.6rem); margin: 64px 0 18px; }
 .i2-intro { color: var(--pmuted); font-size: clamp(1rem, 1.7vw, 1.15rem); line-height: 1.75; max-width: 72ch; margin: 0 0 24px; }
 
@@ -1374,3 +1373,17 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 .news-filter .tabs { margin-top: 12px; }
 .tabs-sub { margin-top: 0 !important; }
 .tabs-sub .tab { font-family: var(--font-body); font-size: .86rem; padding: 8px 14px; }
+
+
+/* ==========================================================================
+   브랜드 정리 (2026-12): 서체 한 가지 · 단색 면 · 움직임 최소화
+   - 제목은 굵고 좁은 자간, 본문은 그대로
+   - 스크롤할 때마다 떠오르는 등장 효과는 끔 (홈 첫 화면의 진입 한 번만 남김)
+   ========================================================================== */
+h1, h2, h3 { letter-spacing: -.022em; }
+.page-head h1, .panel h1 { font-weight: 800; }
+.page-head h1 { font-size: clamp(2.4rem, 5.6vw, 3.9rem); line-height: 1.05; }
+.panel h2 { font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
+.year { letter-spacing: -.02em; }
+.reveal, .reveal.is-visible { opacity: 1; transform: none; transition: none; }
+.panel-content { opacity: 1 !important; transform: none !important; }

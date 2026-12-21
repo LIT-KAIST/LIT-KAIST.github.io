@@ -39,7 +39,7 @@
     var hsl0=rgb2hsl(c0), deep=hsl2hex(hsl0[0],Math.min(1,hsl0[1]*1.05),Math.min(hsl0[2],0.30)); // 진한 브랜드색
     var ink=mix(deep,'#15181c',0.5);
     var accent=best([c1,deep],c3);
-    var navyGrad='linear-gradient(150deg,'+mix(deep,'#ffffff',0.14)+','+deep+')';
+    var navyGrad=deep;   // 단색 면(그라디언트 없음)
 
     var V={
       '--bg':c3,'--fg':ink,'--muted':mix(ink,c3,0.45),
