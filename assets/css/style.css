@@ -496,7 +496,12 @@ button.entry:hover .ent-title { color: var(--accent); }
 /* Contact 첫 화면: 모집 문구를 큰 글자 두 줄로 (홈의 분야명과 같은 무게) */
 .panel.identity.compact { padding: clamp(72px, 11vw, 132px) 0 clamp(56px, 8vw, 96px); }
 .identity .lead { font-weight: 800; font-size: clamp(2.1rem, 8.2vw, 5.3rem); line-height: 1.04; letter-spacing: -.025em; max-width: none; color: var(--phead); }
-.identity .lead .ln { display: block; }
+/* 페이지를 열 때 한 번: 두 줄이 아래에서 차례로 올라옴 (줄마다 가려진 틀 안에서 밀려 올라오는 방식) */
+.identity .lead .ln { display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; }
+.identity .lead .ln-in { display: block; animation: ln-up .95s cubic-bezier(.2, .8, .2, 1) .15s both; }
+.identity .lead .ln + .ln .ln-in { animation-delay: .3s; }
+@keyframes ln-up { from { transform: translateY(110%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .identity .lead .ln-in { animation: none; } }
 .identity .eyebrow { font-size: .95rem; }
 
 /* ---------- home: research tabs (qe.skku 스타일) ---------- */
