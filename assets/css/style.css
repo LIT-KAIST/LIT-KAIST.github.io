@@ -462,9 +462,8 @@ button.entry:hover .ent-title { color: var(--accent); }
 }
 .cp-mail:hover { text-decoration: none; border-bottom-width: 4px; padding-bottom: 2px; }
 .cp-who { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 14px; }
-.cp-name { font-family: var(--font-head); font-size: 1.02rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--phead); }
-.cp-name-ko { margin-left: 8px; font-family: var(--font-body); font-size: .86em; font-weight: 500; letter-spacing: .14em; text-transform: none; color: var(--pfg); white-space: nowrap; }
-.cp-name-ko::before { content: "·"; margin-right: 8px; letter-spacing: 0; font-weight: 400; color: var(--pmuted); }
+.cp-name { font-family: var(--font-head); font-size: 1.12rem; font-weight: 700; letter-spacing: -.005em; color: var(--phead); }
+.cp-name-ko { margin-left: 8px; font-family: var(--font-body); font-size: .88em; font-weight: 500; letter-spacing: 0; color: var(--pmuted); white-space: nowrap; }
 .cp-name-ko[hidden] { display: none; }
 .cp-copy {
   font: inherit; font-size: .82rem; font-weight: 600; color: var(--pmuted); cursor: pointer;
@@ -618,14 +617,13 @@ button.entry:hover .ent-title { color: var(--accent); }
   align-self: stretch; aspect-ratio: 4 / 3; margin-bottom: 12px; background-repeat: no-repeat;
   background-color: color-mix(in srgb, var(--line) 75%, var(--bg));
 }
-.pm-name { margin: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.35; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
-/* 한글 이름: 영문 옆에 가운뎃점으로 붙임(JINMAN KWON · 권진만). 영문보다 가볍게, 글자 사이를 살짝 띄움.
-   폭이 모자라면 점과 함께 통째로 다음 줄로 내려감. */
+.pm-name { margin: 0; font-size: 1.12rem; font-weight: 700; line-height: 1.35; letter-spacing: -.005em; color: var(--accent); }
+/* 한글 이름: 영문 옆에 붙임(Jinman Kwon 권진만). 영문보다 가볍고 옅게 — 굵기와 색으로만 구분.
+   폭이 모자라면 통째로 다음 줄로 내려감. */
 .pm-name .p-name-ko {
   display: inline-block; white-space: nowrap; margin: 0 0 0 8px;
-  font-size: .86rem; font-weight: 500; letter-spacing: .14em; color: var(--fg);
+  font-size: .92rem; font-weight: 500; letter-spacing: 0; color: var(--muted);
 }
-.pm-name .p-name-ko::before { content: "·"; margin-right: 8px; letter-spacing: 0; font-weight: 400; color: var(--muted); }
 /* 과정(Ph.D. / M.S.)은 제목용 글꼴로 본문과 구분 */
 .pm-title { font-family: var(--font-head); font-size: .9rem; font-weight: 500; letter-spacing: -.005em; color: var(--fg); }
 .pm-card .p-coord {
@@ -650,7 +648,7 @@ button.entry:hover .ent-title { color: var(--accent); }
 .pa-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 20px; }
 .pa-card { gap: 3px; }
 .pa-card .pm-photo { aspect-ratio: 5 / 4; margin-bottom: 10px; }
-.pa-card .pm-name { font-size: .92rem; letter-spacing: .05em; }
+.pa-card .pm-name { font-size: 1rem; }
 .pa-card .pm-name .p-name-ko { font-size: .8rem; }
 .pa-card .pm-title { font-size: .78rem; }
 .pa-pos { margin-top: 5px; font-size: .78rem; font-weight: 600; line-height: 1.4; color: var(--accent); overflow-wrap: anywhere; }
@@ -1302,9 +1300,8 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 .i2-pc.is-company .i2-pc-photo { display: flex; align-items: center; justify-content: center; padding: 12px;
   background: #fff; border: 1px solid var(--pborder); }
 .i2-pc.is-company .i2-pc-photo img { height: auto; max-height: 100%; object-fit: contain; }
-.i2-pc-name { margin: 0; font-size: .95rem; font-weight: 700; line-height: 1.35; letter-spacing: .06em; text-transform: uppercase; color: var(--phead); }
-.i2-pc-alt { margin-left: 8px; font-family: var(--font-body); font-size: .86em; font-weight: 500; letter-spacing: .14em; text-transform: none; color: var(--pfg); white-space: nowrap; }
-.i2-pc-alt::before { content: "·"; margin-right: 8px; letter-spacing: 0; font-weight: 400; color: var(--pmuted); }
+.i2-pc-name { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.35; letter-spacing: -.005em; color: var(--phead); }
+.i2-pc-alt { margin-left: 8px; font-family: var(--font-body); font-size: .88em; font-weight: 500; letter-spacing: 0; color: var(--pmuted); white-space: nowrap; }
 .i2-pc-tag { margin: 3px 0 2px; padding: 0 6px; border: 1px solid var(--phead); border-radius: 2px; color: var(--phead);
   font-size: .72rem; font-weight: 700; line-height: 1.55; letter-spacing: .03em; white-space: nowrap; }
 .i2-pc-aff { margin: 0; color: var(--pfg); font-size: .84rem; line-height: 1.45; }
