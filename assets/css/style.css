@@ -1723,7 +1723,7 @@ html.vt-in .page-head h1 { animation: none; }
    열린 메뉴는 .is-open(마우스를 올리거나 포커스가 들어오면 스크립트가 붙임). 안의 항목은 이동 방향(--dir)으로 밀려 교체 */
 .nav { position: relative; }
 .nav-pane {
-  position: absolute; left: 0; top: 100%; z-index: 29; width: 0; height: 0; pointer-events: none;
+  position: absolute; left: 0; top: 0; z-index: 29; width: 0; height: 0; pointer-events: none;
   background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.10);
   opacity: 0; visibility: hidden;
   transition: transform var(--d3) var(--drawer), width var(--d3) var(--drawer), height var(--d3) var(--drawer), opacity var(--d2), visibility 0s var(--d2);
@@ -1804,6 +1804,12 @@ html.vt-in .page-head h1 { animation: none; }
     opacity: 0; transition: opacity var(--d3); }
   .spots:hover .spot::before { opacity: 1; }
 }
+/* I²SAC 첫 화면의 수치 4칸을 카드로: 이름 위, 값 아래 */
+.i2-facts.spots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 0; border-top: 0; }
+.i2-facts.spots > div { flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 18px; }
+.i2-facts.spots dt, .i2-facts.spots dd { position: relative; z-index: 1; }
+.i2-facts.spots dd { font-size: 1.05rem; white-space: normal; }
+@media (max-width: 760px) { .i2-facts.spots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 @media (prefers-reduced-motion: reduce) {
   .f-links a:hover, .pub-meta a.link:hover, .pm-link:hover > span, .i2-link:hover > span,

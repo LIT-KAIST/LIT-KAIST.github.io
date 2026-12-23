@@ -575,8 +575,14 @@
         pane.classList.add("snap"); void pane.offsetWidth;
         global.requestAnimationFrame(function () { global.requestAnimationFrame(function () { pane.classList.remove("snap"); }); });
       }
-      pane.style.width = menu.offsetWidth + "px"; pane.style.height = menu.offsetHeight + "px";
-      pane.style.transform = "translateX(" + d.offsetLeft + "px)";
+      // 판은 메뉴가 실제로 놓이는 자리(그 메뉴 제목의 왼쪽 아래)를 따라간다. 창이 좁아 메뉴가 두 줄로 접혀도 맞고,
+      // 메뉴가 화면 오른쪽 밖으로 나가면 메뉴와 판을 함께 안쪽으로 당김
+      var x = d.offsetLeft, y = d.offsetTop + d.offsetHeight, w = menu.offsetWidth;
+      var over = nav.getBoundingClientRect().left + x + w - (doc.documentElement.clientWidth - 8);
+      var shift = over > 0 ? -Math.min(over, nav.getBoundingClientRect().left + x - 8) : 0;
+      menu.style.left = shift ? shift + "px" : "";
+      pane.style.width = w + "px"; pane.style.height = menu.offsetHeight + "px";
+      pane.style.transform = "translate(" + (x + shift) + "px," + y + "px)";
       pane.classList.add("open");
       drops.forEach(function (x, k) {
         x.querySelector(".dropdown-menu").style.setProperty("--dir", cur < 0 ? 0 : (k < i ? -1 : 1));   // 왼쪽 메뉴는 왼쪽으로, 오른쪽 메뉴는 오른쪽으로 밀려 나감
