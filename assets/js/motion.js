@@ -347,4 +347,126 @@
     // 뒤로 가기로 저장된 화면이 다시 뜰 때 띠가 남아 있지 않게
     global.addEventListener("pageshow", function (e) { if (e.persisted) clear(); });
   })();
+
+  /* ---- 처음 한 번만: 같은 대상·같은 이름으로 다시 부르면 false ---- */
+  function first(el, key) { key = "_m1_" + key; if (!el || el[key]) return false; el[key] = true; return true; }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+
+  /* ---- 로딩 자리표시 ----
+     skeleton(mount, n, kind): CSV 를 받기 전 mount 에 빛이 흐르는 줄을 채움. kind: "" 줄 / "grid" 카드 격자 / "min" 짧은 줄(댓글) */
+  M.skeleton = function (mount, n, kind) {
+    if (!mount) return;
+    var h = '<div class="sk' + (kind ? " sk-" + kind : "") + '" role="status"><span class="sk-sr">' + M.t("불러오는 중…", "Loading…") + "</span>";
+    for (var i = 0; i < (n || 6); i++) h += "<i></i>";
+    mount.innerHTML = h + "</div>";
+  };
+
+  /* ---- 목록 등장 ----
+     enter(mount, sel): mount 를 처음 그렸을 때 한 번만. 화면에 보이는 항목 최대 8개가 차례로 올라옴.
+     탭·검색·필터로 다시 그릴 때는(같은 mount 로 다시 부르면) 아무 일도 하지 않음 */
+  M.enter = function (mount, sel, max) {
+    if (!first(mount, "enter") || M.reduced()) return;
+    var vh = global.innerHeight, n = 0, picked = [];
+    max = max || 8;
+    each(mount.querySelectorAll(sel), function (el) {
+      if (n >= max) return;
+      var r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh || !r.height) return;
+      el.style.setProperty("--i", n++); el.classList.add("stg"); picked.push(el);
+    });
+    setTimeout(function () {
+      picked.forEach(function (el) { el.classList.remove("stg"); el.style.removeProperty("--i"); });
+    }, M.ms("d4") + n * M.ms("d1") * 0.45 + 120);
+  };
+
+  /* ---- 숫자 세기 ----
+     countUp(root, sel): root 안의 순수한 숫자(뒤에 '개'·'명' 같은 짧은 단위는 허용)를 0 에서 올려 셈. root 당 한 번만.
+     세는 동안 다른 코드가 값을 바꾸면(검색으로 개수가 바뀌는 등) 바로 멈추고 그 값을 둠 */
+  function countEl(el) {
+    var m = /^(\d{1,6})(\D{0,2})$/.exec((el.textContent || "").trim());
+    if (!m || M.reduced() || !+m[1]) return;
+    var to = +m[1], suf = m[2], dur = M.ms("d4", 2.1), t0 = 0, last = null;
+    var w = el.getBoundingClientRect().width;
+    el.classList.add("cnt-run"); el.style.minWidth = w + "px";
+    function done() { el.classList.remove("cnt-run"); el.style.minWidth = ""; }
+    function frame(now) {
+      if (!t0) t0 = now;
+      if (last !== null && el.textContent !== last) { done(); return; }
+      var k = Math.min(1, (now - t0) / dur);
+      el.textContent = last = Math.round(to * (1 - Math.pow(1 - k, 4))) + suf;
+      if (k < 1) global.requestAnimationFrame(frame); else done();
+    }
+    el.textContent = last = "0" + suf;
+    global.requestAnimationFrame(frame);
+  }
+  M.countUp = function (root, sel) {
+    if (!first(root, "count")) return;
+    each(root.querySelectorAll(sel || ".tab-count"), countEl);
+  };
+
+  /* ---- 사진 로딩: 흐림에서 선명하게 ----
+     blurIn(el): 지금 흐린 상태에서 선명해짐. watchImgs(root, sel): 아직 받는 중인 img 만 골라, 다 받아지면 blurIn.
+     캐시에서 바로 뜬 사진(이미 complete 이거나 60ms 안에 뜬 것)은 효과 없이 그대로 둠 */
+  M.blurIn = function (el) {
+    if (!el || M.reduced()) return;
+    el.classList.add("img-ld"); void el.offsetWidth;
+    el.classList.add("img-in"); el.classList.remove("img-ld");
+    clearTimeout(el._blurT);
+    el._blurT = setTimeout(function () { el.classList.remove("img-in"); }, M.ms("d4", 1.5) + 80);
+  };
+  M.watchImgs = function (root, sel) {
+    if (!root || M.reduced()) return;
+    var t0 = Date.now();
+    each(root.querySelectorAll(sel), function (img) {
+      if (img.complete || img._blurW) return;
+      img._blurW = true;
+      img.addEventListener("load", function () { if (Date.now() - t0 > 60) M.blurIn(img); }, { once: true });
+    });
+  };
+
+  /* ---- 사진 등장: 커튼 + 줌아웃 ----
+     curtain(frames): 사진 틀(안에 img·video 가 바로 들어 있는 요소)이 화면에 처음 들어오고 사진이 준비되면 한 번 걷힘.
+     같이 들어온 틀은 --i 순서로 조금씩 늦게. 4초가 지나도 준비되지 않으면 그냥 보여 줌 */
+  M.curtain = function (frames) {
+    if (M.reduced() || !("IntersectionObserver" in global)) return;
+    if (frames && frames.nodeType) frames = [frames];
+    var io = new global.IntersectionObserver(function (es) {
+      var k = 0;
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        open(e.target, k++);
+      });
+    }, { threshold: 0.15 });
+    function open(el, i) {
+      var media = el.querySelector("img, video"), gone = false;
+      function go() {
+        if (gone) return; gone = true;
+        el.style.setProperty("--i", Math.min(i, 8));
+        el.classList.remove("cur-w"); el.classList.add("cur"); void el.offsetWidth;
+        el.classList.add("cur-in");
+        setTimeout(function () { el.classList.remove("cur", "cur-in"); el.style.removeProperty("--i"); },
+          M.ms("d4", 2.6) + 8 * M.ms("d1") * 0.45 + 120);
+      }
+      if (!media || media.complete || media.readyState >= 2 || media.tagName === "VIDEO") go();
+      else { media.addEventListener("load", go, { once: true }); media.addEventListener("error", go, { once: true }); setTimeout(go, 4000); }
+    }
+    each(frames || [], function (el) {
+      if (!first(el, "cur")) return;
+      el.classList.add("cur-w"); io.observe(el);   // 기다리는 동안은 투명하게만(잘라 두면 관찰자가 '안 보임'으로 봄)
+    });
+  };
+
+  /* ---- 스포트라이트 카드: .spots 묶음 위에서 커서 위치를 각 .spot 에 알려 줌 (마우스가 있는 기기에서만) ---- */
+  if (global.matchMedia && global.matchMedia("(hover: hover) and (pointer: fine)").matches && !M.reduced()) {
+    doc.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch" || !e.target.closest) return;
+      var g = e.target.closest(".spots"); if (!g) return;
+      each(g.querySelectorAll(".spot"), function (c) {
+        var r = c.getBoundingClientRect();
+        c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+        c.style.setProperty("--my", (e.clientY - r.top) + "px");
+      });
+    }, { passive: true });
+  }
 })(window);

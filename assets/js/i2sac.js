@@ -91,6 +91,8 @@
 
     var cnt = document.getElementById("i2ProfCount");
     if (cnt) cnt.textContent = rows.filter(function (r) { return (r["구분"] || "").trim() === "교수"; }).length + (lang() === "en" ? "" : "명");
+    // 첫 화면 수치(세부과제·참여교수): 순수한 숫자만 처음 한 번 0 에서 올라감 (기간·기관명은 그대로)
+    if (global.LitMotion) global.LitMotion.countUp(document.querySelector(".i2-facts"), "dd");
   }
 
   /* ---- 연구 기간 파노라마 ---- */

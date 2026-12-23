@@ -1662,10 +1662,75 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 .lkw > i { position: absolute; left: 50%; top: 50%; width: 2px; height: 8px; margin: -4px 0 0 -1px;
   background: var(--like); border-radius: 1px; pointer-events: none; opacity: 0; }
 
+/* ---- 큰 제목 등장: 보이지 않는 틀 아래에서 솟아오름 (투명도 없음) ----
+   틀을 따로 두지 않고 clip-path 를 이동량과 함께 움직여, 가리는 선이 글자 상자 바로 아래에 고정돼 보이게 한다
+   (i18n 이 textContent 를 바꾸는 요소 자체를 움직이므로 언어 전환과 부딪히지 않음).
+   페이지 제목은 열릴 때 한 번. 페이지 전환으로 들어온 경우(html.vt-in, theme.js)에는 전환이 같은 움직임을 하므로 끔 */
+@keyframes rise {
+  from { transform: translateY(112%); clip-path: inset(-12% -6% 102% -6%); }
+  to   { transform: none;             clip-path: inset(-12% -6% -10% -6%); }
+}
+.page-head h1, .rise { animation: rise calc(var(--d4) * 1.5) var(--drawer) backwards; }
+html.vt-in .page-head h1 { animation: none; }
+
+/* ---- 목록 등장: 처음 화면에 보이는 최대 8개가 차례로 올라옴 (motion.js enter — 첫 렌더 한 번만) ---- */
+@keyframes stg { from { opacity: 0; transform: translateY(12px); } }
+.stg { animation: stg var(--d4) var(--out) backwards; animation-delay: calc(var(--i, 0) * var(--d1) * .45); }
+
+/* ---- 로딩 자리표시: 데이터를 읽는 동안 빛이 흐르는 줄 (motion.js skeleton) ---- */
+.sk { padding: 18px 0 8px; }
+.sk > i { display: block; height: 12px; margin: 14px 0; border-radius: 1px;
+  background: linear-gradient(90deg, var(--line) 25%, var(--soft) 50%, var(--line) 75%) 0 0 / 200% 100%;
+  animation: shim calc(var(--d4) * 2.3) linear infinite; }
+.sk > i:nth-of-type(2n) { width: 72%; margin-bottom: 26px; }
+.sk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; }
+.sk-grid > i { height: auto; aspect-ratio: 4 / 3; margin: 0; }
+.sk-grid > i:nth-of-type(2n) { width: auto; margin: 0; }
+.sk-min { padding: 6px 0; }
+.sk-min > i { height: 10px; margin: 10px 0; }
+.sk-min > i:nth-of-type(2n) { margin-bottom: 10px; }
+@media (max-width: 560px) { .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes shim { to { background-position: -200% 0; } }
+
+/* ---- 숫자 세기 (motion.js countUp): 자릿수 폭을 고정해 옆 글자가 흔들리지 않게 ---- */
+.cnt-run { display: inline-block; font-variant-numeric: tabular-nums; }
+
+/* ---- 사진 로딩: 다 받아지면 흐림에서 선명하게 (motion.js blurIn — 캐시에서 바로 뜬 사진은 그대로) ---- */
+.ni-media { overflow: hidden; }
+.img-ld { filter: blur(16px); transform: scale(1.1); }
+.img-in { transition: filter calc(var(--d4) * 1.5) ease-out, transform calc(var(--d4) * 1.5) var(--out) !important; }
+.pm-photo.img-ld, .pm-photo.img-in { transform: none; clip-path: inset(0); }
+
+/* ---- 사진 등장: 커튼이 왼쪽부터 걷히며 125% → 제 크기 (motion.js curtain — 화면에 처음 들어올 때 한 번) ---- */
+.cur-w { opacity: 0; }
+.cur { clip-path: inset(0 100% 0 0); }
+.cur > img, .cur > video { transform: scale(1.25); transition: none; }
+.cur.cur-in { clip-path: inset(0); transition: clip-path calc(var(--d4) * 1.6) var(--drawer) calc(var(--i, 0) * var(--d1) * .45); }
+.cur.cur-in > img, .cur.cur-in > video { transform: none; transition: transform calc(var(--d4) * 2.6) var(--out) calc(var(--i, 0) * var(--d1) * .45); }
+
+/* ---- 스포트라이트 카드: 남색 면 위 카드에 커서를 따라 빛이 번지고, 테두리는 커서와 가까운 쪽만 밝아짐 ----
+   묶음에 .spots, 각 카드에 .spot. 마우스가 있는 기기에서만 반응하고, 터치 화면에서는 가는 테두리만 보임 */
+.spot { position: relative; border: 1px solid var(--pborder); border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .spot { border-color: transparent;
+    background: linear-gradient(var(--pbg), var(--pbg)) padding-box,
+      radial-gradient(170px circle at var(--mx, -300px) var(--my, -300px), var(--header-active-bg), var(--pborder) 70%) border-box; }
+  .spot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(210px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--header-active-bg) 17%, transparent), transparent 70%);
+    opacity: 0; transition: opacity var(--d3); }
+  .spots:hover .spot::before { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .f-links a:hover, .pub-meta a.link:hover, .pm-link:hover > span, .i2-link:hover > span,
   .f-links a:focus-visible, .pub-meta a.link:focus-visible, .pm-link:focus-visible > span, .i2-link:focus-visible > span { animation: none; }
   .site-header::after, .nav-bar { display: none; }
+  .page-head h1, .rise, .stg, .sk > i { animation: none; }
+  .img-ld { filter: none; transform: none; }
+  .cur-w { opacity: 1; }
+  .cur, .cur > img, .cur > video { clip-path: none; transform: none; }
+  .spot::before { display: none; }
 }
 
 /* ==========================================================================

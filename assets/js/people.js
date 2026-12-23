@@ -141,7 +141,7 @@
     var box = +el.getAttribute("data-box") || PM_BOX;
     var face = (el.getAttribute("data-face") || "").split(",").map(Number);
     var fx = +el.getAttribute("data-fx"), fy = +el.getAttribute("data-fy");
-    var img = new Image();
+    var img = new Image(), t0 = Date.now();
     img.onload = function () {
       var ar = img.naturalWidth / img.naturalHeight, vx, vy, sx, sy;   // vx, vy: 틀에 보이는 원본의 비율 / sx, sy: 그 시작점
       if (face.length === 4 && face[2] > 0) {
@@ -158,6 +158,8 @@
         sy = Math.max(loy, Math.min(1 - vy - loy, fy - vy * 0.42));
       }
       el.style.backgroundImage = 'url("' + src.replace(/"/g, "%22") + '")';
+      // 늦게 받아진 사진은 흐림에서 선명하게 (캐시에서 바로 뜨면 그대로)
+      if (global.LitMotion && Date.now() - t0 > 60) global.LitMotion.blurIn(el);
       el.style.backgroundSize = (100 / vx).toFixed(1) + "% " + (100 / vy).toFixed(1) + "%";
       el.style.backgroundPosition = (vx >= 1 ? 50 : sx / (1 - vx) * 100).toFixed(1) + "% " + (vy >= 1 ? 50 : sy / (1 - vy) * 100).toFixed(1) + "%";
     };
@@ -249,8 +251,11 @@
     var groups = cfg.groups;
     var store = {};
     var facultyView = "a"; // 'a' = 요약, 'b' = 전문
+    var facultyShown = false;
 
-    mount.innerHTML = '<p class="muted" style="padding:24px 0">불러오는 중…</p>';
+    // CSV 를 받기 전 자리표시(빛이 흐르는 줄). motion.js 가 없으면 글자로
+    if (global.LitMotion) global.LitMotion.skeleton(mount, 6, "grid");
+    else mount.innerHTML = '<p class="muted" style="padding:24px 0">불러오는 중…</p>';
 
     Promise.all(
       groups.map(function (g) {
@@ -270,6 +275,7 @@
       var hash = location.hash.replace(/^#/, "");
       var valid = groups.some(function (g) { return g.key === hash; });
       setActive(valid ? hash : cfg.default || groups[0].key, false);
+      if (global.LitMotion) global.LitMotion.countUp(tabsEl);   // 탭 옆 인원수: 처음 한 번 0 에서 올라감
     }).catch(function (e) {
       // 여기서 막히면 "불러오는 중…" 이 그대로 남아 원인을 알 수 없으니 화면에 알립니다.
       console.error(e);
@@ -399,6 +405,7 @@
       });
       Array.prototype.forEach.call(mount.querySelectorAll(".pm-photo[data-src]"), cropPhoto);
       if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
+      if (global.LitMotion) global.LitMotion.enter(mount, ".pm-card");   // 처음 그릴 때만 차례로 올라옴
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
     }
 
@@ -441,6 +448,8 @@
       if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
       // 요약/전문 밑줄: 다시 그려도 직전 자리에서 미끄러져 옴 (글자를 언어에 맞춘 뒤에 재야 폭이 맞음)
       if (global.LitMotion) global.LitMotion.tabInk(mount.querySelector(".fp-toggle"), { sel: ".fp-tab", key: "fp-toggle" });
+      // 교수 사진: 처음 보일 때 한 번 커튼이 걷힘 (요약/전문·언어 전환으로 다시 그릴 때는 그대로)
+      if (global.LitMotion && !facultyShown) { facultyShown = true; global.LitMotion.curtain(mount.querySelector(".fp-photo")); }
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
     }
   }

@@ -67,4 +67,7 @@
     for(var k in V) rs.setProperty(k,V[k]);
     document.documentElement.setAttribute('data-season',season);
   } catch(e){ /* 실패 시 CSS 기본값(남색) 유지 */ }
+  // 페이지 전환(View Transitions)으로 들어온 화면이면 표시해 둠 → 큰 제목의 '열릴 때 등장'이 전환과 겹치지 않게 끔(style.css html.vt-in).
+  // pagereveal 은 첫 화면을 그리기 전에 오므로 head 에서 미리 들어야 함
+  try { window.addEventListener('pagereveal', function (e) { if (e.viewTransition) document.documentElement.classList.add('vt-in'); }); } catch (e2) {}
 })();

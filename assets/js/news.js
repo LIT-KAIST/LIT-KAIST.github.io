@@ -150,7 +150,9 @@
     var news = [];
     var adminMode = false;   // 관리 모드(수정/삭제 버튼 표시) 토글
     var editTarget = null;   // 수정 중인 항목의 date (null = 새 등록)
-    mount.innerHTML = '<p class="muted" style="padding:24px 0">불러오는 중…</p>';
+    // CSV 를 받기 전 자리표시(빛이 흐르는 줄). motion.js 가 없으면 글자로
+    if (global.LitMotion) global.LitMotion.skeleton(mount, 6, "grid");
+    else mount.innerHTML = '<p class="muted" style="padding:24px 0">불러오는 중…</p>';
 
     loadNews(cfg.csv)
       .then(function (rows) {
@@ -253,6 +255,12 @@
       }).join("");
       mount.innerHTML = html || '<p class="muted" style="padding:24px 0">' +
         (news.length ? L("조건에 맞는 뉴스가 없습니다.", "No news matches these filters.") : L("뉴스가 없습니다.", "No news yet.")) + "</p>";
+      if (global.LitMotion) {
+        var LM = global.LitMotion;
+        LM.watchImgs(mount, ".ni-img");          // 늦게 받아진 사진은 흐림에서 선명하게
+        LM.enter(mount, ".news-item");           // 처음 그릴 때만: 보이는 칸이 차례로 올라옴
+        LM.countUp(filterEl);                    // 처음 그릴 때만: 분류 옆 개수가 0 에서 올라감
+      }
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
       if (global.LitLikes && global.LitLikes.count) {
         Array.prototype.forEach.call(mount.querySelectorAll(".ni-like[data-key]"), function (el) {

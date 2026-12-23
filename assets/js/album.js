@@ -45,7 +45,10 @@
     var years = [];
     var active = "all";
 
-    mount.innerHTML = '<p class="muted" style="padding:24px 0">불러오는 중…</p>';
+    // CSV 를 받기 전 자리표시(빛이 흐르는 칸). motion.js 가 없으면 글자로
+    if (global.LitMotion) global.LitMotion.skeleton(mount, 6, "grid");
+    else mount.innerHTML = '<p class="muted" style="padding:24px 0">불러오는 중…</p>';
+    var shownOnce = false;
 
     fetch(cfg.csv, { cache: "no-store" })
       .then(function (r) {
@@ -160,6 +163,8 @@
         html = gridHtml(list);
       }
       mount.innerHTML = html || '<p class="muted" style="padding:24px 0">표시할 앨범이 없습니다.</p>';
+      // 대표 사진: 처음 그렸을 때만, 화면에 들어오는 칸마다 한 번 커튼이 걷힘 (연도 탭·언어 전환으로 다시 그릴 때는 그대로)
+      if (global.LitMotion && !shownOnce) { shownOnce = true; global.LitMotion.curtain(mount.querySelectorAll(".album-card")); }
       Array.prototype.forEach.call(mount.querySelectorAll(".album-card"), function (el) {
         el.addEventListener("click", function () {
           var im = el.querySelector("img, video");

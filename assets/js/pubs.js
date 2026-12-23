@@ -389,6 +389,7 @@
     let all = [];
     wireAbstractToggle(mount);
     const none = noResult(mount, searchEl);
+    if (global.LitMotion) global.LitMotion.skeleton(mount, 8);   // CSV 를 받기 전 자리표시
 
     function apply() {
       const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
@@ -398,6 +399,7 @@
       }
       if (none(searchEl ? searchEl.value.trim() : "", filtered.length)) return;
       render(filtered, config.type, mount);
+      if (global.LitMotion) global.LitMotion.enter(mount, ".pub");   // 처음 그릴 때만 차례로 올라옴
     }
 
     if (searchEl) {
@@ -427,6 +429,7 @@
     let active = null;
     wireAbstractToggle(mount);
     const none = noResult(mount, searchEl);
+    if (global.LitMotion) global.LitMotion.skeleton(mount, 8);   // CSV 를 받기 전 자리표시
     function ink() { if (tabsEl && global.LitMotion) global.LitMotion.tabInk(tabsEl); }
 
     // e.g. patents: 등록 | 출원 inside International / Domestic (kept across tab switches)
@@ -479,6 +482,7 @@
       }
       if (none(searchEl ? searchEl.value.trim() : "", filtered.length)) return;
       render(filtered, config.type, mount);
+      if (global.LitMotion) global.LitMotion.enter(mount, ".pub");   // 처음 그릴 때만 차례로 올라옴
     }
 
     function setActive(key, updateHash) {
@@ -553,6 +557,8 @@
       .then(function () {
         if (config.type === "patent") linkFamilies(data);
         if (!onHash()) setActive(config.default || sources[0].key, false);
+        // 탭·등록/출원 옆 개수: 처음 한 번 0 에서 올라감
+        if (global.LitMotion) { if (tabsEl) global.LitMotion.countUp(tabsEl); if (splitEl) global.LitMotion.countUp(splitEl); }
         global.addEventListener("hashchange", onHash);
       })
       .catch(function (err) { mount.innerHTML = errorHtml(err); });

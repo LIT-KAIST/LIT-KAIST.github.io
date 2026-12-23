@@ -265,7 +265,8 @@
     function load() {
       var c = client(); if (!c || !curKey) { rows = []; listEl.innerHTML = ""; return; }
       var key0 = curKey;
-      listEl.innerHTML = '<div class="cf-empty">불러오는 중…</div>';
+      if (global.LitMotion) global.LitMotion.skeleton(listEl, 3, "min");   // 불러오는 동안 자리표시
+      else listEl.innerHTML = '<div class="cf-empty">불러오는 중…</div>';
       c.from(TABLE).select("*").eq(COL, key0).order("created_at", { ascending: true })
         .then(function (res) {
           if (curKey !== key0) return;
