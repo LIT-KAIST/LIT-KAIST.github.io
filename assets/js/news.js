@@ -174,7 +174,7 @@
             tagHtml(row) +
             '<span class="ni-date">' + esc(dateLabel(row)) + "</span>" +
           "</div>" +
-          '<h3 class="ni-title">' + esc(pick(row, "title")) + "</h3>" +
+          '<h3 class="ni-title"><span>' + esc(pick(row, "title")) + "</span></h3>" +
           '<div class="ni-content">' + nl2br(pick(row, "content")) + "</div>" +
           '<div class="ni-foot">' +
             '<span class="ni-like" data-key="news:' + esc(slug(row.date)) + '"></span>' +
@@ -649,6 +649,8 @@
     var count = cfg.count || 4, newDays = cfg.newDays || 21, exclude = cfg.exclude || [];
     var recent = null;
     function T(ko, en) { return lang() === "en" ? en : ko; }
+    var ICO_ARR = '<svg class="arr-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+    var ICO_GO = '<svg class="nd-go" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
     function isNew(r) {
       var d = new Date((r.date || "").slice(0, 10) + "T00:00:00");
       return !isNaN(d) && (Date.now() - d) / 864e5 <= newDays;
@@ -662,12 +664,12 @@
       if (!recent) return;
       mount.innerHTML =
         '<div class="nd-head"><span class="nd-label">' + T("최신 소식", "Latest News") + "</span>" +
-          '<a class="nd-all" href="news.html">' + T("모든 소식 보기", "See all news") + '</a></div>' +
+          '<a class="nd-all arr" href="news.html">' + T("모든 소식 보기", "See all news") + ICO_ARR + "</a></div>" +
         (recent.length ? '<ul class="nd-list">' + recent.map(function (r) {
           return '<li><a href="news.html#' + slug(r.date) + '">' +
             '<span class="nd-meta"><span class="nd-date">' + dateHtml(r) + "</span>" +
             (isNew(r) ? '<span class="nd-new">New</span>' : "") + "</span>" +
-            '<span class="nd-t">' + esc(pick(r, "title")) + "</span></a></li>";
+            '<span class="nd-t">' + esc(pick(r, "title")) + "</span>" + ICO_GO + "</a></li>";
         }).join("") + "</ul>" : "");
       if (cfg.onPaint) cfg.onPaint();
     }

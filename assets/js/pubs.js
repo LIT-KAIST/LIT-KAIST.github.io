@@ -265,6 +265,7 @@
   }
 
   /* ------------------------------- render -------------------------------- */
+  const ICO_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
   function render(records, type, mount) {
     if (!records.length) {
       mount.innerHTML = '<p class="muted">표시할 항목이 없습니다.</p>';
@@ -308,9 +309,10 @@
         html += '<div class="pub-meta">';
         if (link) html += '<a class="link" href="' + esc(link) + '" target="_blank" rel="noopener">' +
                           (/doi\.org/.test(link) ? "DOI" : /patents\.google\./.test(link) ? "Google Patents" : "Link") + "</a>";
-        if (abs) html += '<button type="button" class="abs-toggle" aria-expanded="false">초록 ▾</button>';
+        if (abs) html += '<button type="button" class="abs-toggle" aria-expanded="false">' + i18nSpan("abs-label", "초록", "Abstract") + ICO_CHEV + "</button>";
         html += "</div>";
-        if (abs) html += '<div class="abstract" hidden>' + esc(abs) + "</div>";
+        // 초록: 높이 펼침(.fold) — 닫혀 있어도 DOM 에 있고, 행 높이 0 + visibility 로 숨김
+        if (abs) html += '<div class="fold"><div><div class="abstract">' + esc(abs) + "</div></div></div>";
         html += "</li>";
         idx--;
       }
@@ -325,10 +327,9 @@
       const btn = e.target.closest && e.target.closest(".abs-toggle");
       if (!btn) return;
       const li = btn.closest(".pub");
-      const box = li.querySelector(".abstract");
-      const open = box.hasAttribute("hidden");
-      if (open) { box.removeAttribute("hidden"); btn.textContent = "초록 ▴"; }
-      else { box.setAttribute("hidden", ""); btn.textContent = "초록 ▾"; }
+      const box = li.querySelector(".fold");
+      const open = !box.classList.contains("open");
+      box.classList.toggle("open", open);   // 화살표는 aria-expanded 에 따라 CSS 가 돌림
       btn.setAttribute("aria-expanded", String(open));
     });
   }

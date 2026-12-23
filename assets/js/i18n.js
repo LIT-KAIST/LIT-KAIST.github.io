@@ -76,6 +76,8 @@
     var btn = e.target.closest && e.target.closest("[data-lang-toggle]");
     if (!btn) return;
     e.preventDefault();
+    // 스위치의 손잡이·지구본 전환은 직접 눌렀을 때만 켬(style.css .lang-anim) — 페이지를 열 때는 움직이지 않게
+    document.documentElement.classList.add("lang-anim");
     setLang(getLang() === "ko" ? "en" : "ko");
   });
 
