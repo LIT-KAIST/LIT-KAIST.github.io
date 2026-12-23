@@ -3,7 +3,9 @@
    - 시간·곡선은 style.css :root 의 토큰(--d1…--d4, --out, --io, --spring)을 읽어 씀.
      "움직임 줄이기" 설정에서는 CSS 가 토큰을 0ms 로 덮고, 여기서도 모든 동작이 즉시 전환으로 바뀜.
    - shake 는 오류에만 씀: 틀린 암호, 검색 결과 없음, 저장 실패, 틀린 토큰, 복사 실패.
-   window.LitMotion = { reduced, ms, ease, play, after, shake, roll, rollBox, tabInk, flip, flash, closeThen, t }
+   - 기본 창(confirm · prompt · alert)을 대신하는 것: 알림 띠 toast, 제자리 되묻기 ask.
+   window.LitMotion = { reduced, ms, ease, play, after, t, shake, roll, rollBox, tabInk, flip, flash, closeThen,
+                        toast, ask, collapse, submitState }
    ========================================================================== */
 (function (global) {
   var doc = document, root = doc.documentElement;
@@ -166,8 +168,138 @@
     setTimeout(function () { a.classList.remove("go"); }, ms("d4") + 40);
   });
 
+  /* ---- 알림 띠 (alert 대신) ----
+     toast("글") — 화면 아래에서 올라와 3초 뒤 닫힘(남은 시간은 아래 선이 줄어들며 보여 줌).
+     toast("글", { error: true }) — 붉은 띠. 올라온 뒤 한 번 흔들리고, 닫기를 누를 때까지 남음 */
+  var TOAST_MS = 3000;   // 읽는 시간(움직임이 아니라 머무는 시간)
+  function toast(text, opts) {
+    opts = opts || {};
+    var err = !!opts.error;
+    Array.prototype.forEach.call(doc.querySelectorAll(".toast"), function (x) { if (x.parentNode) x.parentNode.removeChild(x); });
+    var el = doc.createElement("div");
+    el.className = "toast" + (err ? " err" : "");
+    el.setAttribute("role", err ? "alert" : "status");
+    var span = doc.createElement("span"); span.textContent = text;
+    var x = doc.createElement("button"); x.type = "button"; x.className = "toast-x"; x.textContent = "×";
+    x.setAttribute("aria-label", t("닫기", "Close"));
+    el.appendChild(span); el.appendChild(x);
+    var bar = null;
+    if (!err) { bar = doc.createElement("i"); el.appendChild(bar); }
+    doc.body.appendChild(el);
+    var gone = false;
+    function bye() {
+      if (gone) return; gone = true;
+      play(el, [{ transform: "translate(-50%,0)", opacity: 1 }, { transform: "translate(-50%,8px)", opacity: 0 }], "d1", "ease-in",
+        function () { if (el.parentNode) el.parentNode.removeChild(el); }, { fill: "forwards" });
+    }
+    x.addEventListener("click", bye);
+    play(el, [{ transform: "translate(-50%,14px)", opacity: 0 }, { transform: "translate(-50%,0)", opacity: 1 }], "d3", null, function () {
+      if (!err) return;
+      play(el, [{ transform: "translate(-50%,0)" }, { transform: "translate(calc(-50% - 6px),0)" }, { transform: "translate(calc(-50% + 5px),0)" },
+        { transform: "translate(calc(-50% - 3px),0)" }, { transform: "translate(-50%,0)" }], ms("d3", 1.15), "ease");
+    });
+    if (!err) {
+      if (bar && bar.animate && !reduced()) bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: TOAST_MS, easing: "linear", fill: "forwards" });
+      else if (bar) bar.style.display = "none";
+      setTimeout(bye, TOAST_MS);
+    }
+    return { close: bye, el: el };
+  }
+
+  /* ---- 제자리 되묻기 (confirm · prompt 대신) ----
+     ask(btn, { text, yes, no, password: { placeholder }, onYes(value, ctl) })
+     누른 버튼 자리에 "삭제할까요? [취소] [삭제]" 가 나타남. password 를 주면 그 줄 안에 암호 칸이 들어감.
+     ctl.fail()  — 암호 칸을 붉게 + 흔들고 다시 입력받음(틀린 암호)
+     ctl.restore() — 원래 버튼으로 되돌림 / ctl.busy(true) — 처리 중 버튼 잠금 */
+  function ask(btn, opts) {
+    opts = opts || {};
+    if (!btn || !btn.parentNode) return null;
+    var box = doc.createElement("span"); box.className = "ask"; box.setAttribute("role", "group");
+    var q = doc.createElement("span"); q.className = "ask-q"; q.textContent = opts.text || t("삭제할까요?", "Delete this?");
+    box.appendChild(q);
+    var input = null;
+    if (opts.password) {
+      input = doc.createElement("input"); input.type = "password"; input.className = "ask-in"; input.autocomplete = "off";
+      input.placeholder = opts.password.placeholder || ""; input.setAttribute("aria-label", opts.password.placeholder || "");
+      input.addEventListener("input", function () { input.classList.remove("bad"); });
+      box.appendChild(input);
+    }
+    var no = doc.createElement("button"); no.type = "button"; no.className = "ask-no"; no.textContent = opts.no || t("취소", "Cancel");
+    var yes = doc.createElement("button"); yes.type = "button"; yes.className = "ask-yes"; yes.textContent = opts.yes || t("삭제", "Delete");
+    box.appendChild(no); box.appendChild(yes);
+    btn.parentNode.replaceChild(box, btn);
+    play(box, [{ opacity: 0, transform: "translateX(10px)" }, { opacity: 1, transform: "none" }], "d2");
+    (input || yes).focus();
+    var ctl = {
+      el: box, input: input,
+      restore: function () { if (box.parentNode) { box.parentNode.replaceChild(btn, box); } },
+      busy: function (on) { yes.disabled = no.disabled = !!on; if (input) input.disabled = !!on; },
+      fail: function () {
+        ctl.busy(false);
+        if (input) { input.classList.add("bad"); shake(input); input.focus(); input.select(); } else shake(box);
+      }
+    };
+    function go() { if (opts.onYes) opts.onYes(input ? input.value.trim() : "", ctl); }
+    function cancel() { ctl.restore(); try { btn.focus(); } catch (e) {} }
+    yes.addEventListener("click", function (e) { e.stopPropagation(); go(); });
+    no.addEventListener("click", function (e) { e.stopPropagation(); cancel(); });
+    box.addEventListener("click", function (e) { e.stopPropagation(); });   // 카드 전체가 눌리는 곳(뉴스 칸)에서 새지 않게
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.stopPropagation(); cancel(); }
+      else if (e.key === "Enter" && e.target === input) { e.preventDefault(); go(); }
+    });
+    return ctl;
+  }
+
+  /* ---- 행 접힘: 지운 줄이 높이를 잃으며 사라지고 아래 줄이 올라옴. 끝나면 done ---- */
+  function collapse(row, done) {
+    if (!row) { if (done) done(); return; }
+    var h = row.offsetHeight;
+    row.style.overflow = "hidden";
+    play(row, [{ height: h + "px", opacity: 1 }, { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, opacity: 0 }],
+      "d3", null, done, { fill: "forwards" });
+  }
+
+  /* ---- 저장 버튼: 원으로 변형 ----
+     submitState(btn, "busy")  — 폭이 줄어 원이 되고 그 안에서 돌아감
+     submitState(btn, "done")  — 원 안에 체크가 그려짐
+     submitState(btn, "fail")  — 원래 폭으로 돌아오며 붉어지고 흔들림 (저장 실패)
+     submitState(btn, "")      — 처음 모양으로 */
+  var SUB_ICONS =
+    '<svg class="sm-sp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>' +
+    '<svg class="sm-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function submitState(btn, state) {
+    if (!btn) return;
+    if (!btn.querySelector(".sm-lb")) {           // 글자만 있는 버튼을 한 번 감쌈(다른 코드가 글자를 바꿨으면 다시)
+      var txt = btn.textContent;
+      btn.textContent = "";
+      var lb = doc.createElement("span"); lb.className = "sm-lb"; lb.textContent = txt;
+      btn.appendChild(lb); btn.insertAdjacentHTML("beforeend", SUB_ICONS);
+      btn.classList.add("sub-m");
+    }
+    var was = btn.classList.contains("busy") || btn.classList.contains("done");
+    clearTimeout(btn._subT);
+    if (state === "busy") {
+      if (!was) { btn._w = btn.offsetWidth; btn.style.width = btn._w + "px"; void btn.offsetWidth; }
+      btn.classList.remove("done", "fail"); btn.classList.add("busy");
+      btn.style.width = btn.offsetHeight + "px";
+      btn.setAttribute("aria-busy", "true");
+      return;
+    }
+    btn.removeAttribute("aria-busy");
+    if (state === "done") { btn.classList.remove("busy", "fail"); btn.classList.add("done"); return; }
+    btn.classList.remove("busy", "done");
+    btn.classList.toggle("fail", state === "fail");
+    if (was && btn._w) {
+      btn.style.width = btn._w + "px";
+      btn._subT = setTimeout(function () { btn.style.width = ""; }, ms("d3") + 40);
+    } else btn.style.width = "";
+    if (state === "fail") shake(btn);
+  }
+
   global.LitMotion = {
     reduced: reduced, ms: ms, ease: ease, play: play, after: after, t: t,
-    shake: shake, roll: roll, rollBox: rollBox, tabInk: tabInk, flip: flip, flash: flash, closeThen: closeThen
+    shake: shake, roll: roll, rollBox: rollBox, tabInk: tabInk, flip: flip, flash: flash, closeThen: closeThen,
+    toast: toast, ask: ask, collapse: collapse, submitState: submitState
   };
 })(window);

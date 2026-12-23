@@ -958,10 +958,10 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
   flex: 1; min-width: 0; font: inherit; color: var(--fg); background: none; outline: none;
   border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 4px 0;
 }
-.cf-name, .cf-pass, .cf-askpass { transition: border-color var(--d2); }
+.cf-name, .cf-pass { transition: border-color var(--d2); }
 .cf-name:focus, .cf-pass:focus { border-bottom-color: var(--accent); }
 /* 비었거나 틀린 칸: 붉은 밑줄 (+ motion.js 의 흔들림) */
-.cf-name.bad, .cf-pass.bad, .cf-askpass.bad { border-bottom-color: var(--err); }
+.cf-name.bad, .cf-pass.bad { border-bottom-color: var(--err); }
 .cf-item.mk { margin: -4px -6px; padding: 4px 6px; }
 .cf-keep { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .cf-keepbox { margin: 0; accent-color: var(--accent); }
@@ -1153,7 +1153,8 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
 .admin-launch { text-align: right; padding: 8px 0 0; display: flex; gap: 8px; justify-content: flex-end; }
 .admin-btn.on { color: #fff; background: var(--accent); border-color: var(--accent); }
 /* 항목별 수정/삭제 */
-.ni-admin { margin: 12px 0 0; display: flex; gap: 8px; }
+.ni-admin { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ni-edit, .ni-del { flex: none; white-space: nowrap; }
 .ni-edit, .ni-del { font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
   border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; background: var(--soft); }
 .ni-edit { color: var(--accent); }
@@ -1542,6 +1543,50 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 .shake { animation: shake calc(var(--d3) * 1.15) ease; }
 @keyframes rot { to { transform: rotate(360deg); } }
 @keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+/* 알림 띠(motion.js toast): 화면 아래 가운데. 성공은 3초 뒤 닫히고 남은 시간을 아래 선이 보여 줌, 오류는 붉고 닫을 때까지 남음 */
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 10000; width: min(92vw, 440px);
+  padding: 12px 40px 14px 16px; background: var(--fg); color: #fff; font-size: .88rem; line-height: 1.5; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.toast.err { background: var(--err); }
+.toast i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--header-active-bg); transform-origin: left; }
+.toast-x { position: absolute; top: 5px; right: 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 1.25rem; line-height: 1;
+  padding: 4px 6px; cursor: pointer; opacity: .8; transition: opacity var(--d1); }
+.toast-x:hover { opacity: 1; }
+/* 제자리 되묻기(motion.js ask): 누른 버튼 자리에 "삭제할까요? [취소][삭제]" */
+.ask { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .78rem; font-weight: 600; color: var(--err); cursor: default; }
+.ask button { font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; border: 1px solid var(--line); border-radius: 7px;
+  background: #fff; color: var(--fg); padding: 3px 10px; opacity: 1; transition: border-color var(--d1), background var(--d1), color var(--d1); }
+.ask button:hover { border-color: var(--fg); }
+.ask .ask-yes { background: var(--err); border-color: var(--err); color: #fff; }
+.ask button:disabled { opacity: .5; cursor: progress; }
+.ask-in { font: inherit; width: 8.5em; min-width: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none;
+  color: var(--fg); padding: 2px 0; outline: none; transition: border-color var(--d2); }
+.ask-in:focus { border-bottom-color: var(--accent); }
+.ask-in.bad, .acm-pass.bad { border-color: var(--err); }
+.acm-pass { transition: border-color var(--d2); }
+@media (max-width: 760px) { .ask-in { font-size: 16px; } }
+/* 저장 버튼 변형(motion.js submitState): 저장 중에는 원으로 줄어 돌고, 끝나면 체크, 실패하면 원래 폭으로 돌아와 붉어짐 */
+.am-submit.sub-m { position: relative; overflow: hidden; white-space: nowrap;
+  transition: width var(--d3) var(--io), border-radius var(--d3) var(--io), background var(--d2), transform var(--d2) var(--spring); }
+.sub-m .sm-lb { display: block; transition: opacity var(--d1); }
+.sub-m svg { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.am-submit.sub-m.busy, .am-submit.sub-m.done { border-radius: 999px; padding-left: 0; padding-right: 0; pointer-events: none; }
+.sub-m.busy .sm-lb, .sub-m.done .sm-lb { opacity: 0; }
+.sub-m .sm-sp circle { stroke-dasharray: 38 60; }
+.sub-m.busy .sm-sp { opacity: 1; animation: rot calc(var(--d2) * 4) linear infinite; }
+.sub-m .sm-ck path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.sub-m.done .sm-ck { opacity: 1; }
+.sub-m.done .sm-ck path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--d3) var(--out) var(--d1); }
+.am-submit.sub-m.fail, .am-submit.sub-m.fail:hover { background: var(--err); }
+/* 토큰 확인(admin): 확인 중에는 작은 원이 돌고, 맞으면 체크가 그려짐. 틀리면 입력칸이 붉어지고 흔들림 */
+.adm-tokstate { display: inline-flex; align-items: center; gap: 6px; }
+.tk-sp { width: 14px; height: 14px; flex: none; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+  animation: rot calc(var(--d2) * 4) linear infinite; }
+.tk-ck { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tk-ck path { stroke-dasharray: 24; animation: draw var(--d3) var(--out) both; }
+.adm-tokenbar input { transition: border-color var(--d2); }
+.adm-tokenbar input.bad { border-color: var(--err); }
 /* 글자 굴림(motion.js roll): 새 글자가 올라오고 옛 글자가 밀려 나감 */
 .roll { display: inline-grid; overflow: hidden; vertical-align: bottom; }
 .roll > span { grid-area: 1 / 1; white-space: nowrap; }
@@ -1551,7 +1596,8 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
   :root { --d1: 0ms; --d2: 0ms; --d3: 0ms; --d4: 0ms; }
   .pub.pat-flash, .i2-sub.is-flash, .news-item.ni-flash, .mk { animation: none; background-color: color-mix(in srgb, var(--mk, var(--accent)) 14%, transparent); }
   .pub.pat-flash::after, .i2-sub.is-flash::after, .news-item.ni-flash::after { animation: none; transform: scaleY(1); }
-  .shake, .arr.go .arr-ico { animation: none; }
+  .shake, .arr.go .arr-ico, .sub-m.busy .sm-sp, .tk-sp, .tk-ck path { animation: none; }
+  .tk-ck path { stroke-dashoffset: 0; }
   .ac-date { transition-delay: 0s; }
 }
 

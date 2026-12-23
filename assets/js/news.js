@@ -279,7 +279,7 @@
 
     // 카드 클릭 → 확대 모달 (좋아요·수정·삭제·링크 클릭은 제외)
     mount.addEventListener("click", function (e) {
-      if (e.target.closest(".ni-edit") || e.target.closest(".ni-del") || e.target.closest("a")) return;
+      if (e.target.closest(".ni-edit") || e.target.closest(".ni-del") || e.target.closest(".ni-admin") || e.target.closest("a")) return;
       var art = e.target.closest(".news-item"); if (!art) return;
       var row = news.filter(function (r) { return slug(r.date) === art.id; })[0];
       if (row) openNews(row);
@@ -352,11 +352,20 @@
         var ed = e.target.closest && e.target.closest(".ni-edit");
         var dl = e.target.closest && e.target.closest(".ni-del");
         if (ed) { openEdit(ed.getAttribute("data-date")); }
-        else if (dl) { doDelete(dl.getAttribute("data-date")); }
+        else if (dl) { doDelete(dl.getAttribute("data-date"), dl); }
       });
     }
 
-    function openModal() { amModal.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; }
+    function openModal() {
+      amModal.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+      submitState("");   // 지난번 저장의 원·체크·붉은 표시를 지우고 시작
+    }
+    // 등록 버튼 변형(원 → 체크 / 실패 시 흔들림) — motion.js
+    function submitState(st) { if (global.LitMotion && global.LitMotion.submitState) global.LitMotion.submitState(field("amSubmit"), st); }
+    // 알림 띠(alert 대신). motion.js 가 없으면 기본 창으로
+    function say(text, isErr) {
+      if (global.LitMotion && global.LitMotion.toast) global.LitMotion.toast(text, { error: !!isErr }); else global.alert(text);
+    }
     function closeModal() { amModal.setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; }
     function field(id) { return amModal.querySelector("#" + id); }
     function setMsg(text, kind) {
@@ -454,6 +463,7 @@
       };
 
       setMsg(isEdit ? "수정 중…" : "등록 중…", "");
+      submitState("busy");
       commitCsv(token, (isEdit ? "Update news: " : "Add news: ") + title, function (rows) {
         var ix = colIndex(rows);
         if (isEdit) {
@@ -474,6 +484,7 @@
         .then(function () {
           notePending(isEdit ? "edit" : "add", row);
           setMsg((isEdit ? "수정" : "등록") + " 완료! 이 브라우저에서는 바로 보이고, 다른 방문자에게는 2~3분 뒤 보입니다.", "ok");
+          submitState("done");
           // 즉시 화면 반영 (낙관적 업데이트)
           if (isEdit) {
             var t = news.filter(function (r) { return r.date === editTarget; })[0];
@@ -485,32 +496,49 @@
           render();
           setTimeout(closeModal, 900);
         })
-        .catch(function (err) { setMsg(err.message, "err"); });
+        .catch(function (err) { setMsg(err.message, "err"); submitState("fail"); });
     }
 
-    function doDelete(date) {
+    // 삭제: 누른 "삭제" 자리에서 되묻고(제자리 되묻기), 지워지면 그 칸이 접힌 뒤 알림 띠로 알림
+    function doDelete(date, btn) {
       var row = news.filter(function (r) { return r.date === date; })[0];
       var title = row ? (row.title || "") : "";
-      if (!global.confirm("이 뉴스를 삭제할까요?\n\n" + title)) return;
       var token = (localStorage.getItem("lit-gh-token") || "").trim();
       if (!token) {
-        global.alert("먼저 '✎ 새 뉴스'를 열어 GitHub 토큰을 입력(기억)해 주세요.");
+        say(L("삭제하려면 먼저 '새 뉴스'를 열어 GitHub 토큰을 입력(기억)해 주세요.", "To delete, open 'New post' first and enter (remember) your GitHub token."), true);
         return;
       }
-      commitCsv(token, "Delete news: " + title, function (rows) {
-        var di = colIndex(rows)["date"], hit = false;
-        for (var i = 1; i < rows.length; i++) {
-          if ((rows[i][di] || "").trim() === date) { rows.splice(i, 1); hit = true; break; }
-        }
-        if (!hit) throw new Error("삭제할 항목을 찾지 못했습니다.");
-      })
-        .then(function () {
-          news = news.filter(function (r) { return r.date !== date; });
-          notePending("del", { date: date });
-          render();
-          global.alert("삭제 완료! 이 브라우저에서는 바로 반영되고, 다른 방문자에게는 2~3분 뒤 반영됩니다.");
+      var M = global.LitMotion;
+      function run(ctl) {
+        commitCsv(token, "Delete news: " + title, function (rows) {
+          var di = colIndex(rows)["date"], hit = false;
+          for (var i = 1; i < rows.length; i++) {
+            if ((rows[i][di] || "").trim() === date) { rows.splice(i, 1); hit = true; break; }
+          }
+          if (!hit) throw new Error(L("삭제할 항목을 찾지 못했습니다.", "The post to delete was not found."));
         })
-        .catch(function (err) { global.alert("삭제 실패: " + err.message); });
+          .then(function () {
+            function finish() {
+              news = news.filter(function (r) { return r.date !== date; });
+              notePending("del", { date: date });
+              render();
+              say(L("삭제했습니다. 이 브라우저에는 바로 반영되고, 다른 방문자에게는 2~3분 뒤 반영됩니다.",
+                    "Deleted. It is gone in this browser now; other visitors will see the change in 2–3 minutes."));
+            }
+            var card = document.getElementById(slug(date));
+            if (M && M.collapse && card) M.collapse(card, finish); else finish();
+          })
+          .catch(function (err) {
+            if (ctl) ctl.restore();
+            say(L("삭제하지 못했습니다: ", "Could not delete: ") + err.message, true);
+          });
+      }
+      if (M && M.ask && btn) {
+        M.ask(btn, {
+          text: L("이 뉴스를 삭제할까요?", "Delete this post?"), yes: L("삭제", "Delete"), no: L("취소", "Cancel"),
+          onYes: function (v, ctl) { ctl.busy(true); run(ctl); }
+        });
+      } else if (global.confirm("이 뉴스를 삭제할까요?\n\n" + title)) run(null);
     }
 
     /* ---------------- 관리자: 댓글·사진 대시보드 ---------------- */
@@ -533,7 +561,7 @@
     }
     function openAdminComments() {
       var c = global.LitComments && global.LitComments.client ? global.LitComments.client() : null;
-      if (!c) { global.alert("댓글 백엔드(Supabase)가 설정되지 않았습니다."); return; }
+      if (!c) { say(L("댓글 저장소(Supabase)가 설정되지 않아 댓글을 불러올 수 없습니다.", "Comments cannot be loaded: the comment backend (Supabase) is not set up."), true); return; }
       if (!acmModal) buildAcm();
       acmModal.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
@@ -563,15 +591,35 @@
       acmModal.querySelector(".acm-list").addEventListener("click", function (e) {
         var del = e.target.closest && e.target.closest(".acm-del"); if (!del) return;
         var c = global.LitComments.client(); if (!c) return;
-        var pass = (acmModal.querySelector(".acm-pass").value || "").trim();
-        if (!pass) { global.alert("삭제하려면 상단에 연구실 암호를 입력하세요."); return; }
-        if (!global.confirm("이 댓글을 삭제할까요?")) return;
+        var passEl = acmModal.querySelector(".acm-pass"), M = global.LitMotion;
+        var pass = (passEl.value || "").trim();
+        // 암호가 비었거나 틀리면 위의 암호 칸이 붉어지며 흔들림
+        function badPass(text) {
+          passEl.classList.add("bad"); if (M) M.shake(passEl); passEl.focus();
+          say(text, true);
+        }
+        if (!pass) { badPass(L("삭제하려면 위 칸에 연구실 암호를 입력하세요.", "Enter the lab passcode in the field above to delete.")); return; }
         var rpc = del.getAttribute("data-kind") === "news" ? "delete_comment" : "delete_photo_comment";
-        c.rpc(rpc, { p_id: Number(del.getAttribute("data-id")), p_passcode: pass }).then(function (res) {
-          if (res.error) { global.alert(/invalid_passcode/i.test(res.error.message || "") ? "암호가 올바르지 않습니다." : "삭제 실패"); return; }
-          loadAcm();
-        });
+        var rowEl = del.closest(".acm-row");
+        function run(ctl) {
+          c.rpc(rpc, { p_id: Number(del.getAttribute("data-id")), p_passcode: pass }).then(function (res) {
+            if (res.error) {
+              if (ctl) ctl.restore();
+              if (/invalid_passcode/i.test(res.error.message || "")) badPass(L("암호가 올바르지 않습니다.", "That passcode is not correct."));
+              else say(L("댓글을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", "Could not delete the comment. Please try again in a moment."), true);
+              return;
+            }
+            if (M && M.collapse && rowEl) M.collapse(rowEl, loadAcm); else loadAcm();
+          });
+        }
+        if (M && M.ask) {
+          M.ask(del, {
+            text: L("이 댓글을 삭제할까요?", "Delete this comment?"), yes: L("삭제", "Delete"), no: L("취소", "Cancel"),
+            onYes: function (v, ctl) { ctl.busy(true); run(ctl); }
+          });
+        } else if (global.confirm("이 댓글을 삭제할까요?")) run(null);
       });
+      acmModal.querySelector(".acm-pass").addEventListener("input", function () { this.classList.remove("bad"); });
     }
     function loadAcm() {
       var c = global.LitComments.client();

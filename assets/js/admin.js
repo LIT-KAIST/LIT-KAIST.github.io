@@ -546,12 +546,20 @@
     var el = document.getElementById("admTokState");
     el.textContent = ok ? "✓ 저장됨" : "토큰 필요";
     el.className = "adm-tokstate" + (ok ? " ok" : "");
+    document.getElementById("admToken").classList.remove("bad");
   }
 
   // 토큰 저장 시 저장소 쓰기 권한을 즉시 확인
   function verifyAccess() {
-    var el = document.getElementById("admTokState");
-    el.textContent = "확인 중…"; el.className = "adm-tokstate";
+    // 확인 중 = 작은 원이 돎 → 맞으면 체크가 그려짐 / 틀리면 입력칸이 붉어지며 흔들림 (style.css .tk-sp · .tk-ck)
+    var el = document.getElementById("admTokState"), inp = document.getElementById("admToken"), my = ++tokReq;
+    function fail(text) {
+      el.textContent = text; el.className = "adm-tokstate err";
+      inp.classList.add("bad");
+      if (global.LitMotion) global.LitMotion.shake(inp);
+    }
+    inp.classList.remove("bad");
+    el.innerHTML = '<span class="tk-sp" aria-hidden="true"></span>확인 중…'; el.className = "adm-tokstate";
     fetch("https://api.github.com/repos/" + repo(), { headers: ghHeaders(), cache: "no-store" })
       .then(function (r) {
         if (r.status === 401) throw new Error("토큰이 유효하지 않습니다");
@@ -560,14 +568,16 @@
         return r.json();
       })
       .then(function (d) {
+        if (my !== tokReq) return;   // 그 사이 다시 누른 확인이 있으면 그쪽 결과만 씀
         if (d.permissions && d.permissions.push) {
-          el.textContent = "✓ 쓰기 권한 확인됨 (" + repo() + ")"; el.className = "adm-tokstate ok";
-        } else {
-          el.textContent = "✗ 이 저장소에 쓰기 권한이 없습니다"; el.className = "adm-tokstate err";
-        }
+          el.innerHTML = '<svg class="tk-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+          el.appendChild(document.createTextNode("쓰기 권한 확인됨 (" + repo() + ")"));
+          el.className = "adm-tokstate ok";
+        } else fail("이 저장소에 쓰기 권한이 없습니다");
       })
-      .catch(function (e) { el.textContent = "✗ " + e.message; el.className = "adm-tokstate err"; });
+      .catch(function (e) { if (my === tokReq) fail(e.message); });
   }
+  var tokReq = 0;
 
   function selectTab(key) {
     curKey = key;
@@ -575,6 +585,7 @@
     Array.prototype.forEach.call(document.querySelectorAll(".adm-tab"), function (b) {
       b.classList.toggle("active", b.getAttribute("data-key") === key);
     });
+    if (global.LitMotion) global.LitMotion.tabInk(document.getElementById("admTabs"), { sel: ".adm-tab", key: "adm" });
     var col = COLLECTIONS[key];
     var pubSel = document.getElementById("admPubSel");
     document.getElementById("admFilter").value = "";
@@ -711,7 +722,7 @@
       var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
       b.addEventListener("click", function () {
         if (act === "edit") openForm(findRow(id));
-        else if (act === "del") doDelete(id);
+        else if (act === "del") doDelete(id, b);
         else if (act === "move") openMove(findRow(id));
         else if (act === "move2") doMoveTo(findRow(id));
         else if (act === "grant") openGrant(findRow(id));
@@ -1478,11 +1489,23 @@
     });
   }
 
-  function openModal() { document.getElementById("admModal").setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; }
+  function openModal() {
+    document.getElementById("admModal").setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+    submitState("");   // 지난번 저장의 원·체크·붉은 표시를 지우고 시작
+  }
   function closeModal() { document.getElementById("admModal").setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; }
+  // 저장 버튼 변형(motion.js): 저장 중 = 원으로 줄어 돎 → 성공 = 체크 / 실패 = 원래 폭으로 돌아와 붉어지며 흔들림.
+  // 저장이 시작되는 곳에서 submitState("busy") 를 부르고, 결과는 setFormMsg 의 ok / err 가 이어받음
+  var saving = false;
+  function submitState(st) {
+    saving = st === "busy";
+    if (global.LitMotion && global.LitMotion.submitState) global.LitMotion.submitState(document.getElementById("admSubmit"), st);
+  }
   function setFormMsg(t, kind) {
     var m = document.getElementById("admFormMsg"); m.textContent = t || "";
     m.className = "am-msg" + (kind ? " am-" + kind : "");
+    if (saving && kind === "ok") submitState("done");
+    else if (saving && kind === "err") submitState("fail");   // 입력 확인 단계의 오류(저장 전)는 흔들지 않음
   }
 
   /* ---------------- 저장 (추가/수정) ---------------- */
@@ -1496,6 +1519,7 @@
     if (perr) { setFormMsg(perr, "err"); return; }
 
     setFormMsg("저장 중… (사진이 있으면 업로드 후 커밋)", "");
+    submitState("busy");
     // 1) 이미지 업로드 → 경로 결정 (특허: 새 pub_id 계산용 최대값도 함께)
     Promise.all([uploadFormImages(col), pat ? loadPatentRows() : []]).then(function (res) {
       var imgVals = res[0], patRows = res[1];
@@ -1860,6 +1884,7 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { setFormMsg("등록일을 YYYY-MM-DD 형식으로 입력하세요.", "err"); return; }
     if (!id) { setFormMsg("이 항목에 pub_id 가 없어 찾을 수 없습니다. '수정'에서 등록번호·등록일을 넣어 주세요.", "err"); return; }
     setFormMsg("저장 중…", "");
+    submitState("busy");
     commitCsv(csvPathOf(COLLECTIONS[curKey]), "Patent registered: " + (row.title || "").slice(0, 60) + " → " + no, function (rows) {
       var ix = colIndex(rows);
       if (ix.reg_no == null || ix.reg_date == null || ix.pub_id == null) throw new Error("reg_no · reg_date · pub_id 열이 없습니다.");
@@ -1883,21 +1908,28 @@
   }
 
   /* ---------------- 삭제 ---------------- */
-  function doDelete(id) {
+  // btn: 누른 "삭제" 버튼 — 그 자리에서 되묻고(제자리 되묻기), 지워지면 그 줄이 접힘 (motion.js)
+  function doDelete(id, btn) {
     if (!token()) { setMsg("먼저 GitHub 토큰을 저장하세요.", "err"); return; }
-    var col = COLLECTIONS[curKey], drow = findRow(id);
-    if (!global.confirm("삭제할까요?\n\n" + ((drow && col.title && col.title(drow)) || id))) return;
-    setMsg("삭제 중…", "");
-    commitCsv(csvPathOf(col), "Delete " + col.label + ": " + id, function (rows) {
-      var idi = colIndex(rows)[col.idCol], hit = false;
-      for (var i = 1; i < rows.length; i++) {
-        if ((rows[i][idi] || "").trim() === id) { rows.splice(i, 1); hit = true; break; }
-      }
-      if (!hit) throw new Error("삭제할 항목을 찾지 못했습니다.");
-    }).then(function () {
-      if (col.csv === "data/news.csv") noteNewsPending("del", { date: id });
-      setMsg("삭제 완료! 1~2분 후 반영됩니다.", "ok"); loadList();
-    }).catch(function (e) { setMsg(e.message, "err"); });
+    var col = COLLECTIONS[curKey], drow = findRow(id), M = global.LitMotion;
+    function run(ctl) {
+      setMsg("삭제 중…", "");
+      commitCsv(csvPathOf(col), "Delete " + col.label + ": " + id, function (rows) {
+        var idi = colIndex(rows)[col.idCol], hit = false;
+        for (var i = 1; i < rows.length; i++) {
+          if ((rows[i][idi] || "").trim() === id) { rows.splice(i, 1); hit = true; break; }
+        }
+        if (!hit) throw new Error("삭제할 항목을 찾지 못했습니다.");
+      }).then(function () {
+        if (col.csv === "data/news.csv") noteNewsPending("del", { date: id });
+        setMsg("삭제 완료! 1~2분 후 반영됩니다.", "ok");
+        var rowEl = ctl && ctl.el.closest ? ctl.el.closest(".adm-row") : null;
+        if (M && M.collapse && rowEl) M.collapse(rowEl, loadList); else loadList();
+      }).catch(function (e) { if (ctl) ctl.restore(); setMsg(e.message, "err"); });
+    }
+    if (M && M.ask && btn) {
+      M.ask(btn, { text: "삭제할까요?", yes: "삭제", no: "취소", onYes: function (v, ctl) { ctl.busy(true); run(ctl); } });
+    } else if (global.confirm("삭제할까요?\n\n" + ((drow && col.title && col.title(drow)) || id))) run(null);
   }
 
   /* ---------------- 다른 CSV로 이동 (예: 현재 과제 → 완료) ---------------- */
@@ -1973,6 +2005,7 @@
     var en = mv("mv_en");
     if (!en) { setFormMsg("Name (English)는 필수입니다.", "err"); return; }
     setFormMsg("이동 중… (사진 복사 → alumni 추가 → members 삭제)", "");
+    submitState("busy");
     var newPhoto = "assets/img/people/alumni/" + slug(en) + ".jpg";
     var oldPhoto = (member.photo_path || "").trim();
 

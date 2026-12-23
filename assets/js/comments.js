@@ -149,6 +149,8 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function fmtDay(ts) { return fmt(ts).slice(0, 10); }
+  // 새로 보이는 문구는 한국어·영어 둘 다 (LitI18n 의 현재 언어)
+  function T(ko, en) { return global.LitI18n && global.LitI18n.get() === "en" ? en : ko; }
 
   function postItem(r) {
     var imgs = imagesOf(r);
@@ -286,13 +288,35 @@
         if (row) openGallery(imagesOf(row), 0, row.id);
         return;
       }
-      if (!e.target.closest(".cf-del") || !id) return;
-      var pass = global.prompt("삭제하려면 연구실 암호를 입력하세요."); if (pass == null) return;
+      var delBtn = e.target.closest(".cf-del");
+      if (!delBtn || !id) return;
       var c = client(); if (!c) return;
-      c.rpc(isNews ? "delete_comment" : "delete_photo_comment", { p_id: Number(id), p_passcode: pass.trim() }).then(function (res) {
-        if (res.error) { global.alert(/invalid_passcode/i.test(res.error.message || "") ? "암호가 올바르지 않습니다." : "삭제 실패"); return; }
-        load();
-      });
+      var M = global.LitMotion;
+      // 제자리 되묻기: "삭제" 자리에 암호 칸 + [취소][삭제] 가 나타남. 암호가 틀리면 그 칸이 흔들리고, 지워지면 그 줄이 접힘
+      function run(pass, ctl) {
+        c.rpc(isNews ? "delete_comment" : "delete_photo_comment", { p_id: Number(id), p_passcode: pass }).then(function (res) {
+          if (res.error) {
+            var wrong = /invalid_passcode/i.test(res.error.message || "");
+            if (wrong && ctl) { ctl.fail(); return; }
+            if (ctl) ctl.restore();
+            var m = wrong ? T("암호가 올바르지 않습니다.", "That passcode is not correct.") : T("댓글을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", "Could not delete the comment. Please try again in a moment.");
+            if (M && M.toast) M.toast(m, { error: true }); else global.alert(m);
+            return;
+          }
+          if (M && M.collapse) M.collapse(it, load); else load();
+        });
+      }
+      if (M && M.ask) {
+        M.ask(delBtn, {
+          text: T("삭제할까요?", "Delete this?"),
+          password: { placeholder: T("연구실 암호", "Lab passcode") },
+          yes: T("삭제", "Delete"), no: T("취소", "Cancel"),
+          onYes: function (pass, ctl) { if (!pass) { ctl.fail(); return; } ctl.busy(true); run(pass, ctl); }
+        });
+        return;
+      }
+      var pass = global.prompt("삭제하려면 연구실 암호를 입력하세요."); if (pass == null) return;
+      run(pass.trim(), null);
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
