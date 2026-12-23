@@ -122,6 +122,8 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
   font-size: 14.7px; white-space: nowrap;
 }
 .dropdown-menu a:hover { background: var(--soft); text-decoration: none; }
+/* 펼친 메뉴 안의 현재 페이지: 흰 바탕이라 띠의 흰 글자·밑줄을 쓰면 안 보임 → 진한 글자 + 옅은 바탕 */
+.nav .dropdown-menu a.active { color: var(--accent-dark); font-weight: 700; background: var(--soft); box-shadow: inset 3px 0 0 var(--accent-dark); }
 
 /* Publications 통합 드롭다운 (Journal / Conferences / Patents 그룹) */
 .dropdown-menu-pubs { min-width: 200px; }
