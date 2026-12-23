@@ -1089,7 +1089,8 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
 .nm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--line); }
 .nm-head .ni-head { justify-content: flex-start; gap: 12px; }
 .nm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
-.nm-banner { width: 100%; max-height: 320px; object-fit: cover; display: block; border-radius: 3px; margin-bottom: 14px; }
+/* 팝업에서는 사진을 자르지 않고 원래 비율 그대로(세로로 긴 사진은 화면 높이 안에서 줄여 가운데에) */
+.nm-banner { display: block; width: auto; height: auto; max-width: 100%; max-height: 72vh; margin: 0 auto 14px; border-radius: 3px; }
 .nm-title { margin: 0; font-family: var(--font-head); font-size: 1.45rem; line-height: 1.3; letter-spacing: -.005em; text-wrap: balance; }
 .nm-content { margin: 12px 0 0; color: var(--fg); line-height: 1.75; overflow-wrap: anywhere; }
 .nm-albumlink { margin: 14px 0 0; }
@@ -1798,9 +1799,9 @@ html.vt-in .page-head h1 { animation: none; }
 @media (hover: hover) and (pointer: fine) {
   .spot { border-color: transparent;
     background: linear-gradient(var(--pbg), var(--pbg)) padding-box,
-      radial-gradient(170px circle at var(--mx, -300px) var(--my, -300px), var(--header-active-bg), var(--pborder) 70%) border-box; }
+      radial-gradient(90px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--header-active-bg) 55%, var(--pborder)), var(--pborder) 75%) border-box; }
   .spot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: radial-gradient(210px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--header-active-bg) 17%, transparent), transparent 70%);
+    background: radial-gradient(120px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--header-active-bg) 7%, transparent), transparent 70%);
     opacity: 0; transition: opacity var(--d3); }
   .spots:hover .spot::before { opacity: 1; }
 }
