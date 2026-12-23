@@ -94,11 +94,51 @@
     }).join("");
   }
 
+  /* ---- 방금 올린 글 바로 보이기 ----
+     글을 저장하면 사이트가 다시 배포되기까지 2~3분이 걸립니다(사진·글·메일·번역 커밋마다 빌드가 다시 시작됨).
+     그동안에도 올린 사람의 브라우저에서는 결과가 바로 보이도록, 방금 한 등록·수정·삭제를 이 브라우저에 적어 두고
+     목록을 읽을 때 덧씌웁니다. 서버 내용이 따라오면(또는 15분이 지나면) 적어 둔 것은 지웁니다.
+     admin.js 도 같은 키("lit-news-pending")에 같은 모양으로 적습니다. */
+  var PEND_KEY = "lit-news-pending", PEND_TTL = 15 * 60 * 1000;
+  function readPending() {
+    try {
+      var now = Date.now();
+      return (JSON.parse(localStorage.getItem(PEND_KEY) || "[]") || []).filter(function (p) { return p && p.date && now - p.at < PEND_TTL; });
+    } catch (e) { return []; }
+  }
+  function writePending(a) {
+    try { if (a.length) localStorage.setItem(PEND_KEY, JSON.stringify(a)); else localStorage.removeItem(PEND_KEY); } catch (e) {}
+  }
+  function notePending(op, row) {   // op: "add" | "edit" | "del"
+    var a = readPending().filter(function (p) { return p.date !== row.date; });
+    a.push({ op: op, date: row.date, row: row, at: Date.now() });
+    writePending(a);
+  }
+  function applyPending(rows) {
+    var pend = readPending(); if (!pend.length) return rows;
+    var keep = [];
+    pend.forEach(function (p) {
+      var i = -1;
+      rows.some(function (r, k) { if ((r.date || "").trim() === p.date) { i = k; return true; } return false; });
+      if (p.op === "del") { if (i >= 0) { rows.splice(i, 1); keep.push(p); } }
+      else if (i < 0) { rows.push(p.row); keep.push(p); }                      // 서버에 아직 없음 → 임시로 보여 줌
+      else if (p.op === "edit") {
+        var same = ["title", "content", "status", "forum", "links"].every(function (c) {
+          return p.row[c] == null || String(rows[i][c] || "").trim() === String(p.row[c] || "").trim();
+        });
+        if (!same) { var m = {}, k2; for (k2 in rows[i]) m[k2] = rows[i][k2]; for (k2 in p.row) m[k2] = p.row[k2]; rows[i] = m; keep.push(p); }
+      }
+      // add 인데 서버에 이미 있음 → 반영 끝, 적어 둔 것 버림
+    });
+    writePending(keep);
+    return rows;
+  }
+
   function loadNews(csv) {
     return fetch(csv, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error(csv + " (HTTP " + r.status + ")"); return r.text(); })
       .then(function (t) {
-        return P._rowsToObjects(P._parseCSV(t))
+        return applyPending(P._rowsToObjects(P._parseCSV(t)))
           .filter(function (x) { return (x.status || "").trim() === "publish" && (x.title || "").trim(); })
           .sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
       });
@@ -429,7 +469,8 @@
         }
       })
         .then(function () {
-          setMsg((isEdit ? "수정" : "등록") + " 완료! 1~2분 후 사이트에 완전히 반영됩니다.", "ok");
+          notePending(isEdit ? "edit" : "add", row);
+          setMsg((isEdit ? "수정" : "등록") + " 완료! 이 브라우저에서는 바로 보이고, 다른 방문자에게는 2~3분 뒤 보입니다.", "ok");
           // 즉시 화면 반영 (낙관적 업데이트)
           if (isEdit) {
             var t = news.filter(function (r) { return r.date === editTarget; })[0];
@@ -462,8 +503,9 @@
       })
         .then(function () {
           news = news.filter(function (r) { return r.date !== date; });
+          notePending("del", { date: date });
           render();
-          global.alert("삭제 완료! 1~2분 후 사이트에 완전히 반영됩니다.");
+          global.alert("삭제 완료! 이 브라우저에서는 바로 반영되고, 다른 방문자에게는 2~3분 뒤 반영됩니다.");
         })
         .catch(function (err) { global.alert("삭제 실패: " + err.message); });
     }

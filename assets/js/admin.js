@@ -61,6 +61,23 @@
     } catch (e) {}
   }
 
+  /* 방금 올린 뉴스를 이 브라우저에서 바로 보이게 (news.js 의 applyPending 이 읽음 — 같은 키·같은 모양)
+     사진은 사이트가 다시 배포돼야 열리므로 임시 표시에서는 뺌(배포 후 서버 내용으로 바뀌며 사진도 나옴) */
+  function noteNewsPending(op, row) {
+    try {
+      var KEY = "lit-news-pending", now = Date.now();
+      var keep = {};
+      ["date", "year", "forum", "title", "title_en", "content", "content_en", "links", "status", "album"].forEach(function (c) {
+        if (row[c] != null) keep[c] = row[c];
+      });
+      if (!keep.date) return;
+      if (op === "add") { keep.image = ""; if (!keep.year) keep.year = keep.date.slice(0, 4); }
+      var a = (JSON.parse(localStorage.getItem(KEY) || "[]") || []).filter(function (p) { return p && p.date !== keep.date && now - p.at < 15 * 60 * 1000; });
+      a.push({ op: op, date: keep.date, row: keep, at: now });
+      localStorage.setItem(KEY, JSON.stringify(a));
+    } catch (e) {}
+  }
+
   /* ---------------- 이미지 리사이즈 → base64(jpeg) ---------------- */
   function fileToB64(file, resize) {
     return new Promise(function (resolve, reject) {
@@ -1556,7 +1573,10 @@
             setCells(cells, ix, row, col);
             rows.splice(1, 0, cells); // 맨 위(최신)
           }
-        }, headerCols).then(function () { return commitDetailMd(col); })
+        }, headerCols).then(function () {
+          if (col.csv === "data/news.csv") noteNewsPending(editingId ? "edit" : "add", editingId ? Object.assign({}, row, { date: editingId }) : row);
+          return commitDetailMd(col);
+        })
           .then(function () { return maybeCreateNews(col, row); })
           .then(function (madeNews) { return enqueueMailFor(col, row).then(function () { return madeNews; }); });
       });
@@ -1714,7 +1734,7 @@
         var cells = new Array((rows[0] || []).length).fill("");
         Object.keys(nr).forEach(function (k) { if (ix[k] != null) cells[ix[k]] = nr[k]; });
         rows.splice(1, 0, cells);
-      });
+      }).then(function (x) { noteNewsPending("add", nr); return x; });
     });
   }
 
@@ -1875,6 +1895,7 @@
       }
       if (!hit) throw new Error("삭제할 항목을 찾지 못했습니다.");
     }).then(function () {
+      if (col.csv === "data/news.csv") noteNewsPending("del", { date: id });
       setMsg("삭제 완료! 1~2분 후 반영됩니다.", "ok"); loadList();
     }).catch(function (e) { setMsg(e.message, "err"); });
   }
