@@ -124,7 +124,10 @@
         b.disabled = b.getAttribute("data-step") === "-1" ? track.scrollLeft <= 2 : track.scrollLeft >= max;
       });
     }
+    // 마우스로 잡고 끌기 + 관성 + 끝에서 고무줄 (motion.js dragScroll). 터치는 원래의 스크롤 그대로
+    var dragCtl = global.LitMotion && global.LitMotion.dragScroll ? global.LitMotion.dragScroll(track) : null;
     // 끝에서 튕김: 이번 이동으로 맨 끝에 닿으면, 닿은 뒤 목록이 가던 쪽으로 14px 밀렸다 돌아와 "여기가 끝"임을 알림
+    // (끌어서 끝에 닿았을 때와 같은 동작 — dragCtl.kick)
     Array.prototype.forEach.call(btns, function (b) {
       b.addEventListener("click", function () {
         var dir = parseInt(b.getAttribute("data-step"), 10) || 1;
@@ -133,6 +136,7 @@
         track.scrollTo({ left: to, behavior: reduceMotion ? "auto" : "smooth" });
         if ((to <= 0 || to >= max) && !reduceMotion && track.animate) {
           setTimeout(function () {
+            if (dragCtl) { dragCtl.kick(dir); return; }
             track.animate([{ transform: "none" }, { transform: "translateX(" + (-14 * dir) + "px)" }, { transform: "none" }],
               { duration: tokenMs("--d3", 320), easing: tokenStr("--out", "cubic-bezier(.2,.7,.2,1)") });
           }, tokenMs("--d3", 320));

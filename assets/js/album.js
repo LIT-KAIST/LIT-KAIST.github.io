@@ -186,6 +186,7 @@
 
     /* ---------- 라이트박스 ---------- */
     var lb, lbImg, lbVid, lbFig, lbCap, lbDesc, lbCounter, lbPrev, lbNext, lbLiken, albumPanel, albumLikeEl;
+    var lbModal = null, dragCtl = null;   // 끌어서 닫기(motion.js dragClose)
     var curImgs = [], curPos = 0, curRow = null, curIdx = -1, likeN = 0;
     var M = global.LitMotion || null;
     var thumbEl = null;     // 열 때 숨겨 둔 썸네일(사진이 거기서 자라난 것처럼 보이게) — 닫으면 되돌림
@@ -262,6 +263,17 @@
       lbPrev.addEventListener("click", function (e) { e.stopPropagation(); step(-1); });
       lbNext.addEventListener("click", function (e) { e.stopPropagation(); step(1); });
       lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
+      // 끌어서 닫기: 사진 영역을 위아래로 끌면 창이 따라오며 작아지고 배경이 옅어짐. 70px 넘게 끌고 놓으면 닫힘
+      // (첫 사진이면 그 자리에서 썸네일로 돌아가는 closeLightbox 의 연출로 이어짐), 덜 끌면 되돌아옴
+      if (M && M.dragClose) {
+        lbModal = lb.querySelector(".lb-modal");
+        dragCtl = M.dragClose({
+          handle: lb.querySelector(".lb-stage"), panel: lbModal,
+          can: function (e) { return !sliding && !lb.classList.contains("is-closing") && !e.target.closest(".lb-nav, .lb-vid"); },
+          dim: function (k) { if (k >= 1) lb.style.removeProperty("--dim"); else lb.style.setProperty("--dim", k.toFixed(3)); },
+          close: function () { closeLightbox(); }
+        });
+      }
       document.addEventListener("keydown", function (e) {
         if (lb.getAttribute("aria-hidden") === "true") return;
         var tag = (e.target && e.target.tagName || "").toLowerCase();
@@ -301,9 +313,11 @@
       if (lb.getAttribute("aria-hidden") === "true" || lb.classList.contains("is-closing")) return;
       document.body.style.overflow = "";
       try { if (lbVid) lbVid.pause(); } catch (e) {}
-      function clear() { lbImg.src = ""; stopVideo(); lbFig.classList.remove("is-stack"); showThumb(); }
+      function clear() { lbImg.src = ""; stopVideo(); lbFig.classList.remove("is-stack"); showThumb(); if (dragCtl) dragCtl.reset(); }
       var th = thumbEl || thumbOf(curIdx), r = th ? th.getBoundingClientRect() : null;
       var f = lbImg.getBoundingClientRect();
+      // 끌어서 닫는 중이면 창이 줄어든 상태 — 사진의 이동량은 창의 배율만큼 보정
+      var ps = lbModal && lbModal.offsetWidth ? lbModal.getBoundingClientRect().width / lbModal.offsetWidth : 1;
       var canFly = M && !M.reduced() && lbImg.animate && curPos === 0 && lbImg.style.display !== "none" &&
         r && r.width && f.width && r.bottom > 0 && r.top < global.innerHeight;
       if (!canFly) {
@@ -312,7 +326,7 @@
         return;
       }
       lb.classList.add("is-closing", "is-flying");
-      var dx = r.left + r.width / 2 - (f.left + f.width / 2), dy = r.top + r.height / 2 - (f.top + f.height / 2);
+      var dx = (r.left + r.width / 2 - (f.left + f.width / 2)) / ps, dy = (r.top + r.height / 2 - (f.top + f.height / 2)) / ps;
       var a = lbImg.animate(
         [{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + Math.max(0.05, r.width / f.width) + ")" }],
         { duration: M.ms("d2"), easing: M.ease("out"), fill: "forwards" });

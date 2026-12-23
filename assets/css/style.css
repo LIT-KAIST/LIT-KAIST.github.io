@@ -1782,6 +1782,16 @@ html.vt-in .page-head h1 { animation: none; }
   .nav-open .to-top { opacity: 0; pointer-events: none; }
 }
 
+/* ---- 끌어 넘기기 (motion.js dragScroll): 연구 기간. 마우스로 잡고 끄는 동안에는 자동 맞춤(snap)·글자 선택을 끔 ---- */
+@media (hover: hover) and (pointer: fine) { .i2-roadmap { cursor: grab; } }
+.i2-roadmap.is-drag { cursor: grabbing; scroll-snap-type: none; user-select: none; -webkit-user-select: none; }
+
+/* ---- 끌어서 닫기 (motion.js dragClose): 앨범 사진을 위아래로 끌면 창이 따라오고 배경(--dim)이 옅어짐 ---- */
+.lightbox { background: rgb(8 12 18 / calc(.72 * var(--dim, 1))); }
+.lightbox .lb-stage { touch-action: pan-x pinch-zoom; }
+.lightbox .lb-stage.is-drag { cursor: grabbing; }
+.lightbox .lb-img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+
 /* ---- 스포트라이트 카드: 남색 면 위 카드에 커서를 따라 빛이 번지고, 테두리는 커서와 가까운 쪽만 밝아짐 ----
    묶음에 .spots, 각 카드에 .spot. 마우스가 있는 기기에서만 반응하고, 터치 화면에서는 가는 테두리만 보임 */
 .spot { position: relative; border: 1px solid var(--pborder); border-radius: 4px; }

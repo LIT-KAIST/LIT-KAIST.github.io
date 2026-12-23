@@ -660,6 +660,117 @@
     global.addEventListener("pageshow", function (e) { if (e.persisted) set(false, true); });
   })();
 
+  /* ---- 끌어 넘기기: 관성 + 끝에서 고무줄 (가로 스크롤 목록) ----
+     dragScroll(track): 마우스로 잡고 끌면 손을 따라오고, 놓으면 던진 속도로 미끄러지다 멈춘다(프레임마다 ×0.94).
+     끝을 넘겨 끌면 35%만 따라오고 놓으면 되돌아온다. 터치는 브라우저의 스크롤을 그대로 쓴다.
+     돌려주는 kick(dir): 버튼으로 끝에 닿았을 때 가던 쪽으로 14px 밀렸다 돌아오는 같은 '끝' 표시 */
+  M.dragScroll = function (track) {
+    if (!track) return null;
+    var down = false, drag = false, x0 = 0, lx = 0, lt = 0, v = 0, over = 0, raf = 0, pid = null;
+    function max() { return track.scrollWidth - track.clientWidth; }
+    function setOver(p) { over = p; track.style.transform = p ? "translateX(" + p.toFixed(1) + "px)" : ""; }
+    function kick(dir, px) {
+      if (M.reduced() || !track.animate) return;
+      track.animate([{ transform: "none" }, { transform: "translateX(" + (-(px || 14) * dir) + "px)" }, { transform: "none" }],
+        { duration: M.ms("d3"), easing: M.ease("out") });
+    }
+    function end() { track.classList.remove("is-drag"); }
+    function glide() {
+      var m = max(), s = track.scrollLeft - v * 16;
+      v *= 0.94;
+      if (s <= 0 || s >= m) {                          // 미끄러지다 끝에 닿음 → 남은 속도만큼 밀렸다 돌아옴
+        track.scrollLeft = s <= 0 ? 0 : m;
+        var hit = Math.min(28, Math.abs(v) * 30);
+        if (hit > 3) kick(s <= 0 ? -1 : 1, hit);
+        end(); return;
+      }
+      track.scrollLeft = s;
+      if (Math.abs(v) > 0.02) raf = global.requestAnimationFrame(glide); else end();
+    }
+    track.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      down = true; drag = false; pid = e.pointerId; x0 = lx = e.clientX; lt = global.performance.now(); v = 0;
+      global.cancelAnimationFrame(raf); setOver._g = (setOver._g || 0) + 1;
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!down || e.pointerId !== pid) return;
+      var now = global.performance.now(), dx = e.clientX - lx;
+      if (!drag) {
+        if (Math.abs(e.clientX - x0) < 5) return;
+        drag = true; track.classList.add("is-drag");
+        try { track.setPointerCapture(pid); } catch (err) {}
+        var sel = global.getSelection && global.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      }
+      var m = max(), s = track.scrollLeft - dx;
+      if (over || s < 0 || s > m) {                    // 끝을 넘겨 끌기: 35%만 따라옴
+        var o = over + dx * 0.35;
+        if ((track.scrollLeft <= 0 && o > 0) || (track.scrollLeft >= m && o < 0)) { if (!M.reduced()) setOver(o); }
+        else { setOver(0); track.scrollLeft = s; }
+      } else track.scrollLeft = s;
+      v = dx / Math.max(1, now - lt); lx = e.clientX; lt = now;
+    });
+    function up(e) {
+      if (!down || (e && e.pointerId !== pid)) return;
+      down = false;
+      if (!drag) return;
+      // 끌고 난 뒤에 따라오는 click 은 한 번 막음 (끌기가 링크·버튼을 누른 것이 되지 않게)
+      var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+      track.addEventListener("click", stop, true);
+      setTimeout(function () { track.removeEventListener("click", stop, true); }, 0);
+      if (over) { springBack(over, setOver); end(); return; }
+      if (M.reduced() || global.performance.now() - lt > 80) { end(); return; }   // 멈췄다 놓으면 관성 없음
+      raf = global.requestAnimationFrame(glide);
+    }
+    track.addEventListener("pointerup", up);
+    track.addEventListener("pointercancel", up);
+    track.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    return { kick: kick };
+  };
+
+  /* ---- 끌어서 닫기 ----
+     dragClose(o): o.handle 을 위아래로 끌면 o.panel 이 따라오며 작아지고 o.dim(값 1→0) 으로 배경이 옅어진다.
+     70px 넘게 끌고 놓으면 o.close() 를 부르고(창은 끌린 자리에 그대로 → 닫힘 연출이 거기서 이어짐), 덜 끌면 되돌아온다.
+     o.can(e): 지금 끌어도 되는지. 돌려주는 reset(): 닫힌 뒤 창을 제자리로 */
+  M.dragClose = function (o) {
+    var h = o.handle, p = o.panel, y0 = null, x0 = 0, dy = 0, drag = false, pid = null;
+    function set(v) {
+      dy = v;
+      p.style.transform = v ? "translateY(" + v.toFixed(1) + "px) scale(" + (1 - Math.min(0.3, Math.abs(v) / 500)).toFixed(3) + ")" : "";
+      o.dim(v ? 1 - Math.min(1, Math.abs(v) / 170) : 1);
+    }
+    function reset() { set._g = (set._g || 0) + 1; p.style.transition = ""; set(0); h.classList.remove("is-drag"); }
+    if (M.reduced()) return { reset: reset };
+    h.addEventListener("pointerdown", function (e) {
+      if (e.button || (o.can && !o.can(e))) return;
+      y0 = e.clientY; x0 = e.clientX; drag = false; pid = e.pointerId; set._g = (set._g || 0) + 1;
+    });
+    h.addEventListener("pointermove", function (e) {
+      if (y0 === null || e.pointerId !== pid) return;
+      var ddy = e.clientY - y0, ddx = e.clientX - x0;
+      if (!drag) {
+        if (Math.abs(ddy) < 8) return;
+        if (Math.abs(ddx) > Math.abs(ddy)) { y0 = null; return; }    // 가로로 움직이면 끌어 닫기가 아님
+        drag = true; h.classList.add("is-drag");
+        try { h.setPointerCapture(pid); } catch (err) {}
+      }
+      set(ddy);
+    });
+    function up(e) {
+      if (y0 === null || (e && e.pointerId !== pid)) return;
+      y0 = null;
+      if (!drag) return;
+      h.classList.remove("is-drag");
+      var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+      h.addEventListener("click", stop, true);
+      setTimeout(function () { h.removeEventListener("click", stop, true); }, 0);
+      if (Math.abs(dy) > 70) o.close(dy); else springBack(dy, set);
+    }
+    h.addEventListener("pointerup", up);
+    h.addEventListener("pointercancel", up);
+    h.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    return { reset: reset };
+  };
+
   /* ---- 스포트라이트 카드: .spots 묶음 위에서 커서 위치를 각 .spot 에 알려 줌 (마우스가 있는 기기에서만) ---- */
   if (global.matchMedia && global.matchMedia("(hover: hover) and (pointer: fine)").matches && !M.reduced()) {
     doc.addEventListener("pointermove", function (e) {
