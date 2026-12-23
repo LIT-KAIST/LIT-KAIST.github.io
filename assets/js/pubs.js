@@ -430,6 +430,7 @@
     wireAbstractToggle(mount);
     const none = noResult(mount, searchEl);
     if (global.LitMotion) global.LitMotion.skeleton(mount, 8);   // CSV 를 받기 전 자리표시
+    if (global.LitMotion && global.LitMotion.yearBar) global.LitMotion.yearBar(mount);   // 읽는 연도를 헤더 아래에 붙여 둠
     function ink() { if (tabsEl && global.LitMotion) global.LitMotion.tabInk(tabsEl); }
 
     // e.g. patents: 등록 | 출원 inside International / Domestic (kept across tab switches)

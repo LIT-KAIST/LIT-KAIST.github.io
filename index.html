@@ -20,7 +20,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-256.png?v=20261111g" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261111g" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261225b" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261225c" />
   <script src="assets/js/theme.js?v=20261225b"></script>
   <style>
     /* 히어로 비율 단위: 첫 화면의 글자·여백·패널을 모두 1u 로 계산 → 해상도가 달라도 같은 비율
@@ -174,6 +174,25 @@
     .fan-nav.prev { left: 0; } .fan-nav.next { right: 0; }
     .fan-nav:hover { background: #fff; }
 
+    /* 구획 점: 지금 어느 칸인지 오른쪽에 표시. 현재 칸의 점이 길게 늘어나고, 남색 칸 위에서는 색이 뒤집힘. 누르면 그 칸으로 이동 */
+    .sec-dots { position: fixed; right: max(8px, 1.4vw); top: 50%; z-index: 5; transform: translateY(-50%); display: flex; flex-direction: column;
+      color: var(--accent-dark); transition: color var(--d2); }
+    .sec-dots.inv { color: var(--header-fg); }
+    .sec-dots button { display: grid; place-items: center; width: 26px; padding: 3px 0; border: 0; background: none; color: inherit; cursor: pointer; }
+    .sec-dots i { display: block; width: 6px; height: 6px; border-radius: 3px; background: currentColor; opacity: .35;
+      transition: height var(--d3) var(--spr), opacity var(--d2); }
+    .sec-dots button:hover i { opacity: .7; }
+    .sec-dots button.on i { height: 22px; opacity: 1; }
+    .sec-dots button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    .sec-dots span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* 분야 전환: 칸이 넘어올 때 큰 분야명이 틀 아래에서 솟고(style.css rise) 세부 주제가 차례로 올라옴(stg).
+       .sw-pre = 들어오기 전 숨긴 상태(아직 화면 밖), .sw-in = 재생 */
+    .sw-pre .area-cat { transform: translateY(112%); clip-path: inset(-12% -6% 102% -6%); }
+    .sw-pre .area-body li { opacity: 0; }
+    .sw-in .area-cat { animation: rise calc(var(--d4) * 1.5) var(--drawer) backwards; }
+    .sw-in .area-body li { animation: stg var(--d4) var(--out) backwards; animation-delay: calc(var(--d2) + var(--i, 0) * var(--d1) * .45); }
+    .sw-in .area-body li:nth-child(2) { --i: 1; } .sw-in .area-body li:nth-child(3) { --i: 2; } .sw-in .area-body li:nth-child(4) { --i: 3; }
+
     /* 스크롤 등장 */
     /* 등장 효과는 첫 화면 한 번만. 아래 섹션은 그대로 보임 */
     .v3hero .ru { opacity: 0; transform: translateY(20px); transition: opacity .8s ease, transform .8s ease; }
@@ -183,7 +202,8 @@
     .v3hero .ru.d1 { transition-delay: .45s; }
     .v3hero .ru.d2 { transition-delay: .6s; }
     .v3hero .ru.d3 { transition-delay: .75s; }
-    @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} .v3hero .ru{opacity:1;transform:none} .nd{opacity:1;transition:none} }
+    @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} .v3hero .ru{opacity:1;transform:none} .nd{opacity:1;transition:none}
+      .sw-pre .area-cat { transform: none; clip-path: none; } .sw-pre .area-body li { opacity: 1; } .sw-in .area-cat, .sw-in .area-body li { animation: none; } }
   </style>
 </head>
 <body>
@@ -245,6 +265,16 @@
 
   <img class="v3-toplogo" src="assets/lit-logo.png?v=20261111g" alt="LIT — Laboratory for Information Transmission">
   <div class="v3-toplang"><button class="lang-toggle" type="button" data-lang-toggle aria-label="Switch to English"><svg class="lt-globe" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"></path></svg><span class="lt-switch"><span class="lt-opt">KO</span><span class="lt-opt">EN</span><span class="lt-knob" aria-hidden="true"></span></span></button></div>
+
+  <!-- 구획 점 (아래 스크립트가 secs/idx 와 연결) -->
+  <nav class="sec-dots inv" id="secDots" aria-label="Sections">
+    <button type="button" class="on"><i></i><span data-ko="첫 화면" data-en="Top">첫 화면</span></button>
+    <button type="button"><i></i><span data-ko="통신" data-en="Communication">통신</span></button>
+    <button type="button"><i></i><span data-ko="센싱" data-en="Sensing">센싱</span></button>
+    <button type="button"><i></i><span data-ko="인공지능" data-en="AI">인공지능</span></button>
+    <button type="button"><i></i><span data-ko="연구실 이야기" data-en="Life at the lab">연구실 이야기</span></button>
+    <button type="button"><i></i><span data-ko="함께하기" data-en="Join us">함께하기</span></button>
+  </nav>
 
   <!-- 히어로 -->
   <section class="v3hero">
@@ -328,8 +358,8 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
   <script src="assets/js/globe-land.js?v=20261111g"></script>
-  <script src="assets/js/motion.js?v=20261225b"></script>
-  <script src="assets/js/pubs.js?v=20261225b"></script>
+  <script src="assets/js/motion.js?v=20261225c"></script>
+  <script src="assets/js/pubs.js?v=20261225c"></script>
   <script src="assets/js/news.js?v=20261225b"></script>
   <script src="assets/js/i18n.js?v=20261225a"></script>
   <script>
@@ -340,23 +370,56 @@
     News.renderLatest({ mount:'heroNews', csv:'data/news.csv', count:4, exclude:['obituary'],
       onPaint:function(){ el.classList.add('in'); if(window.__fitGlobe) requestAnimationFrame(window.__fitGlobe); } });
   })();
+  /* 구획 점: 화면 가운데에 걸린 칸 = 현재 칸. 그 칸이 남색(첫 화면·.c-navy)이면 색을 뒤집음.
+     아래 풀페이지 스크립트가 켜져 있으면 goTo 로, 아니면(움직임 줄이기) 바로 이동 */
+  (function(){
+    var nav=document.getElementById('secDots'), secs=[].slice.call(document.querySelectorAll('.v3hero, .snap'));
+    if(!nav||!secs.length) return;
+    var btns=[].slice.call(nav.querySelectorAll('button')), held=false, tick=false;
+    function mark(i){ btns.forEach(function(b,k){ b.classList.toggle('on',k===i); if(k===i) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); }); }
+    function paint(){ tick=false; var mid=window.pageYOffset+innerHeight/2, c=0;
+      secs.forEach(function(s,i){ if(s.offsetTop<=mid) c=i; });
+      nav.classList.toggle('inv', secs[c].matches('.v3hero, .c-navy'));
+      if(!held) mark(c); }
+    window.__homeDots={ go:function(i){ held=true; mark(i); }, done:function(){ held=false; paint(); } };   // goTo 가 이동 중에는 목적지 점을 미리 켜 둠
+    btns.forEach(function(b,i){ b.addEventListener('click',function(){
+      if(window.__homeGo) window.__homeGo(i); else secs[i].scrollIntoView(); }); });
+    window.addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(paint); } },{passive:true});
+    window.addEventListener('resize',paint); paint();
+  })();
   /* 풀페이지: 휠/키/링크로 한 칸씩 천천히(1.3s) 이동 — 인덱스 상태로 제어해 흔들림 없음 */
   (function(){
     if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var secs=[].slice.call(document.querySelectorAll('.v3hero, .snap'));
     if(!secs.length) return;
+    var LM=window.LitMotion||null, dots=window.__homeDots||null, swT=0;
+    if(LM) LM.bounceManual=true;   // 홈은 휠을 여기서 직접 다루므로 바닥 바운스도 여기서 부름(아래 wheel)
+    // 분야 전환: 들어오는 칸의 분야명·세부 주제를 화면 밖에 있는 동안 숨겨 두었다가, 절반쯤 넘어왔을 때 재생
+    function swap(s){
+      if(!s.querySelector('.area-cat')) return;
+      clearTimeout(swT); secs.forEach(function(x){ x.classList.remove('sw-pre','sw-in'); });
+      s.classList.add('sw-pre');
+      swT=setTimeout(function(){ s.classList.remove('sw-pre'); s.classList.add('sw-in');
+        swT=setTimeout(function(){ s.classList.remove('sw-in'); },2000); }, DUR*.45);
+    }
     document.documentElement.style.scrollSnapType='none';   // JS 가 전환을 제어
     var DUR=1300, lock=false, idx=0;
     function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
     (function(){var y=window.pageYOffset+innerHeight/2,bd=1e9;secs.forEach(function(s,i){var c=s.offsetTop+s.offsetHeight/2,d=Math.abs(c-y);if(d<bd){bd=d;idx=i;}});})();
     function goTo(i){i=Math.max(0,Math.min(secs.length-1,i));if(lock||i===idx)return;lock=true;idx=i;
+      if(dots) dots.go(i);
+      swap(secs[i]);
       var s=window.pageYOffset,y=secs[i].getBoundingClientRect().top+window.pageYOffset,d=y-s,st=null;
       function step(ts){if(st===null)st=ts;var p=Math.min((ts-st)/DUR,1);window.scrollTo(0,s+d*ease(p));
-        if(p<1)requestAnimationFrame(step);else setTimeout(function(){lock=false;},200);}
+        if(p<1)requestAnimationFrame(step);else setTimeout(function(){lock=false;if(dots)dots.done();},200);}
       requestAnimationFrame(step);}
+    window.__homeGo=goTo;
     window.addEventListener('wheel',function(e){
       if(Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;   // 수평 스크롤은 무시(팬/가로용)
-      e.preventDefault(); if(lock||Math.abs(e.deltaY)<8) return;
+      e.preventDefault();
+      // 마지막 칸에서 더 내리면 바닥 바운스(motion.js) — 그 칸만 고무줄처럼 따라 올라왔다 돌아감
+      if(!lock && idx===secs.length-1 && LM && LM.bounce && LM.bounce(e.deltaY*(e.deltaMode===1?16:1),[secs[idx]])) return;
+      if(lock||Math.abs(e.deltaY)<8) return;
       goTo(idx+(e.deltaY>0?1:-1));
     },{passive:false});
     window.addEventListener('keydown',function(e){var t=(e.target.tagName||'');if(t==='INPUT'||t==='TEXTAREA')return;

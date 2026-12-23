@@ -457,6 +457,106 @@
     });
   };
 
+  /* ---- 손을 따라온 것이 제자리로 돌아가는 감쇠 진동 (바운스·끌기 공용) ----
+     springBack(from, set): set(값) 을 매 프레임 부르며 from → 0 으로 한 번 넘쳤다 돌아옴. 다시 부르면 앞의 것은 멈춤 */
+  function springBack(from, set) {
+    var id = (set._g = (set._g || 0) + 1), t0 = 0;
+    if (M.reduced() || !from) { set(0); return; }
+    global.requestAnimationFrame(function f(now) {
+      if (set._g !== id) return;
+      if (!t0) t0 = now;
+      var t = (now - t0) / 1000;
+      if (t < 1.15) { set(from * Math.exp(-6.5 * t) * Math.cos(10 * t)); global.requestAnimationFrame(f); }
+      else set(0);
+    });
+  }
+  M.springBack = springBack;
+
+  /* ---- 바닥 바운스 (고무줄) ----
+     페이지 끝에서 더 내리면 본문+푸터가 저항을 받으며 따라 올라오고(최대 90px), 손을 떼면 한 번 넘쳤다 돌아온다.
+     · transform 은 헤더를 뺀 본문(main)과 푸터에만 건다 — 헤더까지 포함한 조상에 걸면 sticky·fixed 가 깨짐
+     · 모달·라이트박스가 열려 있거나(스크롤 잠금) 안쪽 스크롤 영역·입력칸 위에서는 동작하지 않음
+     · macOS·iOS 는 브라우저 자체 탄성이 있어 겹치지 않게 끈다(휠이 있는 Windows·Linux 에서만 동작).
+       주소에 ?bounce=on 을 붙이면 Apple 기기에서도 켜고, 그때는 브라우저 탄성을 끈다(overscroll-behavior)
+     M.bounce(deltaY, targets): 직접 휠을 다루는 홈(index.html)이 마지막 구획에서 부름. 처리했으면 true */
+  (function () {
+    var ua = global.navigator || {}, apple = /Mac|iPhone|iPad|iPod/.test(ua.platform || "") || /Macintosh|iPhone|iPad/.test(ua.userAgent || "");
+    var force = /[?&]bounce=on\b/.test(global.location.search);
+    var on = !M.reduced() && (force || !apple);
+    var MAX = 90, pull = 0, timer = 0, els = null;
+    if (on && force && apple) root.style.overscrollBehaviorY = "none";
+    function set(p) {
+      pull = p;
+      for (var i = 0; i < els.length; i++) els[i].style.transform = p ? "translateY(" + (-p).toFixed(1) + "px)" : "";
+    }
+    function release() { var f = pull; pull = 0; springBack(f, set); }
+    function add(d) {
+      set._g = (set._g || 0) + 1;                      // 돌아가던 중이면 멈추고 다시 손을 따라감
+      var p = Math.max(0, pull);
+      set(Math.max(0, Math.min(MAX, p + d * (d > 0 ? 1 - p / MAX : 1))));   // 당길수록 저항이 커짐
+      clearTimeout(timer); timer = setTimeout(release, 130);
+    }
+    M.bounce = function (dy, targets) {
+      if (!on || !(dy > 0 || pull > 0)) return false;
+      if (!els || targets) els = targets || doc.querySelectorAll("main, .site-footer");
+      if (!els.length) return false;
+      add(dy * 0.3);
+      return true;
+    };
+    function blocked(e) {
+      if (M.bounceManual || doc.body.style.overflow === "hidden") return true;   // 홈은 직접 부름 / 모달이 스크롤을 잠근 동안
+      if (doc.querySelector('.lightbox[aria-hidden="false"], .news-modal[aria-hidden="false"], .admin-modal[aria-hidden="false"], .acm-modal[aria-hidden="false"], .nav-open')) return true;
+      for (var n = e.target; n && n !== doc.body && n.nodeType === 1; n = n.parentNode) {
+        if (n.tagName === "TEXTAREA" || n.tagName === "SELECT") return true;
+        if (n.scrollHeight > n.clientHeight + 1) {
+          var oy = global.getComputedStyle(n).overflowY;
+          if (oy === "auto" || oy === "scroll") return true;
+        }
+      }
+      return false;
+    }
+    if (on) global.addEventListener("wheel", function (e) {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      var dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      var end = global.innerHeight + global.pageYOffset >= root.scrollHeight - 1;
+      if (!((dy > 0 && end) || pull > 0) || blocked(e)) return;
+      if (M.bounce(dy)) e.preventDefault();
+    }, { passive: false });
+  })();
+
+  /* ---- 연도 띠 고정 + 숫자 굴림 (논문·특허 목록) ----
+     yearBar(mount): 지금 읽는 연도를 헤더 바로 아래에 붙여 두고, 다음 연도로 넘어가면 숫자가 스크롤 방향으로 굴러 바뀜.
+     첫 연도 제목이 헤더 밑으로 들어간 뒤에만 나타나므로 탭·검색칸과 겹치지 않음. mount 를 다시 그려도 그대로 동작 */
+  M.yearBar = function (mount) {
+    if (!first(mount, "ybar") || !mount.parentNode) return;
+    var header = doc.querySelector(".site-header");
+    var wrap = doc.createElement("div"); wrap.className = "year-bar"; wrap.setAttribute("aria-hidden", "true");
+    wrap.innerHTML = '<div class="yb-in"><span class="roll"><span></span></span></div>';
+    mount.parentNode.insertBefore(wrap, mount);
+    var rollEl = wrap.querySelector(".roll"), cur = "", lastY = global.pageYOffset, ticking = false;
+    function hh() { return header ? header.offsetHeight : 0; }
+    function fit() { wrap.style.top = hh() + "px"; }
+    function paint() {
+      ticking = false;
+      var y = global.pageYOffset, dir = y >= lastY ? 1 : -1; lastY = y;
+      var line = hh() + wrap.firstChild.offsetHeight, hs = mount.querySelectorAll(".year"), now = "";
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].getBoundingClientRect().top <= line) now = (hs[i].firstChild && hs[i].firstChild.nodeValue || "").trim(); else break;
+      }
+      var show = !!now && mount.getBoundingClientRect().bottom > line + 40;
+      wrap.classList.toggle("on", show);
+      if (show && now !== cur) {
+        if (cur && wrap._was) M.roll(rollEl, now, dir); else rollEl.innerHTML = "<span></span>", rollEl.firstChild.textContent = now;
+        cur = now;
+      }
+      wrap._was = show;
+    }
+    function onScroll() { if (!ticking) { ticking = true; global.requestAnimationFrame(paint); } }
+    fit(); paint();
+    global.addEventListener("scroll", onScroll, { passive: true });
+    global.addEventListener("resize", function () { fit(); onScroll(); });
+  };
+
   /* ---- 스포트라이트 카드: .spots 묶음 위에서 커서 위치를 각 .spot 에 알려 줌 (마우스가 있는 기기에서만) ---- */
   if (global.matchMedia && global.matchMedia("(hover: hover) and (pointer: fine)").matches && !M.reduced()) {
     doc.addEventListener("pointermove", function (e) {

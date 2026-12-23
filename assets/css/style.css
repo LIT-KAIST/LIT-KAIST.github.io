@@ -1709,6 +1709,15 @@ html.vt-in .page-head h1 { animation: none; }
 .cur.cur-in { clip-path: inset(0); transition: clip-path calc(var(--d4) * 1.6) var(--drawer) calc(var(--i, 0) * var(--d1) * .45); }
 .cur.cur-in > img, .cur.cur-in > video { transform: none; transition: transform calc(var(--d4) * 2.6) var(--out) calc(var(--i, 0) * var(--d1) * .45); }
 
+/* ---- 연도 띠 고정 (motion.js yearBar): 높이 0 인 sticky 틀 안에 띠를 띄워, 나타나도 목록을 밀지 않음 ---- */
+.year-bar { position: sticky; top: 80px; z-index: 5; height: 0; pointer-events: none; }
+.yb-in { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: baseline; padding: 12px 0 6px;
+  background: var(--bg); border-bottom: 2px solid var(--line); color: var(--accent-dark);
+  font-family: var(--font-head); font-weight: 700; font-size: 1.25rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  opacity: 0; visibility: hidden; transform: translateY(-6px);
+  transition: opacity var(--d1), transform var(--d2) var(--out), visibility 0s var(--d2); }
+.year-bar.on .yb-in { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
 /* ---- 스포트라이트 카드: 남색 면 위 카드에 커서를 따라 빛이 번지고, 테두리는 커서와 가까운 쪽만 밝아짐 ----
    묶음에 .spots, 각 카드에 .spot. 마우스가 있는 기기에서만 반응하고, 터치 화면에서는 가는 테두리만 보임 */
 .spot { position: relative; border: 1px solid var(--pborder); border-radius: 4px; }
