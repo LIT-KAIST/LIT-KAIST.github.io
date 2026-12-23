@@ -550,6 +550,8 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
 .identity .lead .ln + .ln .ln-in { animation-delay: .3s; }
 @keyframes ln-up { from { transform: translateY(110%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .identity .lead .ln-in { animation: none; } }
+/* Contact 첫 화면: 한 줄짜리 큰 문장 */
+.identity .lead.lead-xl { font-size: min(10.2rem, calc((100vw - 48px) / 5.4)); line-height: .96; letter-spacing: -.045em; white-space: nowrap; }
 .identity .eyebrow { font-size: .95rem; }
 
 /* ---------- home: research tabs (qe.skku 스타일) ---------- */
