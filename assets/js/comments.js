@@ -415,15 +415,22 @@
       var ic = btn.querySelector("svg, .like-ic");
       if (ic) ic.animate([{ transform: "scale(.8)" }, { transform: "scale(1.25)", offset: 0.5 }, { transform: "none" }],
         { duration: M.ms("d3"), easing: M.ease("spring") });
-      for (var i = 0; i < 6; i++) (function (i) {
-        var l = document.createElement("i"); l.className = "like-ray"; btn.appendChild(l);
-        var a = "rotate(" + i * 60 + "deg) ";
+      // 선 8개는 버튼을 감싼 래퍼(.lkw)에 붙임 — 처음 터질 때 한 번 감쌈
+      var w = btn.parentNode;
+      if (!w || !w.classList || !w.classList.contains("lkw")) {
+        w = document.createElement("span"); w.className = "lkw";
+        btn.parentNode.insertBefore(w, btn); w.appendChild(btn);
+      }
+      var dur = M.ms("d4", 1.25);
+      for (var i = 0; i < 8; i++) (function (i) {
+        var l = document.createElement("i"); w.appendChild(l);
+        var a = "rotate(" + i * 45 + "deg) ";
         l.animate([
-          { transform: a + "translateY(-15px) scaleY(.4)", opacity: 1 },
-          { transform: a + "translateY(-27px) scaleY(1)", opacity: 1, offset: 0.6 },
-          { transform: a + "translateY(-31px) scaleY(0)", opacity: 0 }
-        ], { duration: M.ms("d4"), easing: M.ease("out") });
-        setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, M.ms("d4") + 40);
+          { transform: a + "translateY(-18px) scaleY(.3)", opacity: 1 },
+          { transform: a + "translateY(-34px) scaleY(1)", opacity: 1, offset: 0.5 },
+          { transform: a + "translateY(-44px) scaleY(0)", opacity: 0 }
+        ], { duration: dur, easing: M.ease("out") });
+        setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, dur + 40);
       })(i);
     }
     function toggle(e) {

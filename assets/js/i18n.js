@@ -38,6 +38,8 @@
     document.querySelectorAll("[data-ko],[data-en]").forEach(function (el) {
       var v = el.getAttribute("data-" + lang);
       if (v !== null) el.textContent = v;
+      // 글자 굴림 버튼(.trl): 올렸을 때 아래에서 올라오는 복제 글자(data-t)도 같은 언어로
+      if (v !== null && el.hasAttribute("data-t")) el.setAttribute("data-t", v);
     });
 
     document

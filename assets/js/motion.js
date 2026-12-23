@@ -6,6 +6,7 @@
    - 기본 창(confirm · prompt · alert)을 대신하는 것: 알림 띠 toast, 제자리 되묻기 ask.
    window.LitMotion = { reduced, ms, ease, play, after, t, shake, roll, rollBox, tabInk, flip, flash, closeThen,
                         toast, ask, collapse, submitState }
+   2차(시안 14–23)는 파일 아래쪽 "2차" 묶음에 있고 같은 LitMotion 에 더해짐.
    ========================================================================== */
 (function (global) {
   var doc = document, root = doc.documentElement;
@@ -302,4 +303,48 @@
     shake: shake, roll: roll, rollBox: rollBox, tabInk: tabInk, flip: flip, flash: flash, closeThen: closeThen,
     toast: toast, ask: ask, collapse: collapse, submitState: submitState
   };
+})(window);
+
+/* ==========================================================================
+   2차 (시안 14–23) — 위의 LitMotion 에 더함
+   ========================================================================== */
+(function (global) {
+  var M = global.LitMotion, doc = document, root = doc.documentElement;
+  if (!M) return;
+
+  /* ---- 페이지 이동 진행 띠 ----
+     같은 사이트의 다른 페이지로 가는 링크를 누르면 맨 위 띠가 70%까지 가고(떠나는 페이지),
+     새 페이지에서 끝까지 찬 뒤 사라진다. 누른 시각을 sessionStorage 로 넘겨 이어 붙임 */
+  (function navBar() {
+    if (M.reduced() || !doc.body) return;
+    var KEY = "lit-nav", bar = doc.createElement("i");
+    bar.className = "nav-bar"; bar.setAttribute("aria-hidden", "true");
+    doc.body.appendChild(bar);
+    function clear() { if (bar.getAnimations) bar.getAnimations().forEach(function (a) { a.cancel(); }); }
+    function finish() {
+      if (!bar.animate) return;
+      clear();
+      var d = M.ms("d2");
+      var a = bar.animate([{ transform: "scaleX(.7)", opacity: 1 }, { transform: "scaleX(1)", opacity: 1 }], { duration: d, fill: "forwards" });
+      M.after(a, d, function () {
+        bar.animate([{ transform: "scaleX(1)", opacity: 1 }, { transform: "scaleX(1)", opacity: 0 }], { duration: d, fill: "forwards" });
+      });
+    }
+    var at = 0;
+    try { at = +global.sessionStorage.getItem(KEY) || 0; global.sessionStorage.removeItem(KEY); } catch (e) {}
+    if (at && Date.now() - at < 8000) finish();
+    doc.addEventListener("click", function (e) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || a.target === "_blank" || a.hasAttribute("download") || a.origin !== global.location.origin) return;
+      if (a.pathname === global.location.pathname && a.search === global.location.search) return;   // 같은 페이지 안 이동
+      try { global.sessionStorage.setItem(KEY, String(Date.now())); } catch (err) {}
+      if (!bar.animate) return;
+      clear();
+      bar.animate([{ transform: "scaleX(0)", opacity: 1 }, { transform: "scaleX(.7)", opacity: 1 }],
+        { duration: M.ms("d4", 1.5), easing: M.ease("out"), fill: "forwards" });
+    });
+    // 뒤로 가기로 저장된 화면이 다시 뜰 때 띠가 남아 있지 않게
+    global.addEventListener("pageshow", function (e) { if (e.persisted) clear(); });
+  })();
 })(window);

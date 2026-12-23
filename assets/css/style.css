@@ -16,6 +16,7 @@
      d1 색·테두리·닫힘 / d2 밑줄·글자 교체·작은 이동 / d3 펼침·모달·변형·흔들림 / d4 한 번 보여 주는 큰 움직임 */
   --d1: 120ms; --d2: 200ms; --d3: 320ms; --d4: 520ms;
   --out: cubic-bezier(.2,.7,.2,1); --io: cubic-bezier(.6,0,.2,1); --spring: cubic-bezier(.3,1.6,.5,1);
+  --drawer: cubic-bezier(.32,.72,0,1); --spr: var(--spring);   /* 큰 움직임 / 손을 따라오는 복귀(지원 브라우저는 아래 '움직임 2차'에서 감쇠 진동으로 덮음) */
   --err: #b91c1c; --like: #e0245e;
   /* 헤더(단색 + 선택 반전) — theme.js 가 계절별로 덮어씀 (없으면 이 기본값) */
   --header-bg: #073f78; --header-fg: #ffffff; --header-active-bg: #ffffff; --header-active-fg: #073f78; --header-line: #0a2f5e;
@@ -253,8 +254,6 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
 
 .pub-meta { margin-top: 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 /* DOI·특허 링크: 기호 대신 밑줄로 링크임을 표시 (마우스를 올리면 밑줄이 굵어짐) */
-.pub-meta a.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
-.pub-meta a.link:hover { text-decoration-thickness: 2px; }
 .link { font-size: .85rem; font-weight: 600; }
 .abs-toggle {
   font: inherit; font-size: .85rem; color: var(--accent); background: none;
@@ -710,9 +709,8 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
 .pm-linkrow { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .pm-link {
   display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-head); font-size: .82rem; font-weight: 600;
-  line-height: 1.4; color: var(--accent); text-decoration: underline; text-underline-offset: 4px;
+  line-height: 1.4; color: var(--accent);
 }
-.pm-link:hover { text-decoration-thickness: 2px; }
 .pm-link svg { width: 17px; height: 17px; flex: none; display: block; }
 .pm-int { margin-top: 8px; font-size: .84rem; font-weight: 600; line-height: 1.45; color: var(--accent); overflow-wrap: anywhere; }
 @media (max-width: 820px) { .pm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 18px; } }
@@ -1020,9 +1018,6 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
 .like-btn.like-icon:hover { color: var(--like); }
 .like-btn.like-icon.on { color: var(--like); }
 .like-btn.like-icon.on svg path { fill: currentColor; }
-/* 켤 때 하트 둘레로 짧은 선 여섯 개가 터짐 (comments.js mountLike 가 넣었다 뺌) */
-.like-btn .like-ray { position: absolute; left: 50%; top: 50%; width: 2px; height: 8px; margin: -4px 0 0 -1px;
-  background: var(--like); border-radius: 1px; pointer-events: none; opacity: 0; }
 .like-btn.like-icon svg { transform-origin: 50% 50%; }
 
 /* ---------- home: research areas + recent news ---------- */
@@ -1441,10 +1436,7 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 .i2-pc-aff { margin: 0; color: var(--pfg); font-size: .84rem; line-height: 1.45; }
 .i2-pc-role { margin: 2px 0 0; color: var(--pmuted); font-size: .84rem; line-height: 1.5; }
 /* 연구실 링크 — 버튼 대신 밑줄 텍스트 */
-.i2-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; color: var(--plink); font-family: var(--font-head); font-size: .84rem; font-weight: 600;
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); transition: text-decoration-color var(--d1); }
-.i2-link:hover { text-decoration-color: currentColor; }
+.i2-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; color: var(--plink); font-family: var(--font-head); font-size: .84rem; font-weight: 600; }
 
 @media (max-width: 760px) {
   .i2-hero-grid { grid-template-columns: 1fr; gap: 18px; }
@@ -1599,6 +1591,81 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
   .shake, .arr.go .arr-ico, .sub-m.busy .sm-sp, .tk-sp, .tk-ck path { animation: none; }
   .tk-ck path { stroke-dashoffset: 0; }
   .ac-date { transition-delay: 0s; }
+}
+
+/* ==========================================================================
+   움직임 2차 (2026-12) — 시안 14–23
+   큰 움직임은 --drawer, 손을 따라오는 복귀는 --spr (감쇠 진동, 미지원 브라우저는 --spring)
+   ========================================================================== */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --spr: linear(0, 0.161, 0.333, 0.502, 0.659, 0.796, 0.911, 1.001, 1.068, 1.114, 1.14, 1.151, 1.149, 1.139, 1.122, 1.103, 1.081, 1.061, 1.041, 1.025, 1.01, 0.999, 0.991, 0.986, 0.983, 0.981, 0.982, 0.983, 0.985, 0.987, 0.99, 0.993, 0.995, 0.997, 0.999, 1, 1.001, 1.002, 1.002, 1.002, 1); }
+}
+
+/* ---- 글자 링크 밑줄: 올리면 밑줄이 오른쪽으로 빠지고 왼쪽에서 다시 그어짐 ----
+   text-decoration 대신 배경으로 그린 밑줄. 아이콘이 붙은 링크(.pm-link · .i2-link)는 글자(span)에만 긋는다 */
+.f-links a, .pub-meta a.link, .pm-link > span, .i2-link > span {
+  text-decoration: none; padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+}
+.pm-link, .i2-link, .pm-link:hover, .i2-link:hover, .f-links a:hover, .pub-meta a.link:hover { text-decoration: none; }
+@keyframes usw {
+  0%   { background-size: 100% 1px; background-position: 100% 100%; }
+  49%  { background-size: 0 1px;    background-position: 100% 100%; }
+  50%  { background-size: 0 1px;    background-position: 0 100%; }
+  100% { background-size: 100% 1px; background-position: 0 100%; }
+}
+.f-links a:hover, .pub-meta a.link:hover, .pm-link:hover > span, .i2-link:hover > span,
+.f-links a:focus-visible, .pub-meta a.link:focus-visible, .pm-link:focus-visible > span, .i2-link:focus-visible > span {
+  animation: usw var(--d4) var(--io);
+}
+
+/* ---- 읽기 진행선: 헤더 바로 아래 가는 선이 읽은 만큼 채워짐 (CSS 스크롤 타임라인, 스크립트 없음) ----
+   스크롤할 것이 없는 페이지에서는 타임라인이 꺼져 선이 보이지 않음. 홈은 구획 점이 대신하므로 index.html 에서 끔 */
+@supports (animation-timeline: scroll()) {
+  .site-header::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 3px; pointer-events: none;
+    background: var(--accent); transform: scaleX(0); transform-origin: 0 50%;
+    animation: readp linear both; animation-timeline: scroll(root block);
+  }
+  @keyframes readp { to { transform: scaleX(1); } }
+}
+
+/* ---- 페이지 이동 진행 띠 (motion.js): 링크를 누르면 맨 위 띠가 70%까지, 새 페이지에서 끝까지 차고 사라짐 ---- */
+.nav-bar {
+  position: fixed; left: 0; top: 0; z-index: 200; width: 100%; height: 3px; pointer-events: none;
+  background: var(--header-active-bg); transform: scaleX(0); transform-origin: 0 50%;
+}
+
+/* ---- 페이지 사이 전환 (View Transitions): 헤더는 그대로, 본문은 흐려지며 교차, 큰 제목은 솟아오름 ----
+   지원하지 않는 브라우저는 지금처럼 바로 이동. 홈은 헤더 구조가 달라 index.html 에서 뺌 */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: site-header; }
+  .page-head h1 { view-transition-name: page-title; }
+  .nav-bar { view-transition-name: nav-bar; }
+  ::view-transition-old(root) { animation: vt-out var(--d2) ease both; }
+  ::view-transition-new(root) { animation: vt-in var(--d3) ease both; }
+  ::view-transition-group(page-title) { animation-duration: 0s; }
+  ::view-transition-old(page-title), ::view-transition-new(page-title) { height: 100%; object-fit: none; object-position: 0 0; }
+  ::view-transition-old(page-title) { animation: vt-out var(--d2) ease both; }
+  ::view-transition-new(page-title) { animation: vt-title var(--d4) var(--drawer) both; }
+  ::view-transition-group(site-header), ::view-transition-group(nav-bar) { animation-duration: 0s; }
+  ::view-transition-old(nav-bar) { display: none; }
+  ::view-transition-new(nav-bar) { animation: none; }
+}
+@keyframes vt-out { to { opacity: 0; filter: blur(6px); transform: scale(.985); } }
+@keyframes vt-in { from { opacity: 0; filter: blur(6px); } }
+@keyframes vt-title { from { clip-path: inset(0 0 100% 0); transform: translateY(70%); } to { clip-path: inset(0 0 0 0); transform: none; } }
+
+/* ---- 좋아요: 선 8개가 버튼을 감싼 래퍼(.lkw)에서 터짐 — 버튼의 모양·넘침 설정과 무관하게 보임 ---- */
+.lkw { position: relative; display: inline-flex; }
+.lkw > i { position: absolute; left: 50%; top: 50%; width: 2px; height: 8px; margin: -4px 0 0 -1px;
+  background: var(--like); border-radius: 1px; pointer-events: none; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .f-links a:hover, .pub-meta a.link:hover, .pm-link:hover > span, .i2-link:hover > span,
+  .f-links a:focus-visible, .pub-meta a.link:focus-visible, .pm-link:focus-visible > span, .i2-link:focus-visible > span { animation: none; }
+  .site-header::after, .nav-bar { display: none; }
 }
 
 /* ==========================================================================

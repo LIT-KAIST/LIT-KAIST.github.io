@@ -43,7 +43,7 @@
     var label = (r["연구실"] || "").trim() || (lang() === "en" ? "Homepage" : "홈페이지");
     var ext = /^https?:\/\//i.test(u);
     return '<a class="i2-link" href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">" +
-      esc(label) + (ext ? EXT_ICON : "") + "</a>";
+      "<span>" + esc(label) + "</span>" + (ext ? EXT_ICON : "") + "</a>";
   }
 
   // People 과 같은 모양: 명함판(5:7) 사진 위, 대문자 영문 이름 · 한글 이름, 각진 표시
