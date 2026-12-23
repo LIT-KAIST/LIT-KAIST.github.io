@@ -127,12 +127,15 @@
         b.addEventListener("click", function () { detailSlug = null; setActive(tab.key); });
         tabsEl.appendChild(b);
       });
+      ink();
     }
+    function ink() { if (global.LitMotion) global.LitMotion.tabInk(tabsEl, { key: "projects" }); }
     function setActive(key, keepHash) {
       active = key;
       Array.prototype.forEach.call(tabsEl.querySelectorAll(".tab"), function (b, i) {
         b.classList.toggle("active", TABS[i].key === key);
       });
+      ink();
       anim = "ent-rise";
       render();
       if (!keepHash) setHash(key);

@@ -91,9 +91,18 @@
     b.addEventListener("click", function () {
       var a = $("ccMail"), mail = a ? a.textContent.trim() : "";
       var en = global.LitI18n && global.LitI18n.get() === "en";
+      // 글자 굴림: "주소 복사" 가 위로 밀려 나가고 결과가 올라옴. 2.5초 뒤 반대 방향으로 되돌아옴. 실패하면 흔들림
       function done(ok) {
-        b.textContent = ok ? (en ? "Copied" : "복사됨") : (en ? "Could not copy — please select the address" : "복사하지 못했습니다 — 주소를 직접 선택해 주세요");
-        setTimeout(function () { b.textContent = b.getAttribute(en ? "data-en" : "data-ko"); }, 2500);
+        var M = global.LitMotion;
+        var txt = ok ? (en ? "Copied" : "복사됨") : (en ? "Could not copy — please select the address" : "복사하지 못했습니다 — 주소를 직접 선택해 주세요");
+        function back() { return b.getAttribute((global.LitI18n && global.LitI18n.get() === "en") ? "data-en" : "data-ko"); }
+        clearTimeout(b._copyT);
+        b.classList.toggle("okc", ok);
+        if (M) { M.roll(M.rollBox(b), txt, 1); if (!ok) M.shake(b); } else b.textContent = txt;
+        b._copyT = setTimeout(function () {
+          b.classList.remove("okc");
+          if (M && b.querySelector(".roll")) M.roll(M.rollBox(b), back(), -1); else b.textContent = back();
+        }, 2500);
       }
       try { navigator.clipboard.writeText(mail).then(function () { done(true); }, function () { done(false); }); }
       catch (e) { done(false); }

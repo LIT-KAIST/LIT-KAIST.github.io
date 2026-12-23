@@ -309,11 +309,13 @@
         tabsEl.appendChild(b);
       });
     }
+    function ink() { if (global.LitMotion) global.LitMotion.tabInk(tabsEl); }
 
     function setActive(key, push) {
       Array.prototype.forEach.call(tabsEl.querySelectorAll(".tab"), function (btn) {
         btn.classList.toggle("active", btn.getAttribute("data-key") === key);
       });
+      ink();
       var g = groups.filter(function (x) { return x.key === key; })[0] || groups[0];
       render(g);
       if (push && history.replaceState) history.replaceState(null, "", "#" + key);
@@ -356,9 +358,9 @@
         .concat(rest.length ? [{ value: "__rest", ko: "기타", en: "Others" }] : []);
       if (!opts.some(function (o) { return o.value === cur; })) cur = "all";
       panelFilters[g.key] = cur;
-      var list = sorted.filter(function (r) {
-        return cur === "all" || (cur === "__rest" ? !known(val(r)) : val(r) === cur);
-      });
+      // 카드는 모두 한 번만 그리고, 필터는 hidden 으로 거른다 → 고를 때 남는 카드가 새 자리로 미끄러짐(FLIP)
+      function fval(r) { return known(val(r)) ? val(r) : "__rest"; }
+      function shown(v) { return sorted.filter(function (r) { return v === "all" || fval(r) === v; }).length; }
       mount.innerHTML =
         (opts.length > 2
           ? '<div class="pm-filter" role="group">' +
@@ -368,12 +370,32 @@
                   '" data-val="' + esc(o.value) + '" aria-pressed="' + (o.value === cur) +
                   '" data-ko="' + esc(o.ko) + '" data-en="' + esc(o.en) + '">' + esc(o.ko) + "</button>";
               }).join("") +
-              '<span class="pm-count" data-ko="' + list.length + '명" data-en="' + list.length + '">' + list.length + "명</span>" +
+              '<span class="pm-count"><span class="roll"><span>' + shown(cur) + '</span></span><span data-ko="명" data-en=""></span></span>' +
             "</div>"
           : "") +
-        '<div class="pm-grid' + (isAlumni ? " pa-grid" : "") + '">' + list.map(cardFn).join("") + "</div>";
-      Array.prototype.forEach.call(mount.querySelectorAll(".pm-chip"), function (b) {
-        b.addEventListener("click", function () { panelFilters[g.key] = b.getAttribute("data-val"); renderPanels(g, rows); });
+        '<div class="pm-grid' + (isAlumni ? " pa-grid" : "") + '">' + sorted.map(cardFn).join("") + "</div>";
+      var cards = mount.querySelector(".pm-grid").children;
+      var chips = mount.querySelectorAll(".pm-chip");
+      var rollEl = mount.querySelector(".pm-count .roll");
+      sorted.forEach(function (r, i) { if (cards[i]) cards[i].setAttribute("data-f", fval(r)); });
+      function hide(v) {
+        Array.prototype.forEach.call(cards, function (c) { c.hidden = !(v === "all" || c.getAttribute("data-f") === v); });
+      }
+      function pos(v) { for (var i = 0; i < opts.length; i++) if (opts[i].value === v) return i; return 0; }
+      hide(cur);
+      Array.prototype.forEach.call(chips, function (b) {
+        b.addEventListener("click", function () {
+          var v = b.getAttribute("data-val");
+          if (v === cur) return;
+          var dir = pos(v) > pos(cur) ? 1 : -1, M = global.LitMotion;
+          cur = v; panelFilters[g.key] = v;
+          Array.prototype.forEach.call(chips, function (x) {
+            x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", String(x === b));
+          });
+          if (M) M.flip(cards, function () { hide(v); }); else hide(v);
+          // 개수: 고른 칸이 오른쪽이면 아래에서, 왼쪽이면 위에서 굴러 들어옴
+          if (rollEl) { if (M) M.roll(rollEl, shown(v), dir); else rollEl.firstChild.textContent = shown(v); }
+        });
       });
       Array.prototype.forEach.call(mount.querySelectorAll(".pm-photo[data-src]"), cropPhoto);
       if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
@@ -417,6 +439,8 @@
         });
       });
       if (global.LitI18n) global.LitI18n.apply(global.LitI18n.get());
+      // 요약/전문 밑줄: 다시 그려도 직전 자리에서 미끄러져 옴 (글자를 언어에 맞춘 뒤에 재야 폭이 맞음)
+      if (global.LitMotion) global.LitMotion.tabInk(mount.querySelector(".fp-toggle"), { sel: ".fp-tab", key: "fp-toggle" });
       if (global.LitReveal) global.LitReveal.observe(mount.querySelectorAll(".reveal"));
     }
   }

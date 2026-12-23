@@ -62,10 +62,25 @@
   /* 맨 위로 버튼 */
   var top = document.createElement("button");
   top.className = "to-top"; top.type = "button";
-  top.setAttribute("aria-label", "맨 위로"); top.innerHTML = "↑";
+  // 테두리(SVG 원, 둘레 125.7)가 읽은 만큼 차오름 — 페이지 끝에 닿으면 한 바퀴
+  top.innerHTML =
+    '<svg class="tt-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg>' +
+    '<svg class="tt-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>';
+  var ring = top.querySelector(".tt-ring circle"), RING = 125.7;
+  function label() { top.setAttribute("aria-label", global.LitI18n && global.LitI18n.get() === "en" ? "Back to top" : "맨 위로"); }
+  label(); document.addEventListener("lit:lang", label);
   document.body.appendChild(top);
-  top.addEventListener("click", function () { global.scrollTo({ top: 0, behavior: "smooth" }); });
-  function onScroll() { top.classList.toggle("show", global.pageYOffset > 400); }
+  var calm = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)");
+  top.addEventListener("click", function () { global.scrollTo({ top: 0, behavior: calm && calm.matches ? "auto" : "smooth" }); });
+  var ticking = false;
+  function paint() {
+    ticking = false;
+    var y = global.pageYOffset, max = document.documentElement.scrollHeight - global.innerHeight;
+    top.classList.toggle("show", y > 400);
+    ring.style.strokeDashoffset = (RING * (1 - (max > 0 ? Math.min(1, Math.max(0, y / max)) : 0))).toFixed(1);
+  }
+  function onScroll() { if (!ticking) { ticking = true; global.requestAnimationFrame(paint); } }
   global.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  global.addEventListener("resize", onScroll);
+  paint();
 })(window);

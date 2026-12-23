@@ -122,10 +122,19 @@
         b.disabled = b.getAttribute("data-step") === "-1" ? track.scrollLeft <= 2 : track.scrollLeft >= max;
       });
     }
+    // 끝에서 튕김: 이번 이동으로 맨 끝에 닿으면, 닿은 뒤 목록이 가던 쪽으로 14px 밀렸다 돌아와 "여기가 끝"임을 알림
     Array.prototype.forEach.call(btns, function (b) {
       b.addEventListener("click", function () {
         var dir = parseInt(b.getAttribute("data-step"), 10) || 1;
-        track.scrollBy({ left: dir * stepWidth(), behavior: reduceMotion ? "auto" : "smooth" });
+        var max = track.scrollWidth - track.clientWidth;
+        var to = Math.max(0, Math.min(max, track.scrollLeft + dir * stepWidth()));
+        track.scrollTo({ left: to, behavior: reduceMotion ? "auto" : "smooth" });
+        if ((to <= 0 || to >= max) && !reduceMotion && track.animate) {
+          setTimeout(function () {
+            track.animate([{ transform: "none" }, { transform: "translateX(" + (-14 * dir) + "px)" }, { transform: "none" }],
+              { duration: tokenMs("--d3", 320), easing: tokenStr("--out", "cubic-bezier(.2,.7,.2,1)") });
+          }, tokenMs("--d3", 320));
+        }
       });
     });
     var tick = false;
@@ -141,7 +150,39 @@
       track.scrollLeft = lead.offsetLeft - track.firstElementChild.offsetLeft;
     }
     sync();
+
+    // 진행선 채움(한 번): 첫 칸에 선 하나(.i2-fill)를 두고 올해 지점까지의 폭을 잰 뒤,
+    // 이 구획이 처음 화면에 들어올 때 왼쪽에서 올해까지 긋는다. 끝나면 올해 점이 채워지며 한 번 번짐.
+    var first = track.firstElementChild, lastPast = null;
+    Array.prototype.forEach.call(track.children, function (li) { if (li.classList.contains("is-past")) lastPast = li; });
+    if (!first || (!now && !lastPast)) return;
+    var fill = document.createElement("span");
+    fill.className = "i2-fill"; fill.setAttribute("aria-hidden", "true");
+    first.insertBefore(fill, first.firstChild);
+    function measure() {
+      var gap = parseFloat(global.getComputedStyle(track).columnGap) || 0, w;
+      if (now) w = now.offsetLeft - first.offsetLeft + (now.offsetWidth + (now.nextElementSibling ? gap : 0)) * p;
+      else w = lastPast.offsetLeft - first.offsetLeft + lastPast.offsetWidth + (lastPast.nextElementSibling ? gap : 0);
+      fill.style.setProperty("--w", Math.max(0, Math.round(w)) + "px");
+    }
+    measure();
+    global.addEventListener("resize", measure);
+    track.classList.add("has-fill");
+    if (reduceMotion || !("IntersectionObserver" in global)) return;   // 움직임 줄이기: 처음부터 다 그어진 상태
+    track.classList.add("is-armed", "is-wait");
+    var io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return;
+      io.disconnect();
+      track.classList.remove("is-armed");
+      setTimeout(function () { track.classList.remove("is-wait"); track.classList.add("is-drawn"); }, tokenMs("--d4", 520) * 2);
+    }, { threshold: 0.6 });
+    io.observe(track);
   }
+  // style.css :root 의 움직임 토큰 읽기 (이 페이지는 motion.js 를 쓰지 않음)
+  function tokenStr(name, fallback) {
+    try { return global.getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch (e) { return fallback; }
+  }
+  function tokenMs(name, fallback) { var v = parseFloat(tokenStr(name, "")); return isNaN(v) ? fallback : v; }
 
   /* ---- 그림 속 세부 박스·조직도 → 해당 세부과제로 이동하며 강조 ---- */
   function initSubLinks() {
@@ -153,7 +194,7 @@
       e.preventDefault();
       box.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
       box.classList.remove("is-flash");
-      void box.offsetWidth;   // 같은 박스를 다시 눌러도 강조가 다시 보이게
+      void box.offsetWidth;   // 같은 박스를 다시 눌러도 강조가 다시 보이게 (모양은 style.css '이동 후 강조')
       box.classList.add("is-flash");
       clearTimeout(box._flashT);
       box._flashT = setTimeout(function () { box.classList.remove("is-flash"); }, 2200);

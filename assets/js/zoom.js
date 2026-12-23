@@ -24,13 +24,18 @@
   }
   function open(src, alt) {
     ensure();
+    clearTimeout(lb._closeT);
     var im = lb.querySelector(".lb-img"); im.src = src; im.alt = alt || "";
     lb.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
   }
   function close() {
     if (!lb) return;
     lb.setAttribute("aria-hidden", "true"); document.body.style.overflow = "";
-    lb.querySelector(".lb-img").src = "";
+    // 그림은 사라지는 전환(style.css .lightbox)이 끝난 뒤에 비움 — 그 사이 다시 열면 취소
+    clearTimeout(lb._closeT);
+    lb._closeT = setTimeout(function () {
+      if (lb.getAttribute("aria-hidden") === "true") lb.querySelector(".lb-img").src = "";
+    }, 260);
   }
 
   document.addEventListener("click", function (e) {

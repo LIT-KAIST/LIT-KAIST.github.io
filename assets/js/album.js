@@ -101,11 +101,13 @@
           Array.prototype.forEach.call(filterEl.querySelectorAll(".tab"), function (el) {
             el.classList.toggle("active", el === b);
           });
+          if (global.LitMotion) global.LitMotion.tabInk(filterEl, { key: "album" });
           render();
           if (history.replaceState) history.replaceState(null, "", y === "all" ? "#" : "#" + y);
         });
         filterEl.appendChild(b);
       });
+      if (global.LitMotion) global.LitMotion.tabInk(filterEl, { key: "album" });
     }
 
     /* ---------- 카드 / 연도 섹션 ---------- */
@@ -179,9 +181,12 @@
 
     /* ---------- 라이트박스 ---------- */
     var lb, lbImg, lbVid, lbFig, lbCap, lbDesc, lbCounter, lbPrev, lbNext, lbLiken, albumPanel, albumLikeEl;
-    var curImgs = [], curPos = 0, curRow = null, likeN = 0;
-    var reduceMotion = global.matchMedia &&
-      global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var curImgs = [], curPos = 0, curRow = null, curIdx = -1, likeN = 0;
+    var M = global.LitMotion || null;
+    var thumbEl = null;     // 열 때 숨겨 둔 썸네일(사진이 거기서 자라난 것처럼 보이게) — 닫으면 되돌림
+    var sliding = false;    // 사진 넘김 전환 중
+    function thumbOf(idx) { return mount.querySelector('.album-card[data-idx="' + idx + '"] img'); }
+    function showThumb() { if (thumbEl) { thumbEl.style.visibility = ""; thumbEl = null; } }
 
     var ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     var ICO_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -265,8 +270,11 @@
     function openLightbox(idx, originRect) {
       curRow = albums[idx];
       if (!curRow) return;
+      curIdx = idx;
+      clearTimeout(lb._closeT);
+      lb.classList.remove("is-closing", "is-flying");
       curImgs = imgList(curRow);
-      curPos = 0;
+      curPos = 0; sliding = false;
       updateMeta();
       // 앨범 단위 댓글·좋아요 (사진을 넘겨도 동일 유지)
       if (albumPanel) albumPanel.setKey(albumKey(curRow));
@@ -277,20 +285,39 @@
           onCount: function (n) { likeN = n; paintLikes(); }
         });
       }
-      lb.setAttribute("aria-hidden", "false");
+      lb.setAttribute("aria-hidden", "false");   // 페이드는 CSS (.lightbox 의 opacity + visibility)
       document.body.style.overflow = "hidden";
-      if (!reduceMotion && lb.animate) {
-        lb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease" });
-      }
       showImg(originRect ? { type: "flip", rect: originRect } : { type: "zoom" });
     }
 
+    // 닫힘: 첫 사진을 보고 있고 그 썸네일이 화면에 있으면 사진이 썸네일로 돌아가고, 아니면 그냥 사라짐.
+    // 사진·영상은 사라지는 전환이 끝난 뒤에 비움
     function closeLightbox() {
-      lb.setAttribute("aria-hidden", "true");
+      if (lb.getAttribute("aria-hidden") === "true" || lb.classList.contains("is-closing")) return;
       document.body.style.overflow = "";
-      lbImg.src = "";
-      stopVideo();
-      lbFig.classList.remove("is-stack");
+      try { if (lbVid) lbVid.pause(); } catch (e) {}
+      function clear() { lbImg.src = ""; stopVideo(); lbFig.classList.remove("is-stack"); showThumb(); }
+      var th = thumbEl || thumbOf(curIdx), r = th ? th.getBoundingClientRect() : null;
+      var f = lbImg.getBoundingClientRect();
+      var canFly = M && !M.reduced() && lbImg.animate && curPos === 0 && lbImg.style.display !== "none" &&
+        r && r.width && f.width && r.bottom > 0 && r.top < global.innerHeight;
+      if (!canFly) {
+        lb.setAttribute("aria-hidden", "true");
+        if (M) M.closeThen(lb, clear); else clear();
+        return;
+      }
+      lb.classList.add("is-closing", "is-flying");
+      var dx = r.left + r.width / 2 - (f.left + f.width / 2), dy = r.top + r.height / 2 - (f.top + f.height / 2);
+      var a = lbImg.animate(
+        [{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + Math.max(0.05, r.width / f.width) + ")" }],
+        { duration: M.ms("d2"), easing: M.ease("out"), fill: "forwards" });
+      M.after(a, M.ms("d2"), function () {
+        lb.style.transition = "none";              // 이미 다 사라졌으므로 덮개는 전환 없이 닫음
+        lb.setAttribute("aria-hidden", "true");
+        lb.classList.remove("is-closing", "is-flying");
+        clear(); a.cancel();
+        void lb.offsetWidth; lb.style.transition = "";
+      });
     }
 
     function stopVideo() {
@@ -301,14 +328,14 @@
     }
 
     function step(d) {
-      if (curImgs.length < 2) return;
+      if (curImgs.length < 2 || sliding) return;
       curPos = (curPos + d + curImgs.length) % curImgs.length;
-      updateMeta();
+      updateMeta(d > 0 ? 1 : -1);
       showImg({ type: "slide", dir: d > 0 ? 1 : -1 });
     }
 
     // 제목/날짜/설명/카운터/네비 표시 (이미지와 무관, 즉시)
-    function updateMeta() {
+    function updateMeta(dir) {
       var n = curImgs.length, multi = n > 1;
       var desc = tx(curRow, "content");
       lbImg.alt = tx(curRow, "title") + " (" + (curPos + 1) + ")";
@@ -318,7 +345,12 @@
           (multi ? " · " + (isEn() ? n + " photos" : "사진 " + n + "장") : "") + "</span>";
       lbDesc.textContent = desc;
       lbDesc.style.display = desc ? "" : "none";
-      lbCounter.textContent = multi ? (curPos + 1) + " / " + n : "";
+      // 번호는 넘기는 방향으로 굴러 바뀜 (dir 없이 부르면 바로 바꿈)
+      if (!multi) lbCounter.textContent = "";
+      else if (dir && M && lbCounter.querySelector(".roll")) {
+        M.roll(lbCounter.querySelector(".roll"), curPos + 1, dir);
+        lbCounter.lastChild.textContent = " / " + n;
+      } else lbCounter.innerHTML = '<span class="roll"><span>' + (curPos + 1) + "</span></span><span> / " + n + "</span>";
       lbPrev.style.display = multi ? "" : "none";
       lbNext.style.display = multi ? "" : "none";
       paintLikes();
@@ -335,24 +367,39 @@
         if (lbVid) {
           lbVid.style.display = "";
           lbVid.src = src;
-          if (!reduceMotion && lbVid.animate) lbVid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease" });
+          if (M) M.play(lbVid, [{ opacity: 0 }, { opacity: 1 }], "d3", "ease");
         }
         return;
       }
       stopVideo();
       lbImg.style.display = "";
 
-      if (reduceMotion || !lbImg.animate) { lbImg.src = src; return; }
+      if (!M || M.reduced() || !lbImg.animate) { lbImg.src = src; return; }
 
+      // 사진 넘김: 지금 사진이 넘기는 쪽으로 빠지고(--d1), 다음 사진이 반대쪽에서 들어옴(--d2)
       if (anim && anim.type === "slide") {
         lbFig.classList.remove("is-stack");
-        lbImg.src = src;
-        var x = anim.dir > 0 ? 64 : -64;
-        lbImg.animate(
-          [{ transform: "translateX(" + x + "px)", opacity: 0 },
-           { transform: "none", opacity: 1 }],
-          { duration: 480, easing: "cubic-bezier(.2,.7,.2,1)" }
-        );
+        var d = anim.dir;
+        sliding = true;
+        var out = lbImg.animate(
+          [{ opacity: 1 }, { transform: "translateX(" + (-40 * d) + "px)", opacity: 0 }],
+          { duration: M.ms("d1"), easing: "ease-in", fill: "forwards" });
+        M.after(out, M.ms("d1"), function () {
+          var done = false;
+          function enter() {
+            if (done) return; done = true;
+            lbImg.onload = lbImg.onerror = null;
+            out.cancel();
+            lbImg.animate(
+              [{ transform: "translateX(" + (40 * d) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+              { duration: M.ms("d2"), easing: M.ease("out") });
+            sliding = false;
+          }
+          lbImg.onload = lbImg.onerror = enter;
+          lbImg.src = src;
+          if (lbImg.complete && lbImg.naturalWidth) enter();
+          setTimeout(enter, 1200);   // 느린 연결에서도 빈 화면으로 멈춰 있지 않게
+        });
         return;
       }
 
@@ -368,26 +415,26 @@
           var dx = r.left + r.width / 2 - (f.left + f.width / 2);
           var dy = r.top + r.height / 2 - (f.top + f.height / 2);
           var s = Math.max(0.05, r.width / f.width);
+          // 썸네일에서 자라남: 그 자리의 썸네일은 숨겨 두고(닫을 때 되돌림), 날아오는 동안은 창 밖에서도 잘리지 않게
+          showThumb();
+          thumbEl = thumbOf(curIdx);
+          if (thumbEl) thumbEl.style.visibility = "hidden";
+          lb.classList.add("is-flying");
           a = lbImg.animate(
-            [{ transform: "translate(" + dx + "px," + dy + "px) scale(" + s + ")", opacity: 0.45 },
-             { transform: "none", opacity: 1 }],
-            { duration: 400, easing: "cubic-bezier(.2,.7,.2,1)" }
+            [{ transform: "translate(" + dx + "px," + dy + "px) scale(" + s + ")" },
+             { transform: "none" }],
+            { duration: M.ms("d3"), easing: M.ease("out") }
           );
         } else {
           a = lbImg.animate(
             [{ transform: "scale(.84)", opacity: 0 },
              { transform: "none", opacity: 1 }],
-            { duration: 340, easing: "cubic-bezier(.2,.7,.2,1)" }
+            { duration: M.ms("d3"), easing: M.ease("out") }
           );
         }
         // 다가오는 동안만 "뭉탱이", 도착하면 깔끔한 한 장으로
-        if (curImgs.length > 1) {
-          lbFig.classList.add("is-stack");
-          if (a) a.onfinish = function () { lbFig.classList.remove("is-stack"); };
-          else lbFig.classList.remove("is-stack");
-        } else {
-          lbFig.classList.remove("is-stack");
-        }
+        if (curImgs.length > 1) lbFig.classList.add("is-stack"); else lbFig.classList.remove("is-stack");
+        M.after(a, M.ms("d3"), function () { lbFig.classList.remove("is-stack"); lb.classList.remove("is-flying"); });
       };
       lbImg.src = src;
       if (lbImg.complete && lbImg.naturalWidth && lbImg.onload) lbImg.onload();

@@ -354,6 +354,32 @@
       });
   }
 
+  /* 검색 결과 없음: 입력이 300ms 멈추면 안내 글이 나타나고 검색칸 밑줄이 붉어지며 한 번 흔들림.
+     결과가 있다가 없어진 순간에만 흔들고, 계속 없는 동안에는 다시 흔들지 않음 */
+  function noResult(mount, searchEl) {
+    const wrap = searchEl && searchEl.closest ? searchEl.closest(".sr") : null;
+    let timer = 0, had = true;
+    return function (q, n) {
+      clearTimeout(timer);
+      if (!q || n) { had = true; if (wrap) wrap.classList.remove("bad"); return false; }
+      mount.innerHTML = "";
+      timer = setTimeout(function () {
+        const ko = "“" + q + "”에 해당하는 항목이 없습니다. 철자를 확인하거나 다른 말로 찾아보세요.";
+        const en = "Nothing matches “" + q + "”. Check the spelling or try different words.";
+        mount.innerHTML = '<p class="none" aria-live="polite" data-ko="' + esc(ko) + '" data-en="' + esc(en) + '">' +
+          esc(lang() === "en" ? en : ko) + "</p>";
+        const p = mount.firstChild;
+        void p.offsetWidth; p.classList.add("show");
+        if (wrap) {
+          wrap.classList.add("bad");
+          if (had && global.LitMotion) global.LitMotion.shake(wrap);
+        }
+        had = false;
+      }, 300);
+      return true;
+    };
+  }
+
   /* ------------------------- single-source init -------------------------- */
   // config: { csv, type, mount, count, search }
   function init(config) {
@@ -362,6 +388,7 @@
     const searchEl = config.search ? document.getElementById(config.search) : null;
     let all = [];
     wireAbstractToggle(mount);
+    const none = noResult(mount, searchEl);
 
     function apply() {
       const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
@@ -369,6 +396,7 @@
       if (countEl) {
         countEl.textContent = q ? filtered.length + " / " + all.length + "건" : all.length + "건";
       }
+      if (none(searchEl ? searchEl.value.trim() : "", filtered.length)) return;
       render(filtered, config.type, mount);
     }
 
@@ -398,6 +426,8 @@
     const data = {};       // key -> records[]
     let active = null;
     wireAbstractToggle(mount);
+    const none = noResult(mount, searchEl);
+    function ink() { if (tabsEl && global.LitMotion) global.LitMotion.tabInk(tabsEl); }
 
     // e.g. patents: 등록 | 출원 inside International / Domestic (kept across tab switches)
     const split = config.split || null;
@@ -447,6 +477,7 @@
       if (countEl) {
         countEl.textContent = q ? filtered.length + " / " + all.length + "건" : all.length + "건";
       }
+      if (none(searchEl ? searchEl.value.trim() : "", filtered.length)) return;
       render(filtered, config.type, mount);
     }
 
@@ -458,6 +489,7 @@
           b.classList.toggle("active", b.getAttribute("data-key") === key);
         });
       }
+      ink();
       if (updateHash && global.history && history.replaceState) {
         history.replaceState(null, "", "#" + key);
       }
@@ -477,7 +509,7 @@
       });
     }
     // #p<pub_id> (특허 '관련 출원' 링크): 그 항목이 있는 탭·등록/출원으로 바꾸고 스크롤 + 잠깐 강조
-    let flashTimer = 0, flashOutTimer = 0;
+    let flashTimer = 0;
     function goTo(id) {
       let rec = null;
       Object.keys(data).some(function (k) {
@@ -492,15 +524,11 @@
       if (el) {
         // 긴 목록에서 부드러운 스크롤은 렌더·레이아웃 변화에 끊길 수 있어 바로 이동 + 강조로 눈길을 끎
         el.scrollIntoView({ block: "center", behavior: "auto" });
-        // 5초 강조 후 해제 (떼는 순간 pat-flash-out 으로 서서히 사라짐). 다시 누르면 처음부터 5초
-        clearTimeout(flashTimer); clearTimeout(flashOutTimer);
-        el.classList.remove("pat-flash-out");
+        // 표시선 + 바탕이 한 번 물들었다 빠짐(style.css '이동 후 강조'). 다시 누르면 처음부터
+        clearTimeout(flashTimer);
+        el.classList.remove("pat-flash"); void el.offsetWidth;
         el.classList.add("pat-flash");
-        flashTimer = setTimeout(function () {
-          el.classList.add("pat-flash-out");
-          el.classList.remove("pat-flash");
-          flashOutTimer = setTimeout(function () { el.classList.remove("pat-flash-out"); }, 900);
-        }, 5000);
+        flashTimer = setTimeout(function () { el.classList.remove("pat-flash"); }, 2200);
       }
       return true;
     }

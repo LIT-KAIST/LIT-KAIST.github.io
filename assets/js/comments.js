@@ -107,7 +107,12 @@
       nextEl.style.display = multi ? "" : "none";
       lbPanel.setKey(photoKey());
     }
-    function close() { lb.setAttribute("aria-hidden", "true"); lbState.imgs = []; imgEl.removeAttribute("src"); }
+    function close() {
+      lb.setAttribute("aria-hidden", "true");
+      // 사진은 사라지는 전환이 끝난 뒤에 비움 (그 사이 다시 열면 취소)
+      function clear() { lbState.imgs = []; imgEl.removeAttribute("src"); }
+      if (global.LitMotion) global.LitMotion.closeThen(lb, clear); else clear();
+    }
     function step(d) { if (lbState.imgs.length) { lbState.idx = (lbState.idx + d + lbState.imgs.length) % lbState.imgs.length; show(); } }
 
     lb.addEventListener("click", function (e) {
@@ -128,6 +133,7 @@
 
     lb.openWith = function (list, start, parent) {
       lbState.imgs = list.slice(); lbState.idx = start || 0; lbState.parent = String(parent || "");
+      clearTimeout(lb._closeT);
       lb.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; show();
     };
     return lb;
@@ -165,11 +171,11 @@
     var COL = isNews ? "news_id" : "photo_key";
     formEl.innerHTML =
       '<form class="cf-form" autocomplete="off">' +
-        '<div class="cf-who">' +
+        '<div class="fold cf-fold"><div><div class="cf-who">' +
           '<input class="cf-name" maxlength="40" placeholder="이름" aria-label="이름" autocomplete="off">' +
           '<input class="cf-pass" type="password" inputmode="numeric" maxlength="20" placeholder="연구실 암호" aria-label="연구실 암호" autocomplete="off">' +
           '<label class="cf-keep"><input type="checkbox" class="cf-keepbox"><span>이름 기억</span></label>' +
-        "</div>" +
+        "</div></div></div>" +
         (isNews ? '<div class="cf-preview" hidden></div>' : "") +
         '<div class="cf-line">' +
           '<textarea class="cf-body" rows="1" maxlength="2000" placeholder="댓글 달기…" aria-label="댓글"></textarea>' +
@@ -191,6 +197,12 @@
     var curKey = key || "";
     var rows = [];
     var pendingImgs = [];
+    var justPosted = false;   // 방금 등록한 댓글 → 목록을 다시 그린 뒤 그 줄이 올라오며 한 번 강조됨
+    // 틀린 칸: 붉은 밑줄 + 흔들림. 다시 입력하면 표시를 지움
+    function bad(el) { el.classList.add("bad"); if (global.LitMotion) global.LitMotion.shake(el); }
+    [nameEl, passEl].forEach(function (el) {
+      el.addEventListener("input", function () { el.classList.remove("bad"); msg.textContent = ""; });
+    });
 
     nameEl.value = lsGet(NAME_KEY) || "";
     keepEl.checked = lsGet(KEEP_KEY) !== "0";
@@ -257,6 +269,13 @@
           if (curKey !== key0) return;
           rows = res.data || [];
           listEl.innerHTML = rows.length ? rows.map(postItem).join("") : '<div class="cf-empty">첫 댓글을 남겨보세요.</div>';
+          var M = global.LitMotion, last = listEl.lastElementChild;
+          if (justPosted && M && last && last.classList.contains("cf-item")) {
+            if (last.scrollIntoView) last.scrollIntoView({ block: "nearest" });
+            M.play(last, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], "d3");
+            M.flash(last, "mk");
+          }
+          justPosted = false;
         });
     }
     listEl.addEventListener("click", function (e) {
@@ -282,6 +301,8 @@
       if (!name || !pass) {
         msg.textContent = "이름과 연구실 암호를 입력하세요.";
         form.classList.add("has");
+        if (!name) bad(nameEl);
+        if (!pass) bad(passEl);
         (name ? passEl : nameEl).focus();
         return;
       }
@@ -298,6 +319,7 @@
         if (res.error) {
           sendEl.disabled = false;
           var m = res.error.message || "";
+          if (/invalid_passcode/i.test(m)) { bad(passEl); passEl.focus(); passEl.select(); }
           msg.textContent = /invalid_passcode/i.test(m) ? "암호가 올바르지 않습니다."
             : /too_many_images/i.test(m) ? "사진은 최대 " + MAX_PHOTOS + "장까지예요."
             : /image_too_large/i.test(m) ? "사진 용량이 너무 큽니다. 더 작은 이미지를 사용하세요."
@@ -311,6 +333,7 @@
         bodyEl.value = ""; passEl.value = ""; msg.textContent = "";
         pendingImgs = []; renderPreview();
         sync();
+        justPosted = true;
         load();
       });
     });
@@ -319,6 +342,7 @@
       setKey: function (k) {
         curKey = k || "";
         passEl.value = ""; bodyEl.value = ""; msg.textContent = "";
+        nameEl.classList.remove("bad"); passEl.classList.remove("bad");
         pendingImgs = []; renderPreview();
         sync();
         load();
@@ -361,15 +385,34 @@
       c.from("likes").select("client_id", { count: "exact", head: true }).eq("target_key", key)
         .then(function (res) { if (res.count != null) { count = res.count; paint(); } });
     }
+    // 선 터짐: 켤 때만. 하트가 살짝 튕기고, 둘레로 짧은 선 여섯 개가 퍼졌다 사라짐
+    function burst() {
+      var M = global.LitMotion; if (!M || M.reduced() || !btn.animate) return;
+      var ic = btn.querySelector("svg, .like-ic");
+      if (ic) ic.animate([{ transform: "scale(.8)" }, { transform: "scale(1.25)", offset: 0.5 }, { transform: "none" }],
+        { duration: M.ms("d3"), easing: M.ease("spring") });
+      for (var i = 0; i < 6; i++) (function (i) {
+        var l = document.createElement("i"); l.className = "like-ray"; btn.appendChild(l);
+        var a = "rotate(" + i * 60 + "deg) ";
+        l.animate([
+          { transform: a + "translateY(-15px) scaleY(.4)", opacity: 1 },
+          { transform: a + "translateY(-27px) scaleY(1)", opacity: 1, offset: 0.6 },
+          { transform: a + "translateY(-31px) scaleY(0)", opacity: 0 }
+        ], { duration: M.ms("d4"), easing: M.ease("out") });
+        setTimeout(function () { if (l.parentNode) l.parentNode.removeChild(l); }, M.ms("d4") + 40);
+      })(i);
+    }
     function toggle(e) {
       if (e) { e.stopPropagation(); e.preventDefault(); }
       if (busy || !c) return;
       busy = true;
       var next = !liked;
       liked = next; count = Math.max(0, count + (next ? 1 : -1)); setLikedLocal(key, next); paint();
+      if (next) burst();
       c.rpc("set_like", { p_key: key, p_client: clientId(), p_on: next }).then(function (res) {
         busy = false;
-        if (res.error) { liked = !next; count = Math.max(0, count + (next ? -1 : 1)); setLikedLocal(key, !next); paint(); return; }
+        // 서버가 받지 않으면 되돌리고 흔들어 알림
+        if (res.error) { liked = !next; count = Math.max(0, count + (next ? -1 : 1)); setLikedLocal(key, !next); paint(); if (global.LitMotion) global.LitMotion.shake(btn); return; }
         if (typeof res.data === "number") { count = res.data; paint(); }
       });
     }

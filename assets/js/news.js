@@ -227,6 +227,10 @@
       var typeOpts = [{ val: "all", label: L("전체", "All"), n: countOf(fYear, "all") }]
         .concat(keys.map(function (k) { return { val: k, label: typeLabel(k), n: countOf(fYear, k) }; }));
       filterEl.innerHTML = tabRow("year", fYear, yearOpts, "") + tabRow("type", fType, typeOpts, "tabs-sub");
+      // 탭 줄을 매번 새로 그리므로, 밑줄 막대는 직전 자리(key 로 기억)에서 출발해 새 자리로 미끄러짐
+      if (global.LitMotion) Array.prototype.forEach.call(filterEl.querySelectorAll(".tabs"), function (row) {
+        global.LitMotion.tabInk(row, { key: "news-" + row.getAttribute("data-row") });
+      });
     }
     filterEl.addEventListener("click", function (e) {
       var tab = e.target.closest(".tab"); if (!tab) return;
@@ -270,8 +274,7 @@
       var el = document.getElementById(id);
       if (!el) return;
       el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ni-flash");
-      setTimeout(function () { el.classList.remove("ni-flash"); }, 2200);
+      if (global.LitMotion) global.LitMotion.flash(el, "ni-flash");
     }
 
     // 카드 클릭 → 확대 모달 (좋아요·수정·삭제·링크 클릭은 제외)
@@ -717,7 +720,9 @@
     function close() {
       newsModal.setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
-      newsModal.querySelector(".nm-article").innerHTML = "";
+      // 글은 사라지는 전환이 끝난 뒤에 비움 (그 사이 다른 글을 열면 취소)
+      function clear() { newsModal.querySelector(".nm-article").innerHTML = ""; }
+      if (global.LitMotion) global.LitMotion.closeThen(newsModal, clear); else clear();
     }
     newsModal.querySelector(".nm-close").addEventListener("click", close);
     newsModal.querySelector(".nm-backdrop").addEventListener("click", close);
@@ -753,6 +758,7 @@
       });
     }
     if (newsPanel) newsPanel.setKey(newsId);
+    clearTimeout(m._closeT);
     m.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
     m.querySelector(".nm-body").scrollTop = 0;
