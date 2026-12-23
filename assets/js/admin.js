@@ -70,16 +70,21 @@
         fr.onerror = reject; fr.readAsDataURL(file);
         return;
       }
-      var img = new Image();
-      img.onload = function () {
-        var scale = Math.min(1, MAXW / img.width);
-        var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
-        var c = document.createElement("canvas"); c.width = w; c.height = h;
-        c.getContext("2d").drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", JPEG_Q).split(",")[1]);
-      };
-      img.onerror = reject;
-      img.src = URL.createObjectURL(file);
+      // HEIC(아이폰 사진)는 브라우저가 읽을 수 있는 형식으로 먼저 바꿈 (heic.js)
+      var ready = window.LitImage ? window.LitImage.prepare(file) : Promise.resolve(file);
+      ready.then(function (blob) {
+        var img = new Image();
+        img.onload = function () {
+          var scale = Math.min(1, MAXW / img.width);
+          var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL("image/jpeg", JPEG_Q).split(",")[1]);
+        };
+        // 예전엔 오류 내용 없이 실패해서 저장 버튼을 눌러도 아무 일도 없는 것처럼 보였음 → 이유를 알려 줌
+        img.onerror = function () { reject(new Error("사진을 읽을 수 없습니다" + (file.name ? " (" + file.name + ")" : "") + ". JPG·PNG·HEIC 파일인지 확인해 주세요.")); };
+        img.src = URL.createObjectURL(blob);
+      }).catch(reject);
     });
   }
 
@@ -383,7 +388,7 @@
       title: function (r) { return r.title || r.image || ""; },
       sub: function (r) { return r.image || ""; },
       fields: [
-        { name: "image", label: "이미지 (넓은 가로형 권장)", type: "image", accept: "image/*",
+        { name: "image", label: "이미지 (넓은 가로형 권장)", type: "image", accept: "image/*,.heic,.heif",
           dir: function () { return "assets/img/hero"; },
           filename: function (file) { return safeName(file.name).replace(/\.\w+$/, "") + ".jpg"; } },
         { name: "title", label: "제목 (한국어)" },
@@ -906,12 +911,12 @@
     if (fd.type === "image") {
       return '<label class="am-field">' + lab +
         (v ? '<span class="am-cur">현재: ' + esc(v) + "</span>" : "") +
-        '<input type="file" accept="image/*" data-name="' + fd.name + '">' +
+        '<input type="file" accept="image/*,.heic,.heif" data-name="' + fd.name + '">' +
         '<input type="hidden" data-name="' + fd.name + '" value="' + esc(v) + '"></label>';
     }
     if (fd.type === "images") {
       return '<label class="am-field">' + lab +
-        '<input type="file" accept="image/*,video/*" multiple data-name="' + fd.name + '"></label>';
+        '<input type="file" accept="image/*,.heic,.heif,video/*" multiple data-name="' + fd.name + '"></label>';
     }
     if (fd.type === "file") {
       return '<label class="am-field">' + lab +

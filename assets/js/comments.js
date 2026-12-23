@@ -34,7 +34,9 @@
   }
   // 첨부 사진: 브라우저에서 리사이즈+JPEG 압축 → data URI (용량 절감)
   function resizeImage(file, maxW, quality) {
-    return new Promise(function (resolve, reject) {
+    // HEIC(아이폰 사진)는 브라우저가 읽을 수 있는 형식으로 먼저 바꿈 (heic.js)
+    var ready = window.LitImage ? window.LitImage.prepare(file) : Promise.resolve(file);
+    return ready.then(function (blob) { return new Promise(function (resolve, reject) {
       var img = new Image();
       img.onload = function () {
         var scale = Math.min(1, maxW / img.width);
@@ -45,8 +47,8 @@
         URL.revokeObjectURL(img.src);
       };
       img.onerror = reject;
-      img.src = URL.createObjectURL(file);
-    });
+      img.src = URL.createObjectURL(blob);
+    }); });
   }
   function fmt(ts) {
     var d = new Date(ts); if (isNaN(d)) return "";
@@ -172,7 +174,7 @@
         '<div class="cf-line">' +
           '<textarea class="cf-body" rows="1" maxlength="2000" placeholder="댓글 달기…" aria-label="댓글"></textarea>' +
           (isNews ? '<button type="button" class="cf-photo" aria-label="사진 첨부" title="사진 첨부">' + ICO_PHOTO + "</button>" +
-                    '<input type="file" class="cf-file" accept="image/*" multiple hidden>' : "") +
+                    '<input type="file" class="cf-file" accept="image/*,.heic,.heif" multiple hidden>' : "") +
           '<button type="submit" class="cf-send" disabled>게시</button>' +
         "</div>" +
         '<p class="cf-msg"></p>' +
@@ -234,7 +236,7 @@
         })).then(function (uris) {
           var added = 0;
           uris.forEach(function (u) { if (u && u.length <= 850000) { pendingImgs.push(u); added++; } });
-          if (!added && !pendingImgs.length) msg.textContent = "이미지를 처리하지 못했어요(JPG/PNG 권장).";
+          if (!added && !pendingImgs.length) msg.textContent = "이미지를 처리하지 못했어요(JPG·PNG·HEIC).";
           else if (msg.textContent === "사진 처리 중…") msg.textContent = "";
           renderPreview();
         });
