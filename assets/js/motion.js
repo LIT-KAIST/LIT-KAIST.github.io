@@ -563,7 +563,7 @@
   (function navPane() {
     var nav = doc.querySelector(".site-header .nav"); if (!nav) return;
     var drops = [].slice.call(nav.querySelectorAll(".dropdown")); if (!drops.length) return;
-    var narrow = global.matchMedia ? global.matchMedia("(max-width: 980px)") : { matches: false };
+    var narrow = global.matchMedia ? global.matchMedia("(max-width: 980px) and (pointer: coarse)") : { matches: false };
     var pane = doc.createElement("i"); pane.className = "nav-pane"; pane.setAttribute("aria-hidden", "true");
     nav.appendChild(pane); nav.classList.add("has-pane");
     var cur = -1, closeT = 0;
@@ -613,7 +613,7 @@
   (function mobileNav() {
     var header = doc.querySelector(".site-header"), nav = header && header.querySelector(".nav"), brand = header && header.querySelector(".brand");
     if (!nav || !brand) { root.classList.remove("js-nav"); return; }   // 버튼을 넣을 수 없는 페이지는 예전처럼 여러 줄 메뉴
-    var narrow = global.matchMedia ? global.matchMedia("(max-width: 980px)") : null;
+    var narrow = global.matchMedia ? global.matchMedia("(max-width: 980px) and (pointer: coarse)") : null;
     var btn = doc.createElement("button"); btn.type = "button"; btn.className = "nav-btn";
     btn.innerHTML = "<i></i><i></i>";
     if (!nav.id) nav.id = "siteNav";
