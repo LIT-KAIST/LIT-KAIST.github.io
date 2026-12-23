@@ -134,13 +134,13 @@ html[lang="en"] .lt-opt:last-child { color: var(--header-active-fg); opacity: 1;
   background: #fff; border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 10px 28px rgba(0,0,0,.10); padding: 6px; margin-top: 0;
   z-index: 30;
-  /* 내려앉기: display 대신 opacity + visibility. 닫힌 동안에는 화면 왼쪽 밖에 둬서(margin-left)
-     보이지 않는 메뉴가 좁은 화면에 가로 스크롤을 만들지 않게 함 — 사라진 뒤에 한 번에 옮김 */
-  opacity: 0; visibility: hidden; transform: translateY(-6px); margin-left: -200vw;
-  transition: opacity var(--d1) ease, transform var(--d2) var(--out), visibility 0s var(--d2), margin-left 0s var(--d2);
+  /* display 대신 opacity + visibility 로 여닫음. 닫힌 동안에는 화면 왼쪽 밖에 둬서(margin-left)
+     보이지 않는 메뉴가 좁은 화면에 가로 스크롤을 만들지 않게 함.
+     여는 움직임은 아래 '드롭다운 판'(motion.js navPane)이 맡고, 스크립트가 없으면 움직임 없이 바로 열림 */
+  opacity: 0; visibility: hidden; margin-left: -200vw;
 }
 .dropdown:hover .dropdown-menu,
-.dropdown:focus-within .dropdown-menu { opacity: 1; visibility: visible; transform: none; margin-left: 0; transition-delay: 0s; }
+.dropdown:focus-within .dropdown-menu { opacity: 1; visibility: visible; margin-left: 0; }
 .dropdown-menu a {
   display: block; padding: 8px 12px; border-radius: 0; color: var(--fg);
   font-size: 14.7px; white-space: nowrap;
@@ -1717,6 +1717,70 @@ html.vt-in .page-head h1 { animation: none; }
   opacity: 0; visibility: hidden; transform: translateY(-6px);
   transition: opacity var(--d1), transform var(--d2) var(--out), visibility 0s var(--d2); }
 .year-bar.on .yb-in { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+/* ---- 드롭다운 판 (motion.js navPane): 메뉴마다 판이 새로 뜨지 않고, 한 장의 판이 옆 메뉴로 미끄러지며 크기가 바뀜 ----
+   각 .dropdown-menu 는 제자리에 그대로 두고(링크 순서·키보드 이동 유지) 바탕만 투명하게 한 뒤, 공용 판(.nav-pane)이 그 뒤에서 움직인다.
+   열린 메뉴는 .is-open(마우스를 올리거나 포커스가 들어오면 스크립트가 붙임). 안의 항목은 이동 방향(--dir)으로 밀려 교체 */
+.nav { position: relative; }
+.nav-pane {
+  position: absolute; left: 0; top: 100%; z-index: 29; width: 0; height: 0; pointer-events: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.10);
+  opacity: 0; visibility: hidden;
+  transition: transform var(--d3) var(--drawer), width var(--d3) var(--drawer), height var(--d3) var(--drawer), opacity var(--d2), visibility 0s var(--d2);
+}
+.nav-pane.open { opacity: 1; visibility: visible; transition-delay: 0s; }
+.nav-pane.snap { transition: opacity var(--d2); }   /* 처음 열릴 때는 미끄러지지 않고 그 자리에서 나타남 */
+.nav.has-pane .dropdown-menu {
+  background: none; border-color: transparent; box-shadow: none;
+  opacity: 0; visibility: hidden; margin-left: -200vw; transform: translateX(calc(var(--dir, 0) * 26px));
+  transition: opacity var(--d2), transform var(--d3) var(--drawer), visibility 0s var(--d2), margin-left 0s var(--d2);
+}
+.nav.has-pane .dropdown.is-open .dropdown-menu { opacity: 1; visibility: visible; margin-left: 0; transform: none; transition-delay: 0s; }
+
+/* ---- 모바일 메뉴 (980px 이하, motion.js mobileNav): 두 줄 버튼이 X 로 바뀌고, 헤더색 면이 버튼 자리에서 원으로 퍼져 화면을 덮은 뒤 메뉴가 차례로 올라옴 ----
+   html.js-nav(theme.js)일 때만 — 스크립트가 없으면 예전처럼 메뉴가 여러 줄로 접힘 */
+.nav-btn { display: none; position: relative; flex: none; align-self: center; width: 44px; height: 44px; margin-right: -10px; padding: 0;
+  border: 0; background: none; color: var(--header-fg); cursor: pointer; }
+.nav-btn i { position: absolute; left: 11px; right: 11px; top: 17px; height: 2px; background: currentColor;
+  transition: transform var(--d3) var(--drawer), top var(--d3) var(--drawer); }
+.nav-btn i + i { top: 25px; }
+.nav-open .nav-btn i { top: 21px; transform: rotate(45deg); }
+.nav-open .nav-btn i + i { transform: rotate(-45deg); }
+.nav-btn:focus-visible { outline: 2px solid var(--header-active-bg); outline-offset: -4px; }
+@media (max-width: 980px) {
+  .js-nav .nav-btn { display: block; }
+  .js-nav .site-header .wrap { flex-wrap: nowrap; min-height: 64px; }
+  .js-nav .nav-pane { display: none; }
+  .js-nav .nav {
+    position: fixed; left: 0; right: 0; bottom: 0; top: var(--nav-top, 64px); z-index: 1;
+    flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; padding: 22px 24px 48px;
+    background: var(--header-bg); color: var(--header-fg); overflow-y: auto; overscroll-behavior: contain;
+    clip-path: circle(0 at var(--nav-x, calc(100% - 32px)) var(--nav-y, -32px)); visibility: hidden;
+    transition: clip-path var(--d4) var(--drawer), visibility 0s var(--d4);
+  }
+  .nav-open .js-nav .nav, .js-nav.nav-open .nav { clip-path: circle(150vmax at var(--nav-x, calc(100% - 32px)) var(--nav-y, -32px)); visibility: visible; transition-delay: 0s; }
+  /* 큰 메뉴 글자 + 그 아래 작은 하위 링크 한 줄 */
+  .js-nav .nav > a, .js-nav .dropdown > a { padding: 7px 0; font-size: 1.55rem; font-weight: 800; letter-spacing: -.015em; }
+  .js-nav .nav > a::before, .js-nav .dropdown > a::before, .js-nav .dropdown > .drop-toggle::after { display: none; }
+  .js-nav .nav a.active { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--header-active-bg); }
+  .js-nav .dropdown { flex-direction: column; align-items: flex-start; }
+  .js-nav .nav .dropdown-menu, .js-nav .nav.has-pane .dropdown-menu {
+    position: static; display: flex; flex-wrap: wrap; gap: 0 18px; min-width: 0; margin: 0 0 6px; padding: 0;
+    background: none; border: 0; box-shadow: none; opacity: 1; visibility: inherit; transform: none; transition: none;
+  }
+  .js-nav .dm-group { display: contents; }
+  .js-nav .dm-group > a:not(.dm-head) { display: none; }
+  .js-nav .nav .dropdown-menu a, .js-nav .nav .dropdown-menu a.active { padding: 4px 0; background: none; box-shadow: none;
+    color: var(--header-fg); opacity: .72; font-size: .98rem; font-weight: 500; }
+  .js-nav .nav .dropdown-menu a.active { opacity: 1; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .js-nav .nav .dropdown-menu a:hover:not(.active) { background: none; opacity: 1; }
+  .js-nav .nav .lang-toggle { margin: 22px 0 0; align-self: flex-start; }
+  /* 항목이 차례로 올라옴 (--i 는 motion.js 가 순서대로 넣음) */
+  .js-nav .nav > * { opacity: 0; transform: translateY(14px); }
+  .js-nav.nav-open .nav > * { opacity: 1; transform: none;
+    transition: opacity var(--d3), transform var(--d4) var(--out); transition-delay: calc(var(--d1) + var(--i, 0) * var(--d1) * .4); }
+  .nav-open .to-top { opacity: 0; pointer-events: none; }
+}
 
 /* ---- 스포트라이트 카드: 남색 면 위 카드에 커서를 따라 빛이 번지고, 테두리는 커서와 가까운 쪽만 밝아짐 ----
    묶음에 .spots, 각 카드에 .spot. 마우스가 있는 기기에서만 반응하고, 터치 화면에서는 가는 테두리만 보임 */

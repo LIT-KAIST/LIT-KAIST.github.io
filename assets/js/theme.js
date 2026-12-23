@@ -67,6 +67,10 @@
     for(var k in V) rs.setProperty(k,V[k]);
     document.documentElement.setAttribute('data-season',season);
   } catch(e){ /* 실패 시 CSS 기본값(남색) 유지 */ }
+  // 좁은 화면의 여닫는 메뉴(motion.js mobileNav)용 표시: 첫 화면부터 접힌 모습으로 그리도록 여기서 미리 붙임.
+  // motion.js 를 불러오지 못했으면 다 불러온 뒤 떼어, 예전처럼 여러 줄 메뉴가 보이게 함
+  document.documentElement.classList.add('js-nav');
+  window.addEventListener('load', function () { if (!window.LitMotion) document.documentElement.classList.remove('js-nav'); });
   // 페이지 전환(View Transitions)으로 들어온 화면이면 표시해 둠 → 큰 제목의 '열릴 때 등장'이 전환과 겹치지 않게 끔(style.css html.vt-in).
   // pagereveal 은 첫 화면을 그리기 전에 오므로 head 에서 미리 들어야 함
   try { window.addEventListener('pagereveal', function (e) { if (e.viewTransition) document.documentElement.classList.add('vt-in'); }); } catch (e2) {}

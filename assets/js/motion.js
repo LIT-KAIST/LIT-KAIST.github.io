@@ -557,6 +557,109 @@
     global.addEventListener("resize", function () { fit(); onScroll(); });
   };
 
+  /* ---- 드롭다운 판 ----
+     한 장의 판(.nav-pane)이 열린 메뉴 뒤로 옮겨 다니며 크기를 바꾼다. 메뉴(.dropdown-menu) 자체는 제자리에 있어
+     링크 순서와 키보드 이동(Tab 으로 들어가면 열림)이 그대로다. 좁은 화면(980px 이하)에서는 모바일 메뉴가 대신함 */
+  (function navPane() {
+    var nav = doc.querySelector(".site-header .nav"); if (!nav) return;
+    var drops = [].slice.call(nav.querySelectorAll(".dropdown")); if (!drops.length) return;
+    var narrow = global.matchMedia ? global.matchMedia("(max-width: 980px)") : { matches: false };
+    var pane = doc.createElement("i"); pane.className = "nav-pane"; pane.setAttribute("aria-hidden", "true");
+    nav.appendChild(pane); nav.classList.add("has-pane");
+    var cur = -1, closeT = 0;
+    function open(i) {
+      clearTimeout(closeT);
+      if (narrow.matches || i === cur) return;
+      var d = drops[i], menu = d.querySelector(".dropdown-menu");
+      if (cur < 0) {                       // 처음 열 때: 미끄러지지 않고 제자리에서 나타남
+        pane.classList.add("snap"); void pane.offsetWidth;
+        global.requestAnimationFrame(function () { global.requestAnimationFrame(function () { pane.classList.remove("snap"); }); });
+      }
+      pane.style.width = menu.offsetWidth + "px"; pane.style.height = menu.offsetHeight + "px";
+      pane.style.transform = "translateX(" + d.offsetLeft + "px)";
+      pane.classList.add("open");
+      drops.forEach(function (x, k) {
+        x.querySelector(".dropdown-menu").style.setProperty("--dir", cur < 0 ? 0 : (k < i ? -1 : 1));   // 왼쪽 메뉴는 왼쪽으로, 오른쪽 메뉴는 오른쪽으로 밀려 나감
+        x.classList.toggle("is-open", k === i);
+      });
+      cur = i;
+    }
+    function close(now) {
+      clearTimeout(closeT);
+      closeT = setTimeout(function () {
+        pane.classList.remove("open");
+        drops.forEach(function (x) { x.classList.remove("is-open"); x.querySelector(".dropdown-menu").style.setProperty("--dir", 0); });
+        cur = -1;
+      }, now ? 0 : 140);
+    }
+    drops.forEach(function (d, i) {
+      d.addEventListener("mouseenter", function () { open(i); });
+      d.addEventListener("mouseleave", function () { close(); });
+      d.addEventListener("focusin", function () { open(i); });
+      d.addEventListener("focusout", function (e) { if (!d.contains(e.relatedTarget)) close(); });
+    });
+    doc.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || cur < 0) return;
+      var d = drops[cur], inMenu = d.querySelector(".dropdown-menu").contains(doc.activeElement);
+      if (inMenu) d.querySelector(".drop-toggle").focus();    // 포커스가 메뉴 안에 있으면 그 메뉴 제목으로 돌려보냄
+      close(true);
+    });
+    global.addEventListener("resize", function () { if (cur >= 0) close(true); });
+  })();
+
+  /* ---- 모바일 메뉴 (980px 이하) ----
+     헤더에 두 줄 버튼을 넣고, 누르면 메뉴(.nav)가 버튼 자리에서 원으로 퍼져 화면을 덮는다.
+     aria-expanded · Esc 닫기 · 포커스 가두기 · 본문 스크롤 잠금 · 언어 전환(메뉴 안에 그대로 있음) */
+  (function mobileNav() {
+    var header = doc.querySelector(".site-header"), nav = header && header.querySelector(".nav"), brand = header && header.querySelector(".brand");
+    if (!nav || !brand) { root.classList.remove("js-nav"); return; }   // 버튼을 넣을 수 없는 페이지는 예전처럼 여러 줄 메뉴
+    var narrow = global.matchMedia ? global.matchMedia("(max-width: 980px)") : null;
+    var btn = doc.createElement("button"); btn.type = "button"; btn.className = "nav-btn";
+    btn.innerHTML = "<i></i><i></i>";
+    if (!nav.id) nav.id = "siteNav";
+    btn.setAttribute("aria-controls", nav.id); btn.setAttribute("aria-expanded", "false");
+    brand.parentNode.insertBefore(btn, brand.nextSibling);
+    root.classList.add("js-nav");
+    [].forEach.call(nav.children, function (el, i) { el.style.setProperty("--i", i); });
+    var isOpen = false, prevOverflow = "";
+    function label() { btn.setAttribute("aria-label", isOpen ? M.t("메뉴 닫기", "Close menu") : M.t("메뉴 열기", "Open menu")); }
+    function place() {                      // 메뉴 면의 위치(헤더 바로 아래)와 원이 퍼지는 중심(버튼)
+      var hb = header.getBoundingClientRect().bottom, r = btn.getBoundingClientRect();
+      nav.style.setProperty("--nav-top", Math.max(0, hb) + "px");
+      nav.style.setProperty("--nav-x", (r.left + r.width / 2) + "px");
+      nav.style.setProperty("--nav-y", (r.top + r.height / 2 - hb) + "px");
+    }
+    function set(open, keepFocus) {
+      if (open === isOpen) return;
+      isOpen = open;
+      if (open) { place(); prevOverflow = doc.body.style.overflow; doc.body.style.overflow = "hidden"; nav.scrollTop = 0; }
+      else doc.body.style.overflow = prevOverflow;
+      root.classList.toggle("nav-open", open);
+      btn.setAttribute("aria-expanded", String(open)); label();
+      if (!open && !keepFocus) btn.focus();
+    }
+    function items() {
+      return [btn].concat([].filter.call(nav.querySelectorAll("a[href], button"), function (el) { return el.getClientRects().length > 0; }));
+    }
+    label(); doc.addEventListener("lit:lang", label);
+    doc.addEventListener("DOMContentLoaded", label);   // i18n.js 가 뒤에 실행되므로, 저장된 언어가 정해진 뒤 한 번 더
+    btn.addEventListener("click", function () { set(!isOpen, true); });
+    nav.addEventListener("click", function (e) { if (isOpen && e.target.closest("a[href]")) set(false, true); });   // 링크를 누르면 닫고 이동
+    doc.addEventListener("keydown", function (e) {
+      if (!isOpen) return;
+      if (e.key === "Escape") { e.preventDefault(); set(false); return; }
+      if (e.key !== "Tab") return;
+      var list = items(), firstEl = list[0], lastEl = list[list.length - 1], a = doc.activeElement;
+      if (list.indexOf(a) < 0) { e.preventDefault(); firstEl.focus(); }
+      else if (e.shiftKey && a === firstEl) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && a === lastEl) { e.preventDefault(); firstEl.focus(); }
+    });
+    function onMq() { if (isOpen && narrow && !narrow.matches) set(false, true); }
+    if (narrow) { if (narrow.addEventListener) narrow.addEventListener("change", onMq); else if (narrow.addListener) narrow.addListener(onMq); }
+    global.addEventListener("resize", function () { if (isOpen) place(); });
+    global.addEventListener("pageshow", function (e) { if (e.persisted) set(false, true); });
+  })();
+
   /* ---- 스포트라이트 카드: .spots 묶음 위에서 커서 위치를 각 .spot 에 알려 줌 (마우스가 있는 기기에서만) ---- */
   if (global.matchMedia && global.matchMedia("(hover: hover) and (pointer: fine)").matches && !M.reduced()) {
     doc.addEventListener("pointermove", function (e) {
