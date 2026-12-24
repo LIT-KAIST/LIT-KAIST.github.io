@@ -1588,7 +1588,9 @@ html[lang="en"] .i2-goal-text { font-size: 1rem; }
 
 /* 움직임 줄이기: 토큰을 0 으로 덮어 위의 전환·애니메이션을 한 번에 끔 (motion.js 도 이 값을 읽음) */
 @media (prefers-reduced-motion: reduce) {
-  :root { --d1: 0ms; --d2: 0ms; --d3: 0ms; --d4: 0ms; }
+  /* 움직임 줄이기: 큰 움직임(--d3·--d4 를 쓰는 이동·변형·등장)만 끄고, 짧은 반응(--d1·--d2: 호버·색·밑줄 등)은 그대로 둔다.
+     가벼운 것 중 긴 시간을 쓰는 것(밑줄 교체·글자 굴림·숫자 세기·좋아요)은 각자 시간을 따로 줌 */
+  :root { --d3: 0ms; --d4: 0ms; }
   .pub.pat-flash, .i2-sub.is-flash, .news-item.ni-flash, .mk { animation: none; background-color: color-mix(in srgb, var(--mk, var(--accent)) 14%, transparent); }
   .pub.pat-flash::after, .i2-sub.is-flash::after, .news-item.ni-flash::after { animation: none; transform: scaleY(1); }
   .shake, .arr.go .arr-ico, .sub-m.busy .sm-sp, .tk-sp, .tk-ck path { animation: none; }
@@ -1816,13 +1818,13 @@ html.vt-in .page-head h1 { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .f-links a:hover, .pub-meta a.link:hover, .pm-link:hover > span, .i2-link:hover > span,
-  .f-links a:focus-visible, .pub-meta a.link:focus-visible, .pm-link:focus-visible > span, .i2-link:focus-visible > span { animation: none; }
-  .site-header::after, .nav-bar { display: none; }
+  .f-links a:focus-visible, .pub-meta a.link:focus-visible, .pm-link:focus-visible > span, .i2-link:focus-visible > span { animation-duration: .52s; }
+  .nav-bar { display: none; }
   .page-head h1, .rise, .stg, .sk > i { animation: none; }
   .img-ld { filter: none; transform: none; }
   .cur-w { opacity: 1; }
   .cur, .cur > img, .cur > video { clip-path: none; transform: none; }
-  .spot::before { display: none; }
+  .spot::before { transition-duration: .32s; }
 }
 
 /* ==========================================================================

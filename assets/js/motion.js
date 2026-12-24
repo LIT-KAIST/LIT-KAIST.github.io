@@ -19,8 +19,8 @@
     try { return global.getComputedStyle(root).getPropertyValue("--" + name).trim(); } catch (e) { return ""; }
   }
   // 토큰 시간(ms). mult 로 배수를 줄 수 있음: ms("d4", 2)
+  // 움직임 줄이기에서는 CSS 가 --d3·--d4 를 0 으로 두므로 큰 움직임은 0, 짧은 반응(--d1·--d2)은 그대로 나옴
   function ms(name, mult) {
-    if (reduced()) return 0;
     var raw = token(name), v = parseFloat(raw);
     if (isNaN(v)) v = FALLBACK[name] || 0;
     else if (/[0-9.]s$/.test(raw) && !/ms$/.test(raw)) v *= 1000;
@@ -384,8 +384,8 @@
      세는 동안 다른 코드가 값을 바꾸면(검색으로 개수가 바뀌는 등) 바로 멈추고 그 값을 둠 */
   function countEl(el) {
     var m = /^(\d{1,6})(\D{0,2})$/.exec((el.textContent || "").trim());
-    if (!m || M.reduced() || !+m[1]) return;
-    var to = +m[1], suf = m[2], dur = M.ms("d4", 2.1), t0 = 0, last = null;
+    if (!m || !+m[1]) return;
+    var to = +m[1], suf = m[2], dur = M.ms("d4", 2.1) || 1100, t0 = 0, last = null;   // 가벼운 움직임: 움직임 줄이기에서도 셈
     var w = el.getBoundingClientRect().width;
     el.classList.add("cnt-run"); el.style.minWidth = w + "px";
     function done() { el.classList.remove("cnt-run"); el.style.minWidth = ""; }
@@ -520,8 +520,8 @@
       var dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
       var end = global.innerHeight + global.pageYOffset >= root.scrollHeight - 1;
       if (!((dy > 0 && end) || pull > 0) || blocked(e)) return;
-      if (M.bounce(dy)) e.preventDefault();
-    }, { passive: false });
+      M.bounce(dy);
+    }, { passive: true });   // passive: 휠 스크롤이 스크립트를 기다리지 않게(Windows 에서 스크롤이 끊기던 원인). 바닥에서는 어차피 더 내려갈 곳이 없어 막을 필요가 없음
   })();
 
   /* ---- 연도 띠 고정 + 숫자 굴림 (논문·특허 목록) ----
@@ -778,7 +778,7 @@
   };
 
   /* ---- 스포트라이트 카드: .spots 묶음 위에서 커서 위치를 각 .spot 에 알려 줌 (마우스가 있는 기기에서만) ---- */
-  if (global.matchMedia && global.matchMedia("(hover: hover) and (pointer: fine)").matches && !M.reduced()) {
+  if (global.matchMedia && global.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     doc.addEventListener("pointermove", function (e) {
       if (e.pointerType === "touch" || !e.target.closest) return;
       var g = e.target.closest(".spots"); if (!g) return;

@@ -412,17 +412,17 @@
     }
     // 선 터짐: 켤 때만. 하트가 살짝 튕기고, 둘레로 짧은 선 여섯 개가 퍼졌다 사라짐
     function burst() {
-      var M = global.LitMotion; if (!M || M.reduced() || !btn.animate) return;
+      var M = global.LitMotion; if (!M || !btn.animate) return;   // 가벼운 반응: 움직임 줄이기에서도 나옴
       var ic = btn.querySelector("svg, .like-ic");
       if (ic) ic.animate([{ transform: "scale(.8)" }, { transform: "scale(1.25)", offset: 0.5 }, { transform: "none" }],
-        { duration: M.ms("d3"), easing: M.ease("spring") });
+        { duration: M.ms("d3") || 320, easing: M.ease("spring") });
       // 선 8개는 버튼을 감싼 래퍼(.lkw)에 붙임 — 처음 터질 때 한 번 감쌈
       var w = btn.parentNode;
       if (!w || !w.classList || !w.classList.contains("lkw")) {
         w = document.createElement("span"); w.className = "lkw";
         btn.parentNode.insertBefore(w, btn); w.appendChild(btn);
       }
-      var dur = M.ms("d4", 1.25);
+      var dur = M.ms("d4", 1.25) || 650;
       for (var i = 0; i < 8; i++) (function (i) {
         var l = document.createElement("i"); w.appendChild(l);
         var a = "rotate(" + i * 45 + "deg) ";
