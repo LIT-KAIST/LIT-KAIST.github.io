@@ -24,6 +24,7 @@ KAIST 정보전송연구실(LIT) 웹사이트입니다. **빌드 도구 없이 �
 | `center/` | **I²SAC 센터 사이트 이전 준비본** — 독립 사이트로 옮길 때 폴더 안 파일을 새 저장소에 그대로 올림 (`lit.kaist.ac.kr/center/` 미리보기, 검색 제외). 자세한 순서는 `center/README.md` | `center/data/i2sac_members.csv` (LIT 쪽과 따로 관리) |
 | `contact.html` | 연락처·오시는 길·모집 안내 (지도) | HTML 직접 작성 |
 | `admin.html` | 관리자 (토큰 기반 데이터 편집) | — |
+| `admin2.html` | 새 관리 화면 — 대시보드 · 3단 입력 · 방문자 분석 (검토 중, 아래 참고) | `data/visitors.json`, `data/search_console.json` |
 
 **상단 메뉴**: Home · About · People▾ · Publications▾ · Projects · **Activities▾**(Seminar/News/Album) · **I²SAC▾** · Contact
 (메뉴를 줄이기 위해 News·Album·Seminar는 **Activities** 드롭다운으로 묶여 있습니다.)
@@ -44,6 +45,32 @@ data/   CSV/MD (사실상의 DB)
 ```
 
 ---
+
+## 새 관리 화면 (`admin2.html`) — 검토 중
+
+기존 `admin.html` 과 **같은 저장 기능**(`assets/js/admin.js`)을 쓰면서 화면만 새로 짠 관리자입니다. 둘 다 그대로 쓸 수 있습니다.
+
+- **대시보드**: 요약 숫자 · 요약 표(건수 · 수정일 · 확인할 것) · 바로 쓰기 · **손볼 것**(초안, 날짜 지난 '예정' 논문, Early access, 출원 중 특허, 링크 없는 등록 특허, 현 소속 빈칸, 곧 끝나는 과제를 데이터에서 자동으로 찾음) · 최근 변경 · 자동 작업의 마지막 실행 결과
+- **목록 | 입력 | 미리보기 3단 화면**: 입력 칸을 구획으로 나누고, 영문 칸은 접어 둠(비우면 자동 번역). 오른쪽에 사이트 표시 미리보기 · 바뀐 칸 · 저장 버튼
+- **DOI 로 채우기**: 논문 입력 화면에서 DOI 를 넣으면 Crossref 에서 제목 · 저널(학회) · 날짜 · 권 · 호 · 쪽수 · 저자를 가져옴
+- **저장 진행 표시**: 저장됨 → 사이트 반영됨(사이트의 파일이 실제로 바뀌었는지 10초마다 확인)
+- **작성 중 자동 보관**: 저장하지 않고 닫은 내용은 이 브라우저에 14일간 남아, 같은 항목을 다시 열면 복원할 수 있음(저자 · 사진 제외)
+- 파일: `admin2.html`, `assets/js/admin2.js`, `assets/css/admin2.css`. `admin.js` 에는 새 화면이 듣는 알림(`adm:*` 이벤트)과 `Admin.select` 등 몇 개 함수만 더했고, 기존 화면의 동작은 그대로입니다.
+
+### 방문자 분석 연결하기 (한 번만)
+
+`admin2.html` → **방문자 분석**은 `data/visitors.json` · `data/search_console.json` 을 읽습니다. 두 파일은 GitHub Actions(`.github/workflows/visitors.yml`, 매일 06:00)가 만들며, 아래 값을 넣기 전에는 아무 일도 하지 않습니다.
+
+1. **GoatCounter 가입** — <https://www.goatcounter.com> 에서 사이트 코드(예: `lit-kaist`)를 만듭니다. (쿠키를 쓰지 않아 동의 배너가 필요 없음)
+2. **방문 기록 시작** — `assets/js/analytics.js` 맨 위 `GOATCOUNTER_CODE = ""` 에 코드를 적고 올립니다. 모든 HTML 의 `analytics.js?v=` 값도 함께 올려 주세요.
+3. **집계 연결** — GoatCounter [사용자 이름] → API 에서 토큰을 만들고, GitHub 저장소 Settings → Secrets and variables → Actions 에
+   - Variables: `GOATCOUNTER_CODE` = 사이트 코드
+   - Secrets: `GOATCOUNTER_TOKEN` = 그 토큰
+4. **(선택) 검색어** — Google Cloud 에서 서비스 계정을 만들고 JSON 키를 받아 Secrets 에 `GSC_SERVICE_ACCOUNT` 로 넣은 뒤, 그 계정의 이메일을 Search Console → 설정 → 사용자 및 권한에 '제한됨'으로 추가합니다. 도메인 속성이면 Variables 에 `GSC_SITE` = `sc-domain:lit.kaist.ac.kr`.
+5. Actions 탭 → **Collect visitor statistics** → Run workflow 로 바로 한 번 돌려 볼 수 있습니다.
+
+> 참고: `data/visitors.json` · `data/search_console.json` 은 다른 데이터 파일처럼 사이트 주소로 누구나 열어 볼 수 있습니다(합계 숫자만 있고 개인 정보는 없음). 숨기고 싶으면 연결하지 말고 GoatCounter 화면에서 직접 보세요.
+> 두 스크립트(`.github/scripts/fetch_visitors.py`, `fetch_search_console.py`)는 실제 계정 없이 작성돼, 처음 실행할 때 Actions 로그로 결과를 한 번 확인해 주세요.
 
 ## 2. 관리자 페이지로 수정하기 (권장)
 

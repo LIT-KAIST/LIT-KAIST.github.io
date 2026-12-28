@@ -1,0 +1,58 @@
+name: Collect visitor statistics
+
+# 관리자 화면의 '방문자 분석'이 읽는 data/visitors.json · data/search_console.json 을 매일 새로 만듦.
+# GoatCounter(방문 기록)와 Search Console(검색어) 값은 저장소 Secrets/Variables 에서 읽고,
+# 값이 없는 쪽은 조용히 건너뜀 → 연결하기 전에는 아무 일도 하지 않음. (.github/scripts/fetch_*.py 참고)
+on:
+  schedule:
+    - cron: '0 21 * * *'   # 매일 06:00 KST
+  workflow_dispatch: {}    # Actions 탭에서 수동 실행 가능
+
+permissions:
+  contents: write
+  pages: write             # 커밋 후 GitHub Pages 재빌드 요청용
+
+concurrency:
+  group: visitors
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: GoatCounter → data/visitors.json
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: python .github/scripts/fetch_visitors.py
+      - name: Search Console → data/search_console.json
+        env:
+          GSC_SERVICE_ACCOUNT: ${{ secrets.GSC_SERVICE_ACCOUNT }}
+          GSC_SITE: ${{ vars.GSC_SITE }}
+        run: |
+          if [ -n "$GSC_SERVICE_ACCOUNT" ]; then pip install --quiet google-auth requests; fi
+          python .github/scripts/fetch_search_console.py
+      - name: Commit changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A data/visitors.json data/search_console.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update visitor statistics [skip ci]"
+          git pull --rebase origin main   # 실행 중에 admin 이 커밋했을 때 대비
+          git push
+          # 봇(GITHUB_TOKEN) 커밋은 Pages 자동 빌드가 안 될 수 있어 명시적으로 요청 (실패해도 무시)
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds" || true

@@ -1,0 +1,764 @@
+/* ==========================================================================
+   LIT 관리자 — 새 관리 화면 (admin2.html 전용)
+   저장·업로드·저자/학회 위젯 등 실제 편집 기능은 기존 admin.js 를 그대로 씁니다.
+   이 파일은 그 위에 얹는 틀입니다:
+     · 왼쪽 메뉴 + 대시보드(요약 숫자 · 요약 표 · 손볼 것 · 최근 변경 · 자동 작업)
+     · 목록 | 입력 | 미리보기·저장 3단 화면, 입력 칸 구획 나누기
+     · DOI 로 채우기, 작성 중 자동 보관, 바뀐 칸 보기, 저장 → 사이트 반영 진행 표시
+     · 방문자 분석 (data/visitors.json · data/search_console.json — GitHub Actions 가 채움)
+   ========================================================================== */
+(function (W) {
+  "use strict";
+  var A = W.Admin, P = W.Pubs, D = document;
+  function $(id) { return D.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function g(r, k) { return String((r && r[k]) || "").trim(); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function hm(t) { var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function md(t) { var d = new Date(t); return pad(d.getMonth() + 1) + "." + pad(d.getDate()); }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+  function on(el, ev, fn) { if (el) el.addEventListener(ev, fn); }
+
+  /* ---------------- 메뉴 ---------------- */
+  var PUB = { journal: "저널 논문", conference: "학회 논문", patent: "특허" };
+  var NAV = [
+    { g: "개요", items: [{ id: "dash", label: "대시보드" }, { id: "visit", label: "방문자 분석" }] },
+    { g: "사람", items: [{ key: "faculty", label: "지도교수" }, { key: "members", label: "재학생", cnt: ["people_members"] }, { key: "alumni", label: "졸업생", cnt: ["people_alumni"] }] },
+    { g: "성과", items: [
+      { key: "publications", kind: "journal", label: PUB.journal, cnt: ["journal_international", "journal_domestic"] },
+      { key: "publications", kind: "conference", label: PUB.conference, cnt: ["conference_international", "conference_domestic"] },
+      { key: "publications", kind: "patent", label: PUB.patent, cnt: ["patent_domestic", "patent_international"] }] },
+    { g: "소식", items: [{ key: "news", label: "News", cnt: ["news"] }, { key: "album", label: "Album", cnt: ["album"] }] },
+    { g: "연구", items: [{ key: "projects_current", label: "진행 중 과제", cnt: ["projects_current"] }, { key: "projects_past", label: "완료 과제", cnt: ["projects_past"] },
+      { key: "seminars", label: "세미나", cnt: ["seminars"] }, { key: "seminar_weeks", label: "세미나 주차" }, { key: "i2sac", label: "I²SAC 연구원", cnt: ["i2sac_members"] }] },
+    { g: "사이트 설정", items: [{ key: "hero", label: "홈 슬라이드", cnt: ["hero"] }, { key: "site_text", label: "소개 문구" }, { key: "highlights", label: "대표 성과 (자동)" },
+      { key: "contact", label: "연락처 · 모집" }, { key: "mail", label: "메일 알림" }] }
+  ];
+  function routeOf(it) { return it.id || ("c/" + it.key + (it.kind ? "/" + it.kind + (it.kind === "patent" ? "_domestic" : "_international") : "")); }
+  function itemOf(route) {
+    var p = route.split("/"), hit = null;
+    NAV.forEach(function (grp) { grp.items.forEach(function (it) {
+      if (it.id && it.id === route) hit = it;
+      else if (!it.id && p[0] === "c" && it.key === p[1] && (!it.kind || (p[2] || "").indexOf(it.kind + "_") === 0)) hit = it;
+    }); });
+    return hit;
+  }
+  function buildNav() {
+    $("a2Nav").innerHTML =
+      '<div class="a2-brand"><b>LIT 관리자</b><a href="index.html" target="_blank" rel="noopener">사이트 열기 · lit.kaist.ac.kr</a></div>' +
+      NAV.map(function (grp) {
+        return '<div class="a2-grp"><span>' + esc(grp.g) + "</span>" + grp.items.map(function (it) {
+          return '<button type="button" class="a2-it" data-route="' + esc(routeOf(it)) + '"><span>' + esc(it.label) + "</span><i></i></button>";
+        }).join("") + "</div>";
+      }).join("") + '<div class="a2-tok" id="a2Tok"></div>';
+    on($("a2Nav"), "click", function (e) {
+      var b = e.target.closest && e.target.closest(".a2-it");
+      if (b) go(b.getAttribute("data-route"));
+    });
+  }
+  function navCounts() {
+    Array.prototype.forEach.call(D.querySelectorAll(".a2-it"), function (b) {
+      var it = itemOf(b.getAttribute("data-route"));
+      if (!it || !it.cnt) return;
+      var n = 0, ok = true;
+      it.cnt.forEach(function (f) { if (DATA[f]) n += DATA[f].length; else ok = false; });
+      b.querySelector("i").textContent = ok ? n : "";
+    });
+  }
+
+  /* ---------------- 화면 전환 ---------------- */
+  var route = "", pendingChip = null, pendingQuery = "", pendingNew = false;
+  function go(r, opt) {
+    opt = opt || {};
+    pendingChip = opt.chip || null; pendingQuery = opt.q || ""; pendingNew = !!opt.open;
+    if (("#" + r) === W.location.hash) show(r); else W.location.hash = r;
+  }
+  function show(r) {
+    if (!itemOf(r)) r = "dash";
+    route = r;
+    var it = itemOf(r), p = r.split("/");
+    Array.prototype.forEach.call(D.querySelectorAll(".a2-it"), function (b) { b.classList.toggle("on", itemOf(b.getAttribute("data-route")) === it); });
+    $("a2Dash").hidden = r !== "dash"; $("a2Visit").hidden = r !== "visit"; $("a2Coll").hidden = p[0] !== "c";
+    $("a2").setAttribute("data-key", p[0] === "c" ? p[1] : r);
+    if (r === "dash") renderDash();
+    else if (r === "visit") renderVisit();
+    else showColl(it, p[1], p[2]);
+    W.scrollTo(0, 0);
+  }
+  on(W, "hashchange", function () { show(W.location.hash.replace(/^#/, "")); });
+
+  /* ---------------- 목록 화면 ---------------- */
+  var curChip = 0;
+  function showColl(it, key, target) {
+    var col = A.collections[key] || {};
+    $("a2CollKick").textContent = groupOf(it) + (it.kind ? " · " + (/_domestic$/.test(target) ? "국내" : "국제") : "");
+    $("a2CollTitle").textContent = it.label;
+    $("a2New").hidden = !!(col.singleton || col.readonly);
+    $("a2New").textContent = it.kind === "patent" ? "새 출원 추가" : "새로 추가";
+    curChip = 0;
+    A.close();
+    A.select(key, target);
+    if (pendingQuery) { var f = $("admFilter"); f.value = pendingQuery; f.dispatchEvent(new Event("input")); pendingQuery = ""; }
+    renderChips();
+    if (pendingNew) { pendingNew = false; if (A.token()) A.openNew(); else W.alert("먼저 왼쪽 아래에 GitHub 토큰을 저장하세요."); }
+  }
+  function groupOf(it) { var n = ""; NAV.forEach(function (grp) { if (grp.items.indexOf(it) >= 0) n = grp.g; }); return n; }
+  function isReg(r) { return !!g(r, "reg_no"); }
+  function stat(r) { var s = g(r, "status").toLowerCase(); return (s === "" || s === "published") ? "publish" : s; }
+  // 화면별 빠른 걸러 보기 — id 는 대시보드의 '손볼 것'에서 바로 넘어올 때 씀
+  function chipsFor(key, target) {
+    var c = [{ label: "전체", fn: null }];
+    if (key === "publications" && /^patent_/.test(target || "")) c.push(
+      { id: "pending", label: "출원 중", fn: function (r) { return !isReg(r); } },
+      { id: "reg", label: "등록", fn: isReg },
+      { id: "nolink", label: "등록 · 링크 없음", fn: function (r) { return isReg(r) && !g(r, "url"); } });
+    else if (key === "publications") c.push(
+      { id: "early", label: "Early access", fn: function (r) { return stat(r) === "early access"; } },
+      { id: "forth", label: "게재 · 발표 예정", fn: function (r) { return stat(r) === "forthcoming"; } },
+      { id: "stale", label: "예정인데 날짜 지남", fn: function (r) { return stat(r) === "forthcoming" && g(r, "date") && g(r, "date").slice(0, 10) < today(); } });
+    else if (key === "album" || key === "news") c.push({ id: "draft", label: "초안", fn: function (r) { return g(r, "status") !== "publish"; } });
+    else if (key === "alumni") c.push({ id: "nopos", label: "현 소속 빈칸", fn: function (r) { return !g(r, "current_position"); } });
+    return c;
+  }
+  function renderChips() {
+    var p = route.split("/"), it = itemOf(route), st = A.state(), rows = st.rows || [];
+    if (p[0] !== "c") return;
+    var chips = chipsFor(p[1], st.target), html = "";
+    if (pendingChip) { chips.forEach(function (c, i) { if (c.id === pendingChip) curChip = i; }); }
+    if (it && it.kind) {
+      var dom = /_domestic$/.test(st.target || "");
+      html += '<button type="button" class="a2-btn sm' + (dom ? "" : " on") + '" data-scope="' + it.kind + '_international">국제</button>' +
+              '<button type="button" class="a2-btn sm' + (dom ? " on" : "") + '" data-scope="' + it.kind + '_domestic">국내</button><span style="width:10px"></span>';
+    }
+    if (chips.length > 1) html += chips.map(function (c, i) {
+      var n = c.fn ? rows.filter(c.fn).length : rows.length;
+      return '<button type="button" class="a2-btn sm' + (i === curChip ? " on" : "") + '" data-chip="' + i + '">' + esc(c.label) + " " + n + "</button>";
+    }).join("");
+    $("a2Chips").innerHTML = html;
+    $("a2Chips").hidden = !html;
+    if (pendingChip && rows.length) { pendingChip = null; A.setRowFilter(chips[curChip].fn); }
+  }
+  on(D, "click", function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    var sc = t.closest("[data-scope]"), ch = t.closest("[data-chip]"), main = t.closest(".adm-row-main");
+    if (sc) { go("c/publications/" + sc.getAttribute("data-scope")); return; }
+    if (ch) {
+      curChip = parseInt(ch.getAttribute("data-chip"), 10) || 0;
+      A.setRowFilter(chipsFor(route.split("/")[1], A.state().target)[curChip].fn);
+      return;
+    }
+    if (main && !t.closest("a")) { var eb = main.parentNode.querySelector('[data-act="edit"]'); if (eb) eb.click(); }
+  });
+  on(D, "adm:list", function () { renderChips(); markCurrent(); });
+  function markCurrent() {
+    var id = formOpen ? A.state().editingId : null;
+    Array.prototype.forEach.call(D.querySelectorAll("#admList .adm-row"), function (row) {
+      var eb = row.querySelector('[data-act="edit"]');
+      row.classList.toggle("a2-cur", !!(id && eb && eb.getAttribute("data-id") === id));
+    });
+  }
+
+  /* ---------------- 입력 칸 구획 ---------------- */
+  // 칸 이름으로 구획을 나눔. 여기 없는 칸은 '그 밖'으로 모임. row: 한 줄에 나란히 놓을 칸
+  var S_PUB = [
+    { t: "기본 정보", f: ["title", "journal", "booktitle"], row: ["date", "status"] },
+    { t: "저자", f: ["author"] },
+    { t: "권 · 호 · 쪽수", hint: "Early access 면 비워 둬도 됩니다", rowFirst: 1, row: ["volume", "number", "pages"], f: ["doi"] },
+    { t: "그 밖", f: ["note", "abstract"], rest: true },
+    { t: "저장할 때 함께 할 일", f: ["__makenews"] }];
+  var S_PAT = [
+    { t: "등록", hint: "등록되면 이 두 칸만 채우면 '출원'에서 '등록' 목록으로 옮겨집니다", row: ["reg_no", "reg_date"] },
+    { t: "출원 정보", f: ["title", "author"], row: ["country", "app_no", "app_date"] },
+    { t: "관련 출원과 링크", hint: "비워 둬도 됩니다", f: ["family", "url", "산단외"] },
+    { t: "관리용 메모", f: ["note", "abstract"], rest: true }];
+  var SECTIONS = {
+    members: [{ t: "기본", rowFirst: 1, row: ["name_korean", "name_english"], f: ["직함", "학위", "랩장", "관심분야"] }, { t: "연락처와 링크", f: ["email"], row: ["homepage", "scholar", "github", "cv"] }, { t: "사진", f: ["photo_path", "photo_face", "photo_focus"], rest: true }],
+    alumni: [{ t: "기본", rowFirst: 1, row: ["name_korean", "name_english"], f: ["직함", "학위", "current_position", "졸업논문"] }, { t: "연락처와 링크", f: ["email"], row: ["homepage", "scholar"] }, { t: "사진", f: ["photo_path", "photo_face"], rest: true }],
+    news: [{ t: "제목과 분류", f: ["title", "title_en"], row: ["forum", "status"] }, { t: "본문", f: ["content", "content_en"] }, { t: "사진과 앨범", hint: "없어도 됩니다", f: ["image", "album", "links"], rest: true }],
+    album: [{ t: "사진 · 영상", f: ["images", "__thumbpick"] }, { t: "제목과 날짜", f: ["title", "title_en"], row: ["date", "status"] }, { t: "설명", f: ["content", "content_en"], rest: true }],
+    projects_current: [{ t: "과제", f: ["과제명", "과제명_en", "지원기관"], row: ["유형", "시작", "종료", "종료연도"] }, { t: "역할과 소개", f: ["역할", "역할_en", "소개", "소개_en"] }, { t: "상세 페이지", f: ["slug", "본문_ko", "본문_en"], rest: true }]
+  };
+  function sectionsFor(key, target) {
+    if (key === "publications") {
+      if (/^patent_/.test(target || "")) return S_PAT;
+      // 저널 화면에서는 학술대회 칸을, 학회 화면에서는 저널 칸을 '그 밖'으로 내림
+      var conf = /^conference_/.test(target || ""), s0 = S_PUB.slice();
+      s0[0] = { t: "기본 정보", f: ["title", conf ? "booktitle" : "journal"], row: ["date", "status"] };
+      s0[3] = { t: "그 밖", f: [conf ? "journal" : "booktitle", "note", "abstract"], rest: true, min: true };
+      return s0;
+    }
+    return SECTIONS[key] || null;
+  }
+  function fieldEl(form, name) {
+    if (name === "__thumbpick") { var tp = form.querySelector(".am-thumbpick"); return tp ? tp.closest(".am-field") : null; }
+    var el = form.querySelector('[data-name="' + name + '"]');
+    return el ? el.closest(".am-field") : null;
+  }
+  function tidyLabel(field) {
+    var sp = field.querySelector(":scope > span:first-child");
+    if (field.classList.contains("am-check")) { var cs = field.querySelector("span"); if (cs) cs.textContent = cs.textContent.replace(/^📰\s*/, ""); return; }
+    if (!sp) return;
+    var t = sp.textContent, i = t.indexOf(" — ");
+    if (i < 0) { var m = t.match(/^(.{2,30}?)\s*\((.+)\)\s*(\*?)$/); if (m && (t.length > 26 || /^(예:|YYYY)/.test(m[2]))) { t = m[1] + (m[3] ? " *" : "") + " — " + m[2]; i = t.indexOf(" — "); } }
+    if (i < 0) return;
+    sp.textContent = t.slice(0, i);
+    var hint = D.createElement("em"); hint.className = "a2-hint"; hint.textContent = t.slice(i + 3);
+    sp.insertAdjacentElement("afterend", hint);
+  }
+  function groupForm(key, target) {
+    var form = $("admForm"), secs = sectionsFor(key, target);
+    Array.prototype.forEach.call(form.querySelectorAll(".am-field"), tidyLabel);
+    var loose = Array.prototype.filter.call(form.children, function (el) { return el.classList.contains("am-field"); });
+    if (!loose.length) return;
+    var known = secs && secs.some(function (s) { return (s.f || []).concat(s.row || []).some(function (nm) { return !!fieldEl(form, nm); }); });
+    if (!known) secs = [{ t: secs ? "입력" : "내용", f: [], rest: true }];   // 구획 정의가 없는 화면 · 등록 처리 같은 짧은 창
+    var used = [], frag = D.createDocumentFragment(), restBox = null, n = 0;
+    secs.forEach(function (s) {
+      var box = D.createElement("section"); box.className = "a2-fsec";
+      var body = [];
+      (s.f || []).forEach(function (nm) { var el = fieldEl(form, nm); if (el && used.indexOf(el) < 0) { used.push(el); body.push(el); } });
+      var rowEls = [];
+      (s.row || []).forEach(function (nm) { var el = fieldEl(form, nm); if (el && used.indexOf(el) < 0) { used.push(el); rowEls.push(el); } });
+      if (!body.length && !rowEls.length && !s.rest) return;
+      n++;
+      box.innerHTML = "<h3><i>" + n + "</i>" + esc(s.t) + (s.hint ? "<small>" + esc(s.hint) + "</small>" : "") + "</h3>";
+      // 한국어 칸 바로 뒤의 영문 칸(_en)은 접어 둠 — 비워 두면 자동 번역
+      var en = [], rowFirst = !!s.rowFirst;
+      function addRow() { if (!rowEls.length) return; var r = D.createElement("div"); r.className = "a2-frow"; rowEls.forEach(function (el) { r.appendChild(el); }); box.appendChild(r); }
+      if (rowFirst) addRow();
+      body.forEach(function (el) {
+        var inp = el.querySelector("[data-name]"), nm = inp ? inp.getAttribute("data-name") : "";
+        if (/_en$/.test(nm) && key !== "members" && key !== "alumni") en.push(el); else box.appendChild(el);
+      });
+      if (!rowFirst) addRow();
+      if (en.length) {
+        var det = D.createElement("details"); det.className = "a2-en";
+        var filled = en.some(function (el) { var i2 = el.querySelector("[data-name]"); return i2 && i2.value.trim(); });
+        det.innerHTML = "<summary>영문 — 비워 두면 저장 후 1~3분 안에 자동 번역됩니다" + (filled ? " (입력됨)" : "") + "</summary>";
+        en.forEach(function (el) { det.appendChild(el); });
+        box.appendChild(det);
+      }
+      if (s.rest) restBox = box;
+      if (s.min) box.classList.add("a2-min");
+      frag.appendChild(box);
+    });
+    var left = loose.filter(function (el) { return used.indexOf(el) < 0; });
+    if (left.length) {
+      if (!restBox) { restBox = D.createElement("section"); restBox.className = "a2-fsec"; restBox.innerHTML = "<h3><i>" + (n + 1) + "</i>그 밖</h3>"; frag.appendChild(restBox); }
+      left.forEach(function (el) { restBox.appendChild(el); });
+    }
+    if (restBox && restBox.children.length === 1) restBox.parentNode.removeChild(restBox);   // 제목만 남은 빈 구획
+    form.appendChild(frag);
+    // 구획 번호 다시 매김
+    Array.prototype.forEach.call(form.querySelectorAll(".a2-fsec > h3 > i"), function (i, k) { i.textContent = k + 1; });
+  }
+
+  /* ---------------- 값 읽기 / 쓰기 ---------------- */
+  function fields() {
+    return Array.prototype.filter.call(D.querySelectorAll("#admForm [data-name]"), function (el) { return el.type !== "file"; });
+  }
+  function valOf(el) { return el.type === "checkbox" ? (el.checked ? "Y" : "") : String(el.value || ""); }
+  function snapshot() { var o = {}; fields().forEach(function (el) { o[el.getAttribute("data-name")] = valOf(el); }); return o; }
+  function labelOf(name) {
+    var el = D.querySelector('#admForm [data-name="' + name + '"]'), f = el && el.closest(".am-field"), sp = f && f.querySelector(":scope > span");
+    return sp ? sp.textContent.replace(/\s*\*$/, "") : name;
+  }
+  function setVal(name, v) {
+    var el = D.querySelector('#admForm [data-name="' + name + '"]:not([type=file]):not([type=hidden])');
+    if (!el || v == null || v === "") return false;
+    if (el.type === "checkbox") el.checked = v === "Y"; else el.value = v;
+    el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+
+  /* ---------------- 입력 화면: 열림 / 닫힘 ---------------- */
+  var formOpen = false, base = {}, formCtx = null, baseTimer = 0;
+  on(D, "adm:form", function (e) {
+    formOpen = true; formCtx = e.detail;
+    $("a2Ed").classList.add("open");
+    $("a2SaveBox").hidden = false;
+    var ft = $("admFormTitle"), it0 = itemOf(route);
+    if (ft && it0 && /^(수정|추가) — /.test(ft.textContent)) ft.textContent = it0.label + (it0.kind ? (/_domestic$/.test(formCtx.target || "") ? " · 국내" : " · 국제") : "") + (formCtx.editingId ? " 고치기" : " 새로 쓰기");
+    groupForm(formCtx.key, formCtx.target);
+    var isRealForm = !!D.querySelector("#admForm .a2-fsec");   // 등록 처리 · Alumni 이동 같은 짧은 창은 구획 없음
+    if (isRealForm && formCtx.key === "publications" && !/^patent_/.test(formCtx.target || "")) addDoiBox();
+    base = snapshot();
+    clearTimeout(baseTimer);
+    // 앨범 목록·상세 본문처럼 늦게 채워지는 칸이 '바뀐 칸'으로 잡히지 않게, 손대기 전이면 기준을 한 번 더 잡음
+    touched = false;
+    baseTimer = setTimeout(function () { if (!touched) { base = snapshot(); refreshSide(); } }, 1500);
+    offerDraft();
+    refreshSide(); markCurrent();
+    var fc = $("a2FormCol"); if (fc.getBoundingClientRect().top < 0) fc.scrollIntoView({ block: "start" });
+  });
+  on(D, "adm:close", function () {
+    formOpen = false; formCtx = null;
+    $("a2Ed").classList.remove("open");
+    $("a2PrevBox").hidden = true; $("a2DiffBox").hidden = true; $("a2SaveBox").hidden = true;
+    markCurrent();
+  });
+  var touched = false, sideTimer = 0, draftTimer = 0;
+  function onEdit() {
+    if (!formOpen) return;
+    touched = true;
+    clearTimeout(sideTimer); sideTimer = setTimeout(refreshSide, 150);
+    clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 700);
+  }
+
+  /* ---------------- 오른쪽: 미리보기 · 바뀐 칸 ---------------- */
+  function refreshSide() {
+    if (!formOpen || !formCtx) return;
+    var v = snapshot(), key = formCtx.key, html = "";
+    if (key === "publications" && /^patent_/.test(formCtx.target || "") && v.title != null) {
+      html = "<small>" + (v.reg_no ? "등록 목록 · " + esc((v.reg_date || "").slice(0, 4) || "등록연도") : "출원 목록 · " + esc((v.app_date || "").slice(0, 4) || "출원연도")) + "</small>" +
+        "<b>" + esc(v.title || "발명의 명칭") + "</b><span>" + esc(v.author || "발명자") + "</span>" +
+        "<span>" + (v.reg_no ? "등록 " + esc(v.reg_no) + (v.reg_date ? " (" + esc(v.reg_date) + ") · " : " · ") : "") + "출원 " + esc(v.app_no || "") + (v.app_date ? " (" + esc(v.app_date) + ")" : "") + "</span>";
+    } else if (key === "publications" && v.title != null) {
+      var ven = v.journal || v.booktitle || "", yr = (v.date || "").slice(0, 4), s2 = stat({ status: v.status });
+      html = esc(v.author || "저자") + ", “" + esc(v.title || "제목") + ",” " + (ven ? "<em>" + esc(ven) + "</em>" : "") +
+        (v.volume ? ", vol. " + esc(v.volume) : "") + (v.number ? ", no. " + esc(v.number) : "") + (v.pages ? ", pp. " + esc(v.pages) : "") +
+        (yr ? ", " + esc(yr) : "") + "." + (s2 !== "publish" ? " <span>(" + esc(s2) + ")</span>" : "");
+    } else if ((key === "news" || key === "album") && v.title != null) {
+      html = "<small>" + esc((v.date || today()).slice(0, 10).replace(/-/g, ".")) + (v.forum ? " · " + esc(v.forum) : "") + (v.status && v.status !== "publish" ? " · 초안 (사이트에 안 보임)" : "") + "</small>" +
+        "<b>" + esc(v.title || "제목") + "</b><span>" + esc((v.content || "").slice(0, 140)) + ((v.content || "").length > 140 ? "…" : "") + "</span>";
+    } else if ((key === "members" || key === "alumni") && v.name_english != null) {
+      html = "<b>" + esc(v.name_korean || v.name_english || "이름") + "</b><span>" + esc(v.name_english || "") + "</span><span>" + esc(v["직함"] || "") + (v.current_position ? " · " + esc(v.current_position) : "") + "</span>";
+    }
+    $("a2PrevBox").hidden = !html; $("a2Prev").innerHTML = html;
+    // 바뀐 칸
+    var isNew = !formCtx.editingId, rows = [];
+    Object.keys(v).forEach(function (k) {
+      if (v[k] === (base[k] || "")) return;
+      var cut = function (s) { s = String(s).replace(/\s+/g, " "); return s.length > 60 ? s.slice(0, 60) + "…" : s; };
+      rows.push("<dt>" + esc(cut(labelOf(k)).slice(0, 24)) + "</dt><dd>" + (isNew ? "" : "<s>" + (base[k] ? esc(cut(base[k])) : "비어 있음") + " → </s>") + (v[k] ? esc(cut(v[k])) : "비움") + "</dd>");
+    });
+    $("a2DiffH").textContent = isNew ? "입력한 칸" : "바뀐 칸";
+    $("a2Diff").innerHTML = rows.join("");
+    $("a2DiffBox").hidden = !rows.length;
+  }
+
+  /* ---------------- DOI 로 채우기 (Crossref) ---------------- */
+  function addDoiBox() {
+    var form = $("admForm"), box = D.createElement("div");
+    box.className = "a2-doi";
+    box.innerHTML = '<label for="a2Doi">DOI 로 한 번에 채우기</label><div><input id="a2Doi" type="text" placeholder="10.1109/…  또는 https://doi.org/…" autocomplete="off">' +
+      '<button type="button" id="a2DoiGo">불러오기</button></div><p id="a2DoiMsg">제목 · 저널(학회) · 날짜 · 권 · 호 · 쪽수를 Crossref 에서 가져옵니다.</p>';
+    form.insertBefore(box, form.firstChild);
+    var cur = D.querySelector('#admForm [data-name="doi"]');
+    if (cur && cur.value) $("a2Doi").value = cur.value;
+    on($("a2DoiGo"), "click", fetchDoi);
+    on($("a2Doi"), "keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); fetchDoi(); } });
+  }
+  function doiMsg(t, err) { var m = $("a2DoiMsg"); if (m) { m.textContent = t; m.className = err ? "err" : ""; } }
+  function fetchDoi() {
+    var doi = $("a2Doi").value.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "");
+    if (!/^10\.\d{4,9}\/\S+$/.test(doi)) { doiMsg("DOI 형식이 아닙니다. 예: 10.1109/LCOMM.2026.3757882", true); return; }
+    doiMsg("불러오는 중…");
+    fetch("https://api.crossref.org/works/" + encodeURIComponent(doi))
+      .then(function (r) { if (r.status === 404) throw new Error("Crossref 에 없는 DOI 입니다. 아직 등록 전일 수 있습니다."); if (!r.ok) throw new Error("Crossref 응답 오류 (" + r.status + ")"); return r.json(); })
+      .then(function (j) {
+        var m = j.message || {}, done = [];
+        function first(a) { return (a && a[0]) || ""; }
+        function dateOf(o) { var p = o && o["date-parts"] && o["date-parts"][0]; return p && p[0] ? p[0] + "-" + pad(p[1] || 1) + "-" + pad(p[2] || 1) : ""; }
+        var title = first(m.title).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+        if (setVal("title", title)) done.push("제목");
+        var ven = first(m["container-title"]).replace(/&amp;/g, "&"), isConf = /proceedings/.test(m.type || "") || /^conference_/.test(formCtx.target || "");
+        if (ven && setVal(isConf ? "booktitle" : "journal", ven)) done.push(isConf ? "학회" : "저널");
+        if (setVal("date", dateOf(m["published-print"]) || dateOf(m["published-online"]) || dateOf(m.published) || dateOf(m.issued))) done.push("날짜");
+        if (setVal("volume", m.volume)) done.push("권");
+        if (setVal("number", m.issue)) done.push("호");
+        if (setVal("pages", m.page)) done.push("쪽수");
+        if (setVal("doi", m.DOI || doi)) done.push("DOI");
+        // 저자: 아직 아무도 없을 때만, 기존 '외부 저자' 입력을 그대로 눌러 넣음(약어 규칙 유지)
+        var chips = D.querySelector("#admForm .au-chips"), en = D.querySelector("#admForm .au-en"), add = D.querySelector("#admForm .au-addbtn");
+        if (chips && !chips.children.length && en && add && m.author && m.author.length) {
+          var sx = W.scrollX, sy = W.scrollY;
+          m.author.forEach(function (a) {
+            var nm = [a.given, a.family].filter(Boolean).join(" ").trim(); if (!nm) return;
+            en.value = nm; en.dispatchEvent(new Event("input", { bubbles: true })); add.click();
+          });
+          if (D.activeElement && D.activeElement.blur) D.activeElement.blur();
+          W.scrollTo(sx, sy);   // 저자 칸으로 화면이 끌려 내려가지 않게
+          done.push("저자 " + m.author.length + "명");
+        }
+        doiMsg(done.length ? done.join(" · ") + " 을(를) 채웠습니다. 저자 순서와 이름을 확인하세요." : "가져올 수 있는 값이 없습니다.", !done.length);
+        onEdit();
+      })
+      .catch(function (e) { doiMsg(e.message || "불러오지 못했습니다.", true); });
+  }
+
+  /* ---------------- 작성 중 자동 보관 ---------------- */
+  function draftKey() { return formCtx ? "lit-adm-draft:" + formCtx.key + ":" + (formCtx.target || "") + ":" + (formCtx.editingId || "new") : ""; }
+  function draftable(el) { return el.type !== "hidden" && el.type !== "file"; }
+  function saveDraft() {
+    if (!formOpen || !formCtx || !touched) return;
+    var o = {}, any = false;
+    fields().filter(draftable).forEach(function (el) { var k = el.getAttribute("data-name"), v = valOf(el); if (v !== (base[k] || "")) { o[k] = v; any = true; } });
+    ls(draftKey(), any ? JSON.stringify({ at: Date.now(), v: o }) : null);
+  }
+  function offerDraft() {
+    var raw = ls(draftKey()), d = null;
+    try { d = raw && JSON.parse(raw); } catch (e) {}
+    if (!d || !d.v || !Object.keys(d.v).length) return;
+    if (Date.now() - d.at > 14 * 864e5) { ls(draftKey(), null); return; }
+    var bar = D.createElement("div"); bar.className = "a2-draft";
+    bar.innerHTML = "<span>저장하지 않고 닫은 내용이 보관돼 있습니다 — " + md(d.at) + " " + hm(d.at) + " · " + Object.keys(d.v).length + "칸" +
+      (D.querySelector("#admForm .au-box") ? " (저자 · 사진은 보관되지 않음)" : "") + '</span><div><button type="button" class="a2-btn sm" data-d="y">복원</button><button type="button" class="a2-btn sm" data-d="n">버리기</button></div>';
+    $("admForm").insertBefore(bar, $("admForm").firstChild);
+    on(bar, "click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-d]"); if (!b) return;
+      if (b.getAttribute("data-d") === "y") { Object.keys(d.v).forEach(function (k) { var el = D.querySelector('#admForm [data-name="' + k + '"]:not([type=file]):not([type=hidden])'); if (el) { if (el.type === "checkbox") el.checked = d.v[k] === "Y"; else el.value = d.v[k]; } }); touched = true; refreshSide(); }
+      else ls(draftKey(), null);
+      bar.parentNode.removeChild(bar);
+    });
+  }
+  on(D, "adm:saved", function () { ls(draftKey(), null); touched = false; });
+
+  /* ---------------- 저장 → 사이트 반영 진행 ---------------- */
+  var save = null, pollTimer = 0;
+  try { save = JSON.parse(ls("lit-adm-lastsave") || "null"); } catch (e) {}
+  function b64text(b64) { try { return decodeURIComponent(escape(atob(String(b64).replace(/\s/g, "")))); } catch (e) { return null; } }
+  function norm(s) { return String(s || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim(); }
+  on(D, "adm:commit", function (e) {
+    var d = e.detail, now = Date.now(), isText = /\.(csv|md|json)$/i.test(d.path);
+    // 한 번의 저장이 여러 파일을 차례로 올리므로(사진 → 목록 → 뉴스 → 메일) 20초 안에 이어지면 같은 저장으로 묶음
+    if (!save || now - save.last > 20000) save = { t: now, msg: d.message, n: 0, live: 0, watch: null };
+    save.last = now; save.n++;
+    if (isText && !/mail_queue|author_favorites|venues/.test(d.path)) { save.msg = d.message; save.watch = { path: d.path, text: norm(b64text(d.content)) }; save.live = 0; }
+    persistSave(); renderSteps(); startPoll();
+  });
+  function persistSave() { if (save) ls("lit-adm-lastsave", JSON.stringify({ t: save.t, last: save.last, msg: save.msg, n: save.n, live: save.live, path: save.watch && save.watch.path })); }
+  function startPoll() {
+    clearInterval(pollTimer);
+    if (!save || !save.watch || save.live) return;
+    pollTimer = setInterval(function () {
+      if (!save || !save.watch) { clearInterval(pollTimer); return; }
+      if (Date.now() - save.last > 8 * 60000) { clearInterval(pollTimer); renderSteps(); return; }
+      fetch(save.watch.path + "?z=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+        if (t != null && save && save.watch && norm(t) === save.watch.text) { save.live = Date.now(); clearInterval(pollTimer); persistSave(); }
+        renderSteps();
+      }).catch(function () { renderSteps(); });
+    }, 10000);
+  }
+  function humanMsg(m) {
+    return String(m || "").replace(/^Add /, "추가 — ").replace(/^Update /, "수정 — ").replace(/^Delete /i, "삭제 — ").replace(/^Patent registered: /, "특허 등록 처리 — ")
+      .replace(/^Queue mail: /, "알림 메일 예약 — ").replace(/^Auto-translate to English: /, "영문 자동 번역 — ").replace(/^Remove member \(moved to alumni\): /, "졸업생으로 이동 — ");
+  }
+  function stepsHtml() {
+    if (!save) return '<li><i>1</i><div><b>아직 저장한 것이 없습니다</b><span>저장하면 여기에서 사이트 반영까지 확인할 수 있습니다.</span></div></li>';
+    var waiting = !save.live && save.watch, late = waiting && Date.now() - save.last > 5 * 60000, old = !save.live && !save.watch;
+    var el = Math.max(0, Math.round((Date.now() - save.last) / 1000));
+    return '<li class="done"><i>1</i><div><b>저장됨 · ' + md(save.t) + " " + hm(save.t) + "</b><span>" + esc(humanMsg(save.msg)) + (save.n > 1 ? " 외 " + (save.n - 1) + "건" : "") + " · 이력에 남아 되돌릴 수 있습니다</span></div></li>" +
+      (save.live ? '<li class="done"><i>2</i><div><b>사이트 반영됨 · ' + hm(save.live) + "</b><span>방문자에게 새 내용이 보입니다</span></div></li>"
+        : old ? '<li><i>2</i><div><b>사이트 반영</b><span>보통 1~2분 걸립니다 (이 저장은 확인 기록이 없습니다)</span></div></li>'
+        : '<li class="run' + (late ? " late" : "") + '"><i>2</i><div><b>사이트 반영 확인 중 · ' + Math.floor(el / 60) + ":" + pad(el % 60) + "</b><span>" +
+          (late ? "평소(1~2분)보다 오래 걸립니다. GitHub Actions 의 배포가 실패했는지 확인해 보세요." : "보통 1~2분 걸립니다. 이 화면을 닫아도 반영됩니다.") + "</span></div></li>") +
+      '<li><i>3</i><div><b>그 뒤 자동으로</b><span>비워 둔 영문 칸 번역 (1~3분) · 새 글이면 알림 메일 발송</span></div></li>';
+  }
+  function renderSteps() {
+    $("a2Steps").innerHTML = stepsHtml();
+    var d = $("a2DashSteps"); if (d) d.innerHTML = stepsHtml();
+  }
+  setInterval(function () { if (save && save.watch && !save.live) renderSteps(); }, 1000);
+
+  /* ---------------- 데이터 (대시보드 · 검색) ---------------- */
+  var FILES = ["people_members", "people_alumni", "journal_international", "journal_domestic", "conference_international", "conference_domestic",
+    "patent_domestic", "patent_international", "news", "album", "projects_current", "projects_past", "seminars", "i2sac_members", "hero", "site_text"];
+  var DATA = {}, dataAt = 0, dataReq = null;
+  function loadData(force) {
+    if (dataReq) return dataReq;
+    if (!force && dataAt && Date.now() - dataAt < 60000) return Promise.resolve(DATA);
+    dataReq = Promise.all(FILES.map(function (f) {
+      return fetch("data/" + f + ".csv?z=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (t) { DATA[f] = t ? P._rowsToObjects(P._parseCSV(t)).filter(function (r) { return Object.keys(r).some(function (k) { return g(r, k); }); }) : []; })
+        .catch(function () { DATA[f] = DATA[f] || []; });
+    })).then(function () { dataAt = Date.now(); dataReq = null; navCounts(); return DATA; });
+    return dataReq;
+  }
+  function gh(path) {
+    var h = { Accept: "application/vnd.github+json" }, tok = A.token();
+    if (tok) h.Authorization = "token " + tok;
+    return fetch("https://api.github.com/repos/" + A.repo() + path, { headers: h, cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function cached(key, ms, fn) {
+    try { var c = JSON.parse(sessionStorage.getItem(key) || "null"); if (c && Date.now() - c.at < ms) return Promise.resolve(c.v); } catch (e) {}
+    return fn().then(function (v) { try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), v: v })); } catch (e) {} return v; });
+  }
+
+  /* ---------------- 손볼 것 ---------------- */
+  function staleForth(f) { return (DATA[f] || []).filter(function (r) { return stat(r) === "forthcoming" && g(r, "date") && g(r, "date").slice(0, 10) < today(); }); }
+  function endMonth(r) { var m = g(r, "종료").match(/(\d{4})(?:\D+(\d{1,2}))?/); return m ? m[1] + "-" + pad(parseInt(m[2] || "12", 10)) : ""; }
+  function todos() {
+    var out = [], n;
+    var stale = { conference_international: staleForth("conference_international"), conference_domestic: staleForth("conference_domestic"), journal_international: staleForth("journal_international"), journal_domestic: staleForth("journal_domestic") };
+    n = Object.keys(stale).reduce(function (a, k) { return a + stale[k].length; }, 0);
+    if (n) { var firstF = Object.keys(stale).filter(function (k) { return stale[k].length; })[0];
+      out.push({ n: n, warn: 1, t: "날짜가 지났는데 아직 '예정'(forthcoming)인 논문", s: Object.keys(stale).filter(function (k) { return stale[k].length; }).map(function (k) { return k.replace("_international", " 국제").replace("_domestic", " 국내").replace("conference", "학회").replace("journal", "저널") + " " + stale[k].length; }).join(" · "),
+        act: "한 번에 게재로 바꾸기", bulk: stale, route: "c/publications/" + firstF, chip: "stale" }); }
+    n = (DATA.album || []).filter(function (r) { return g(r, "status") !== "publish"; }).length;
+    if (n) out.push({ n: n, warn: 1, t: "공개되지 않은 Album 초안", s: "사이트에 나오지 않는 글입니다", route: "c/album", chip: "draft" });
+    n = (DATA.news || []).filter(function (r) { return g(r, "status") !== "publish"; }).length;
+    if (n) out.push({ n: n, warn: 1, t: "공개되지 않은 News 초안", s: "사이트에 나오지 않는 글입니다", route: "c/news", chip: "draft" });
+    var ea = ["journal_international", "journal_domestic"].map(function (f) { return (DATA[f] || []).filter(function (r) { return stat(r) === "early access"; }).length; });
+    if (ea[0] + ea[1]) out.push({ n: ea[0] + ea[1], warn: 1, t: "Early access 상태인 저널 논문", s: "권 · 호 · 쪽수가 나왔는지 확인", route: "c/publications/journal_" + (ea[0] ? "international" : "domestic"), chip: "early" });
+    var now = new Date(), lim = new Date(now.getFullYear(), now.getMonth() + 6, 1), limS = lim.getFullYear() + "-" + pad(lim.getMonth() + 1);
+    var ending = (DATA.projects_current || []).filter(function (r) { var e = endMonth(r); return e && e <= limS; });
+    if (ending.length) out.push({ n: ending.length, warn: ending.some(function (r) { return endMonth(r) < today().slice(0, 7); }) ? 1 : 0, t: "곧 끝나거나 이미 끝난 과제", s: ending.map(function (r) { return g(r, "과제명").slice(0, 24) + " (" + g(r, "종료") + ")"; }).join(" · ") + " — 끝나면 '완료'로 옮기기", route: "c/projects_current" });
+    var pd = (DATA.patent_domestic || []).filter(function (r) { return !isReg(r); }).length, pi = (DATA.patent_international || []).filter(function (r) { return !isReg(r); }).length;
+    if (pd + pi) out.push({ n: pd + pi, t: "출원 중인 특허", s: "국내 " + pd + " · 국제 " + pi + " — 등록된 것이 있으면 등록 처리", route: "c/publications/patent_" + (pd ? "domestic" : "international"), chip: "pending" });
+    var nl = ["patent_domestic", "patent_international"].map(function (f) { return (DATA[f] || []).filter(function (r) { return isReg(r) && !g(r, "url"); }).length; });
+    if (nl[0] + nl[1]) out.push({ n: nl[0] + nl[1], t: "공보 링크가 없는 등록 특허", s: "Google Patents 주소가 비어 있습니다", route: "c/publications/patent_" + (nl[0] ? "domestic" : "international"), chip: "nolink" });
+    n = (DATA.people_alumni || []).filter(function (r) { return !g(r, "current_position"); }).length;
+    if (n) out.push({ n: n, t: "현 소속이 비어 있는 졸업생", s: "People 페이지에서 빈칸으로 보입니다", route: "c/alumni", chip: "nopos" });
+    return out;
+  }
+  function bulkPublish(bulk) {
+    var files = Object.keys(bulk).filter(function (k) { return bulk[k].length; });
+    var titles = []; files.forEach(function (k) { bulk[k].forEach(function (r) { titles.push("· " + g(r, "title").slice(0, 70)); }); });
+    if (!A.token()) { W.alert("먼저 왼쪽 아래에 GitHub 토큰을 저장하세요."); return; }
+    if (!W.confirm("아래 " + titles.length + "편의 상태를 'publish'(게재)로 바꿉니다.\n\n" + titles.join("\n") + "\n\n계속할까요?")) return;
+    files.reduce(function (chain, f) {
+      return chain.then(function () {
+        var set = {}; bulk[f].forEach(function (r) { set[g(r, "title")] = 1; });
+        return A.commitCsv("data/" + f + ".csv", "Update Publications status: " + bulk[f].length + " item(s) → publish", function (rows) {
+          var ix = A.colIndex(rows);
+          if (ix.status == null || ix.title == null) throw new Error("status · title 열이 없습니다.");
+          for (var i = 1; i < rows.length; i++) if (set[(rows[i][ix.title] || "").trim()] && /forthcoming/i.test(rows[i][ix.status] || "")) rows[i][ix.status] = "publish";
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      files.forEach(function (f) { bulk[f].forEach(function (r) { r.status = "publish"; }); });   // 사이트 반영 전이라도 이 화면에서는 바로 빠지게
+      renderDash(true);
+    }).catch(function (e) { W.alert("바꾸지 못했습니다: " + e.message); });
+  }
+
+  /* ---------------- 대시보드 ---------------- */
+  var SUMMARY = [
+    [{ l: "재학생", f: ["people_members"], r: "c/members" }, { l: "졸업생", f: ["people_alumni"], r: "c/alumni", chip: "nopos" },
+     { l: "저널 논문", f: ["journal_international", "journal_domestic"], r: "c/publications/journal_international" }, { l: "학회 논문", f: ["conference_international", "conference_domestic"], r: "c/publications/conference_international" },
+     { l: "특허", f: ["patent_domestic", "patent_international"], r: "c/publications/patent_domestic" }, { l: "News", f: ["news"], r: "c/news" }, { l: "Album", f: ["album"], r: "c/album" }],
+    [{ l: "진행 중 과제", f: ["projects_current"], r: "c/projects_current" }, { l: "완료 과제", f: ["projects_past"], r: "c/projects_past" }, { l: "세미나", f: ["seminars"], r: "c/seminars" },
+     { l: "I²SAC 연구원", f: ["i2sac_members"], r: "c/i2sac" }, { l: "홈 슬라이드", f: ["hero"], r: "c/hero" }, { l: "소개 문구", f: ["site_text"], r: "c/site_text" },
+     { l: "연락처 · 메일 알림", f: ["contact", "mail_config"], r: "c/contact", nocount: 1 }]
+  ];
+  function flagFor(label, td) {
+    var hit = td.filter(function (t) {
+      return (label === "졸업생" && /졸업생/.test(t.t)) || (label === "저널 논문" && /저널|Early/.test(t.t + t.s)) || (label === "학회 논문" && /학회/.test(t.s)) ||
+        (label === "특허" && /특허/.test(t.t)) || (label === "News" && /News/.test(t.t)) || (label === "Album" && /Album/.test(t.t)) || (label === "진행 중 과제" && /과제/.test(t.t));
+    });
+    if (!hit.length) return null;
+    var short = { "현 소속이 비어 있는 졸업생": "소속 빈칸", "Early access 상태인 저널 논문": "Early access", "출원 중인 특허": "출원 중", "공보 링크가 없는 등록 특허": "링크 없음", "공개되지 않은 Album 초안": "초안", "공개되지 않은 News 초안": "초안", "곧 끝나거나 이미 끝난 과제": "곧 종료" };
+    return { warn: hit.some(function (t) { return t.warn; }), text: hit.map(function (t) {
+      if (/예정/.test(t.t)) { var m = t.s.match(new RegExp((label === "학회 논문" ? "학회" : "저널") + " (?:국제|국내) (\\d+)", "g")) || []; var c = m.reduce(function (a, x) { return a + parseInt(x.replace(/\D+/g, ""), 10); }, 0); return c ? "상태 확인 " + c : ""; }
+      return (short[t.t] || t.t) + " " + t.n;
+    }).filter(Boolean).join(" · ") };
+  }
+  function sumTable(rows, td, dates) {
+    return '<div class="a2-tw"><table class="a2-t"><thead><tr><th scope="col" style="width:27%">항목</th><th scope="col" class="r" style="width:11%">건수</th><th scope="col" style="width:14%">수정일</th><th scope="col" style="width:30%">확인할 것</th><th scope="col" class="r" style="width:18%">바로 가기</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        var n = x.nocount ? "" : x.f.reduce(function (a, f) { return a + ((DATA[f] || []).length); }, 0), fl = flagFor(x.l, td);
+        var d = x.f.map(function (f) { return dates[f] || ""; }).sort().pop();
+        return "<tr" + (fl && fl.warn ? ' class="warn"' : "") + '><th scope="row">' + esc(x.l) + '</th><td class="r m">' + n + '</td><td class="m" data-date="' + esc(x.f.join(",")) + '">' + (d ? md(d) : "–") + '</td><td class="flag">' + (fl && fl.text ? esc(fl.text) : "") +
+          '</td><td class="r"><button type="button" class="a2-link" data-go="' + esc(x.r) + '">열기</button></td></tr>';
+      }).join("") + "</tbody></table></div>";
+  }
+  var lastTodos = [];
+  function renderDash(force) {
+    var el = $("a2Dash");
+    if (!el.innerHTML) el.innerHTML = '<p class="a2-note">불러오는 중…</p>';
+    loadData(force).then(function () {
+      var td = lastTodos = todos(), d = new Date(), days = "일월화수목금토";
+      function cnt(a) { return a.reduce(function (s, f) { return s + (DATA[f] || []).length; }, 0); }
+      el.innerHTML =
+        '<header class="a2-head"><div><div class="a2-kick">' + d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + days[d.getDay()] + '요일</div><h1>' +
+          (td.length ? "손볼 것이 " + td.length + "가지 있습니다" : "손볼 것이 없습니다") + '</h1></div>' +
+          '<div class="a2-search"><label><span hidden>전체 검색</span><input type="search" class="a2-in" id="a2Q" placeholder="이름, 제목, 출원번호로 전체 검색" autocomplete="off"></label><div class="a2-results" id="a2Res" hidden></div></div></header>' +
+        '<section class="a2-sec"><div class="a2-strip" aria-label="전체 건수">' +
+          [["재학생", ["people_members"]], ["졸업생", ["people_alumni"]], ["논문", ["journal_international", "journal_domestic", "conference_international", "conference_domestic"]], ["특허", ["patent_domestic", "patent_international"]], ["News", ["news"]], ["Album", ["album"]], ["진행 중 과제", ["projects_current"]]]
+            .map(function (x) { return "<div><span>" + x[0] + "</span><b>" + cnt(x[1]) + "</b></div>"; }).join("") + "</div>" +
+          '<div class="a2-two" id="a2Sum">' + sumTable(SUMMARY[0], td, {}) + sumTable(SUMMARY[1], td, {}) + "</div></section>" +
+        '<section class="a2-quick" aria-label="바로 쓰기">' +
+          '<button type="button" data-new="c/publications/journal_international"><small>가장 자주 하는 일</small><b>논문 추가</b><span>DOI 만 넣으면 나머지는 자동</span></button>' +
+          '<button type="button" data-new="c/news"><small>소식</small><b>News 쓰기</b><span>영문은 저장 후 자동 번역</span></button>' +
+          '<button type="button" data-new="c/album"><small>사진</small><b>Album 올리기</b><span>여러 장 한 번에 · HEIC 가능</span></button>' +
+          '<button type="button" data-go="c/publications/patent_domestic" data-chip="pending"><small>특허</small><b>등록 처리</b><span>등록번호 · 등록일만 입력</span></button></section>' +
+        '<div class="a2-cols"><section class="a2-sec wide"><div class="a2-h"><h2>손볼 것</h2><span>데이터에서 자동으로 찾아낸 빈칸과 밀린 일</span></div>' +
+          (td.length ? '<ul class="a2-todo">' + td.map(function (t, i) {
+            return "<li" + (t.warn ? ' class="warn"' : "") + '><span class="n">' + t.n + '</span><div class="tx"><b>' + esc(t.t) + "</b><span>" + esc(t.s) + "</span></div>" +
+              (t.bulk ? '<button type="button" class="a2-link" data-bulk="' + i + '">' + esc(t.act) + "</button>" : "") +
+              '<button type="button" class="a2-link" data-go="' + esc(t.route) + '"' + (t.chip ? ' data-chip="' + t.chip + '"' : "") + ">열기</button></li>";
+          }).join("") + "</ul>" : '<p class="a2-note">초안, 날짜 지난 예정 논문, 빈칸이 없습니다.</p>') + "</section>" +
+          '<aside class="side"><section class="a2-sec"><div class="a2-h"><h2>마지막 저장</h2></div><ol class="a2-steps" id="a2DashSteps"></ol></section>' +
+          '<section class="a2-sec"><div class="a2-h"><h2>최근 변경</h2><a href="https://github.com/' + esc(A.repo()) + '/commits/main/data" target="_blank" rel="noopener">전체 이력</a></div><ol class="a2-log" id="a2Log"><li class="a2-mut">불러오는 중…</li></ol></section>' +
+          '<section class="a2-sec" id="a2VisitMini" hidden></section>' +
+          '<section class="a2-sec"><div class="a2-h"><h2>자동으로 도는 일</h2></div><dl class="a2-dl" id="a2Auto"></dl></section></aside></div>';
+      renderSteps(); loadLog(); loadAuto(); loadDates(td); visitMini();
+    });
+  }
+  on($("a2Dash"), "click", function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    var nw = t.closest("[data-new]"), goB = t.closest("[data-go]"), bulk = t.closest("[data-bulk]"), res = t.closest("[data-res]");
+    if (bulk) { bulkPublish(lastTodos[parseInt(bulk.getAttribute("data-bulk"), 10)].bulk); return; }
+    if (nw) { go(nw.getAttribute("data-new"), { open: true }); return; }
+    if (res) { var q = res.getAttribute("data-q"); go(res.getAttribute("data-res"), { q: q }); return; }
+    if (goB) go(goB.getAttribute("data-go"), { chip: goB.getAttribute("data-chip") });
+  });
+  // 전체 검색
+  var SEARCH = { people_members: ["c/members", "재학생", ["name_korean", "name_english"]], people_alumni: ["c/alumni", "졸업생", ["name_korean", "name_english", "current_position"]],
+    journal_international: ["c/publications/journal_international", "저널 · 국제", ["title", "author"]], journal_domestic: ["c/publications/journal_domestic", "저널 · 국내", ["title", "author"]],
+    conference_international: ["c/publications/conference_international", "학회 · 국제", ["title", "author"]], conference_domestic: ["c/publications/conference_domestic", "학회 · 국내", ["title", "author"]],
+    patent_domestic: ["c/publications/patent_domestic", "특허 · 국내", ["title", "author", "app_no", "reg_no"]], patent_international: ["c/publications/patent_international", "특허 · 국제", ["title", "author", "app_no", "reg_no"]],
+    news: ["c/news", "News", ["title"]], album: ["c/album", "Album", ["title"]], projects_current: ["c/projects_current", "진행 중 과제", ["과제명"]], projects_past: ["c/projects_past", "완료 과제", ["과제명"]], i2sac_members: ["c/i2sac", "I²SAC", ["name_korean", "name_english"]] };
+  on($("a2Dash"), "input", function (e) {
+    if (e.target.id !== "a2Q") return;
+    var q = e.target.value.trim().toLowerCase(), box = $("a2Res"), out = [];
+    if (q.length < 2) { box.hidden = true; return; }
+    Object.keys(SEARCH).forEach(function (f) {
+      var s = SEARCH[f];
+      (DATA[f] || []).forEach(function (r) {
+        if (out.length >= 14) return;
+        var hitK = s[2].filter(function (k) { return g(r, k).toLowerCase().indexOf(q) >= 0; })[0];
+        if (!hitK) return;
+        var name = g(r, s[2][0]) || g(r, s[2][1]);
+        out.push('<button type="button" data-res="' + s[0] + '" data-q="' + esc(g(r, hitK === "author" ? "title" : hitK).slice(0, 60)) + '"><span>' + esc(name.slice(0, 90)) + "</span><small>" + s[1] + (hitK !== s[2][0] ? " · " + esc(g(r, hitK).slice(0, 60)) : "") + "</small></button>");
+      });
+    });
+    box.innerHTML = out.join("") || '<button type="button" disabled><small>찾는 내용이 없습니다</small></button>';
+    box.hidden = false;
+  });
+  on(D, "click", function (e) { var b = $("a2Res"); if (b && !b.hidden && !(e.target.closest && e.target.closest(".a2-search"))) b.hidden = true; });
+
+  function loadLog() {
+    cached("a2-log", 60000, function () { return gh("/commits?path=data&per_page=12"); }).then(function (list) {
+      var el = $("a2Log"); if (!el) return;
+      el.innerHTML = list.slice(0, 8).map(function (c) {
+        var cm = c.commit || {}, who = (cm.author && cm.author.name) || "", when = cm.author && cm.author.date;
+        var by = /\[bot\]/.test(who) ? "자동" : /^LIT-KAIST$/i.test(who) ? "관리자 페이지" : who;
+        return "<li><time>" + (when ? md(when) : "") + "</time><div>" + esc(humanMsg((cm.message || "").split("\n")[0]).slice(0, 90)) + "<small>" + esc(by) + (when ? " · " + hm(when) : "") + "</small></div></li>";
+      }).join("") || '<li class="a2-mut">변경 이력이 없습니다</li>';
+    }).catch(function () { var el = $("a2Log"); if (el) el.innerHTML = '<li class="a2-mut">이력을 불러오지 못했습니다 (GitHub 연결 또는 요청 한도)</li>'; });
+  }
+  var FLOWS = [["update-pubs.yml", "논문 수집", "매일 09:00 · Crossref 에서 새 논문 확인"], ["translate.yml", "영문 번역", "저장 직후 · 못 채운 칸은 매일 09:30 재시도"], ["notify.yml", "메일 알림", "새 글이 올라오면 구성원에게 발송"], ["visitors.yml", "방문자 집계", "매일 06:00 · GoatCounter · Search Console"]];
+  function loadAuto() {
+    var el = $("a2Auto"); if (!el) return;
+    el.innerHTML = FLOWS.map(function (f) { return "<dt>" + f[1] + '</dt><dd data-flow="' + f[0] + '">' + f[2] + "</dd>"; }).join("");
+    FLOWS.forEach(function (f) {
+      cached("a2-flow-" + f[0], 120000, function () { return gh("/actions/workflows/" + f[0] + "/runs?per_page=1"); }).then(function (j) {
+        var run = j.workflow_runs && j.workflow_runs[0], dd = el.querySelector('[data-flow="' + f[0] + '"]'); if (!run || !dd) return;
+        var bad = run.conclusion && run.conclusion !== "success" && run.conclusion !== "skipped";
+        dd.textContent = f[2] + " · 마지막 실행 " + md(run.created_at) + " " + hm(run.created_at) + " " + (run.status !== "completed" ? "진행 중" : bad ? "실패" : "정상");
+        dd.classList.toggle("bad", !!bad);
+      }).catch(function () {});
+    });
+  }
+  function loadDates() {
+    if (!A.token()) return;   // 파일마다 한 번씩 묻는 요청이라, 토큰이 있을 때만 (요청 한도)
+    var all = []; SUMMARY.forEach(function (rows) { rows.forEach(function (x) { x.f.forEach(function (f) { all.push(f); }); }); });
+    cached("a2-dates", 5 * 60000, function () {
+      var out = {};
+      return Promise.all(all.map(function (f) {
+        return gh("/commits?path=data/" + f + ".csv&per_page=1").then(function (l) { if (l[0]) out[f] = l[0].commit.author.date; }).catch(function () {});
+      })).then(function () { return out; });
+    }).then(function (dates) {
+      Array.prototype.forEach.call(D.querySelectorAll("#a2Sum [data-date]"), function (tdEl) {
+        var d = tdEl.getAttribute("data-date").split(",").map(function (f) { return dates[f] || ""; }).sort().pop();
+        if (d) tdEl.textContent = md(d);
+      });
+    }).catch(function () {});
+  }
+
+  /* ---------------- 방문자 분석 ---------------- */
+  var VIS = null, SC = null, visPeriod = "30";
+  function loadVisit() {
+    function j(p) { return fetch(p + "?z=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    return Promise.all([j("data/visitors.json"), j("data/search_console.json"), loadData()]).then(function (a) { VIS = a[0]; SC = a[1]; });
+  }
+  function visitMini() {
+    loadVisit().then(function () {
+      var el = $("a2VisitMini"), p = VIS && VIS.periods && VIS.periods["7"]; if (!el || !p) return;
+      el.hidden = false;
+      el.innerHTML = '<div class="a2-h"><h2>방문자 · 지난 7일</h2><button type="button" class="a2-link" data-go="visit">자세히</button></div><dl class="a2-dl">' +
+        "<dt>방문자</dt><dd>" + num(p.total) + "</dd>" + (p.pages && p.pages[0] ? "<dt>가장 많이 본 페이지</dt><dd>" + esc(p.pages[0].title || p.pages[0].path) + "</dd>" : "") + "</dl>";
+    });
+  }
+  function num(n) { return n == null ? "–" : Number(n).toLocaleString("ko-KR"); }
+  function pct(n, t) { return t ? Math.round(n / t * 100) + "%" : "–"; }
+  function statTable(head, rows) {
+    return '<div class="a2-tw"><table class="a2-t" style="min-width:300px"><thead><tr>' + head.map(function (h, i) { return '<th scope="col"' + (i ? ' class="r"' : "") + ">" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      (rows.length ? rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? '<td class="r m">' + c + "</td>" : '<th scope="row">' + c + "</th>"; }).join("") + "</tr>"; }).join("")
+        : '<tr><td colspan="' + head.length + '" class="flag">아직 기록이 없습니다</td></tr>') + "</tbody></table></div>";
+  }
+  function renderVisit() {
+    var el = $("a2Visit");
+    el.innerHTML = '<p class="a2-note">불러오는 중…</p>';
+    loadVisit().then(function () {
+      var head = '<header class="a2-head"><div><div class="a2-kick" id="a2VKick"></div><h1>방문자 분석</h1></div><div class="a2-seg" role="group" aria-label="기간">' +
+        [["7", "7일"], ["30", "30일"], ["365", "1년"]].map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (visPeriod === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></header>";
+      if (!VIS || !VIS.periods) {
+        el.innerHTML = '<header class="a2-head"><div><div class="a2-kick">아직 연결되지 않았습니다</div><h1>방문자 분석</h1></div></header>' +
+          '<section class="a2-setup"><b>방문 기록을 모으는 도구를 먼저 연결해야 합니다.</b> 연결한 날부터의 기록만 쌓이고, 아래 순서대로 한 번만 하면 됩니다.<ol>' +
+          "<li><b>GoatCounter 가입</b> — goatcounter.com 에서 사이트 코드(예: <code>lit-kaist</code>)를 만듭니다.</li>" +
+          "<li><b>코드 넣기</b> — <code>assets/js/analytics.js</code> 맨 위 <code>GOATCOUNTER_CODE</code> 에 그 코드를 적고 올립니다. 이때부터 방문이 기록됩니다.</li>" +
+          "<li><b>API 토큰</b> — GoatCounter 의 [사용자 이름] → API 에서 토큰을 만들어, GitHub 저장소 Settings → Secrets and variables → Actions 에 <code>GOATCOUNTER_TOKEN</code>(Secret)과 <code>GOATCOUNTER_CODE</code>(Variable)로 넣습니다.</li>" +
+          "<li><b>기다리기</b> — 매일 06:00 에 ‘방문자 집계’가 <code>data/visitors.json</code> 을 만들면 이 화면에 숫자가 나옵니다. Actions 탭에서 바로 실행할 수도 있습니다.</li>" +
+          "<li><b>(선택) 검색어</b> — Google Search Console 에 서비스 계정을 읽기 권한으로 추가하고 그 키를 <code>GSC_SERVICE_ACCOUNT</code> Secret 으로 넣으면 검색어 표가 채워집니다. 자세한 순서는 README 의 ‘방문자 분석’ 참고.</li></ol></section>";
+        return;
+      }
+      var p = VIS.periods[visPeriod] || {}, daily = p.daily || [], total = p.total || 0;
+      // 글을 올린 날 (News · Album)
+      var posts = {};
+      [["news", "News"], ["album", "Album"]].forEach(function (x) { (DATA[x[0]] || []).forEach(function (r) { if (g(r, "status") === "publish") { var d = g(r, "date").slice(0, 10); (posts[d] = posts[d] || []).push(x[1] + " — " + g(r, "title")); } }); });
+      var max = daily.reduce(function (m, d) { return Math.max(m, d.count || 0); }, 0) || 1;
+      var grouped = daily.length > 120;   // 1년은 주 단위로 묶어 막대가 실처럼 가늘어지지 않게
+      var bars = [];
+      if (grouped) { for (var i = 0; i < daily.length; i += 7) { var wk = daily.slice(i, i + 7); bars.push({ day: wk[0].day + " ~ " + wk[wk.length - 1].day.slice(5), count: wk.reduce(function (a, d) { return a + (d.count || 0); }, 0), post: [].concat.apply([], wk.map(function (d) { return posts[d.day] || []; })) }); } max = bars.reduce(function (m, b) { return Math.max(m, b.count); }, 0) || 1; }
+      else bars = daily.map(function (d) { return { day: d.day, count: d.count || 0, post: posts[d.day] || [] }; });
+      var contact = (p.pages || []).filter(function (x) { return /contact/i.test(x.path || ""); }).reduce(function (a, x) { return a + (x.count || 0); }, 0);
+      var kr = (p.locations || []).filter(function (x) { return /korea|대한민국|^KR$/i.test(x.name || ""); }).reduce(function (a, x) { return a + (x.count || 0); }, 0);
+      var locTotal = (p.locations || []).reduce(function (a, x) { return a + (x.count || 0); }, 0);
+      var pages = (p.pages || []).filter(function (x) { return !x.event; }), clicks = (p.pages || []).filter(function (x) { return x.event; });
+      el.innerHTML = head +
+        '<div class="a2-strip" aria-label="요약"><div><span>방문자</span><b>' + num(total) + "</b></div><div><span>하루 평균</span><b>" + (daily.length ? num(Math.round(total / daily.length)) : "–") + "</b></div>" +
+          "<div><span>해외 방문 비율</span><b>" + (locTotal ? pct(locTotal - kr, locTotal) : "–") + "</b></div><div><span>Contact 를 본 방문</span><b>" + num(contact) + "</b></div>" +
+          "<div><span>링크 클릭</span><b>" + num(clicks.reduce(function (a, x) { return a + (x.count || 0); }, 0)) + "</b></div></div>" +
+        '<section class="a2-sec"><div class="a2-h"><h2>' + (grouped ? "주별" : "날짜별") + ' 방문자</h2><span>남색 막대와 ◆ 는 News · Album 을 올린 ' + (grouped ? "주" : "날") + '</span></div><div class="a2-chart"><div class="a2-tip" id="a2Tip" hidden></div>' +
+          '<div class="a2-bars" id="a2Bars" role="img" aria-label="' + (grouped ? "주별" : "날짜별") + ' 방문자 막대 그래프. 아래 표로 같은 값을 볼 수 있습니다.">' + bars.map(function (b, i) {
+            return '<div tabindex="0" data-i="' + i + '"' + (b.post.length ? ' class="post"' : "") + '><i style="height:' + Math.max(b.count ? 2 : 0, Math.round(b.count / max * 100)) + '%"></i></div>'; }).join("") + "</div>" +
+          '<div class="a2-axis"><span>' + esc(bars.length ? bars[0].day.slice(0, 10) : "") + "</span><span>가장 많은 " + (grouped ? "주 " : "날 ") + num(max) + "명</span><span>" + esc(daily.length ? daily[daily.length - 1].day : "") + "</span></div>" +
+          "<details><summary>표로 보기</summary>" + statTable([grouped ? "주" : "날짜", "방문자", "올린 글"], bars.map(function (b) { return [esc(b.day), num(b.count), esc(b.post.join(" / ").slice(0, 80))]; })) + "</details></div></section>" +
+        '<div class="a2-two">' +
+          '<section class="a2-sec"><div class="a2-h"><h2>많이 본 페이지</h2></div>' + statTable(["페이지", "방문자", "비율"], pages.slice(0, 10).map(function (x) { return [esc((x.title || x.path || "").replace(/\s*[—|-]\s*LIT.*$/, "") || x.path) + ' <span class="a2-mut a2-mono">' + esc(x.path || "") + "</span>", num(x.count), pct(x.count, total)]; })) + "</section>" +
+          '<section class="a2-sec"><div class="a2-h"><h2>유입 경로</h2></div>' + statTable(["어디서 왔나", "방문자", "비율"], (p.refs || []).slice(0, 8).map(function (x) { return [esc(x.name || "주소 직접 입력 · 알 수 없음"), num(x.count), pct(x.count, total)]; })) + "</section>" +
+          '<section class="a2-sec"><div class="a2-h"><h2>국가</h2></div>' + statTable(["국가", "방문자", "비율"], (p.locations || []).slice(0, 8).map(function (x) { return [esc(x.name || "알 수 없음"), num(x.count), pct(x.count, locTotal)]; })) + "</section>" +
+          '<section class="a2-sec"><div class="a2-h"><h2>많이 눌린 논문 · 소식 링크</h2></div>' + statTable(["링크", "클릭"], clicks.slice(0, 8).map(function (x) { return [esc((x.title || x.path || "").slice(0, 80)), num(x.count)]; })) + "</section>" +
+          '<section class="a2-sec"><div class="a2-h"><h2>Google 검색어</h2><span>' + (SC && SC.updated ? "Search Console · 최근 28일 · 2~3일 늦게 반영" : "Search Console 미연결") + "</span></div>" +
+            (SC && SC.queries ? statTable(["검색어", "노출", "클릭", "평균 순위"], SC.queries.slice(0, 10).map(function (x) { return [esc(x.query), num(x.impressions), num(x.clicks), (x.position || 0).toFixed(1)]; }))
+              : '<p class="a2-note">서비스 계정을 연결하면 채워집니다. 그 전에는 <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a> 에서 직접 볼 수 있습니다.</p>') + "</section></div>";
+      $("a2VKick").textContent = (daily.length ? daily[0].day.replace(/-/g, ".") + " – " + daily[daily.length - 1].day.slice(5).replace(/-/g, ".") + " · " : "") + "GoatCounter 기록" + (VIS.updated ? " · " + md(VIS.updated) + " " + hm(VIS.updated) + " 집계" : "");
+      var tip = $("a2Tip"), box = $("a2Bars");
+      function showTip(e) { var b = e.target.closest && e.target.closest("[data-i]"); if (!b) return; var x = bars[parseInt(b.getAttribute("data-i"), 10)]; tip.hidden = false; tip.textContent = x.day + " · " + num(x.count) + "명" + (x.post.length ? " · " + x.post.join(" / ").slice(0, 90) : ""); }
+      on(box, "mouseover", showTip); on(box, "focusin", showTip); on(box, "mouseleave", function () { tip.hidden = true; });
+    });
+  }
+  on($("a2Visit"), "click", function (e) { var b = e.target.closest && e.target.closest("[data-per]"); if (b) { visPeriod = b.getAttribute("data-per"); renderVisit(); } });
+
+  /* ---------------- 시작 ---------------- */
+  buildNav();
+  A.init("admRoot");
+  // 기존 화면의 조각을 새 자리로 옮김 (id · 이벤트는 그대로)
+  var root = $("admRoot");
+  $("a2Tok").appendChild(root.querySelector(".adm-tokenbar"));
+  var lab = D.querySelector("#a2Tok label"); if (lab && lab.firstChild && lab.firstChild.nodeType === 3) lab.firstChild.nodeValue = "GitHub 토큰 (이 브라우저에만 저장)";
+  $("admToken").placeholder = "github_pat_…";
+  $("a2FormCol").appendChild($("admModal"));
+  $("a2SaveBox").appendChild(D.querySelector("#admModal .am-actions"));
+  $("a2SaveBox").appendChild($("admFormMsg"));
+  on($("a2New"), "click", function () { A.openNew(); });
+  on($("admForm"), "input", onEdit); on($("admForm"), "change", onEdit);
+  on($("admForm"), "click", function () { setTimeout(onEdit, 0); });
+  renderSteps();
+  if (save && !save.live && save.path && Date.now() - save.last < 8 * 60000) startPoll();
+  loadData();
+  show(W.location.hash.replace(/^#/, "") || "dash");
+})(window);

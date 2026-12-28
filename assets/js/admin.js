@@ -13,6 +13,11 @@
   var JPEG_Q = 0.85;
   var PATENT_T = /^patent_/;   // Publications 대상 중 특허(patent_international / patent_domestic)
 
+  // 새 관리 화면(admin2.js)이 듣는 알림 — 기존 admin.html 에서는 아무도 듣지 않아 동작이 같음
+  function emit(name, detail) {
+    try { document.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
+  }
+
   /* ---------------- 공통 유틸 ---------------- */
   function esc(s) {
     return String(s == null ? "" : s)
@@ -130,6 +135,10 @@
           throw new Error("커밋 실패 (" + r.status + "): " + (e.message || ""));
         });
         return r.json();
+      })
+      .then(function (d) {
+        emit("adm:commit", { path: path, message: message, content: b64, sha: d && d.commit && d.commit.sha });
+        return d;
       });
   }
   // 이미지 업로드 (있으면 덮어쓰기)
@@ -676,7 +685,7 @@
       .catch(function (e) { listEl.innerHTML = '<div class="error">로드 실패: ' + esc(e.message) + "</div>"; });
   }
 
-  var rowsCache = [], listReq = 0;
+  var rowsCache = [], listReq = 0, extFilter = null;   // extFilter: 새 관리 화면의 빠른 걸러 보기
   function loadList() {
     var col = COLLECTIONS[curKey], my = ++listReq;
     rowsCache = [];
@@ -698,6 +707,7 @@
     if (q) list = list.filter(function (r) {
       return JSON.stringify(r).toLowerCase().indexOf(q) !== -1;
     });
+    if (extFilter) list = list.filter(extFilter);
     // 앨범: 작성 순이 아니라 적힌 날짜 기준 최신→과거 정렬
     if (col.auto) list = list.slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
     listEl.innerHTML = '<div class="adm-count">' + list.length + "개</div>" +
@@ -732,6 +742,7 @@
     Array.prototype.forEach.call(listEl.querySelectorAll(".adm-stsel"), function (s) {
       s.addEventListener("change", function () { quickStatus(s); });
     });
+    emit("adm:list", { key: curKey, target: curPubTarget, shown: list.length, total: rowsCache.length });
   }
 
   // Publications 목록에서 상태(publish · early access · forthcoming)를 바로 변경 — 수정 창 없이 즉시 커밋
@@ -1492,8 +1503,9 @@
   function openModal() {
     document.getElementById("admModal").setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
     submitState("");   // 지난번 저장의 원·체크·붉은 표시를 지우고 시작
+    emit("adm:form", { key: curKey, target: curPubTarget, editingId: editingId });
   }
-  function closeModal() { document.getElementById("admModal").setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; }
+  function closeModal() { document.getElementById("admModal").setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; emit("adm:close"); }
   // 저장 버튼 변형(motion.js): 저장 중 = 원으로 줄어 돎 → 성공 = 체크 / 실패 = 원래 폭으로 돌아와 붉어지며 흔들림.
   // 저장이 시작되는 곳에서 submitState("busy") 를 부르고, 결과는 setFormMsg 의 ok / err 가 이어받음
   var saving = false;
@@ -1606,6 +1618,7 @@
       });
     }).then(function (madeNews) {
       setFormMsg(madeNews ? "저장 완료! 📰 뉴스도 자동 작성했습니다. 1~2분 후 반영됩니다." : "저장 완료! 1~2분 후 사이트에 반영됩니다.", "ok");
+      emit("adm:saved", { key: curKey, target: curPubTarget, editingId: editingId, madeNews: !!madeNews });
       setTimeout(function () { closeModal(); loadList(); }, 900);
     }).catch(function (e) { setFormMsg(e.message, "err"); });
   }
@@ -2047,5 +2060,20 @@
     }).catch(function (e) { setFormMsg(e.message, "err"); });
   }
 
-  global.Admin = { init: init };
+  global.Admin = {
+    init: init,
+    // ↓ 새 관리 화면(admin2.js)용
+    collections: COLLECTIONS,
+    select: function (key, target) {
+      extFilter = null;
+      selectTab(key);
+      var sel = document.getElementById("admPubTarget");
+      if (target && sel && sel.value !== target) { sel.value = target; if (sel.value === target) { curPubTarget = target; syncPubIdCol(COLLECTIONS[key]); loadList(); } }
+    },
+    openNew: function () { openForm(null); },
+    close: closeModal,
+    setRowFilter: function (fn) { extFilter = fn || null; renderList(); },
+    state: function () { return { key: curKey, target: curPubTarget, editingId: editingId, rows: rowsCache }; },
+    token: token, repo: repo, headers: ghHeaders, commitCsv: commitCsv, colIndex: colIndex, verify: verifyAccess
+  };
 })(window);

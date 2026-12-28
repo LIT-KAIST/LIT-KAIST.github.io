@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>관리자 — LIT @ KAIST</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="assets/favicon-256.png?v=20261111g" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261111g" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <!-- 입력 칸 안의 저자·학회·사진 위젯은 기존 모양(style.css)을 그대로 씀 -->
+  <link rel="stylesheet" href="assets/css/style.css?v=20261226a" />
+  <link rel="stylesheet" href="assets/css/admin2.css?v=20261228a" />
+</head>
+<body class="adm2">
+  <div class="a2" id="a2">
+    <nav class="a2-nav" id="a2Nav" aria-label="관리 메뉴"></nav>
+    <main class="a2-main">
+      <section class="a2-view" id="a2Dash"></section>
+
+      <section class="a2-view" id="a2Coll" hidden>
+        <header class="a2-head">
+          <div><div class="a2-kick" id="a2CollKick"></div><h1 id="a2CollTitle"></h1></div>
+          <button type="button" class="a2-btn pri" id="a2New">새로 추가</button>
+        </header>
+        <div class="a2-chips" id="a2Chips"></div>
+        <div class="a2-ed" id="a2Ed">
+          <div class="a2-listcol"><div id="admRoot"></div></div>
+          <div class="a2-formcol" id="a2FormCol"></div>
+          <aside class="a2-side" id="a2Side">
+            <section id="a2PrevBox" hidden><h2>사이트에 이렇게 보입니다</h2><div class="a2-prev" id="a2Prev"></div></section>
+            <section id="a2DiffBox" hidden><h2 id="a2DiffH">바뀐 칸</h2><dl class="a2-diff" id="a2Diff"></dl></section>
+            <section class="a2-savebox" id="a2SaveBox" hidden></section>
+            <section><h2>저장 진행</h2><ol class="a2-steps" id="a2Steps"></ol></section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="a2-view" id="a2Visit" hidden></section>
+    </main>
+  </div>
+
+  <script src="assets/js/motion.js?v=20261226a"></script>
+  <script src="assets/js/pubs.js?v=20261225c"></script>
+  <script src="assets/js/titlecase.js?v=20261111g"></script>
+  <!-- 앨범 사진 ZIP 다운로드용 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="assets/js/heic.js?v=20261223a"></script>
+  <script src="assets/js/admin.js?v=20261228a"></script>
+  <script src="assets/js/admin2.js?v=20261228a"></script>
+</body>
+</html>

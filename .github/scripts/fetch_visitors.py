@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""GoatCounter 방문 기록 → data/visitors.json  (관리자 화면 '방문자 분석'이 읽음)
+
+필요한 값 (GitHub 저장소 Settings → Secrets and variables → Actions):
+  GOATCOUNTER_CODE   Variable  사이트 코드 (https://<코드>.goatcounter.com)
+  GOATCOUNTER_TOKEN  Secret    GoatCounter [사용자 이름] → API 에서 만든 토큰
+둘 중 하나라도 없으면 아무것도 하지 않고 끝납니다.
+
+API: https://www.goatcounter.com/api  (초당 4회 제한 → 호출 사이에 잠깐 쉼)
+"""
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+CODE = os.environ.get("GOATCOUNTER_CODE", "").strip()
+TOKEN = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
+OUT = "data/visitors.json"
+PERIODS = [7, 30, 365]
+
+
+def api(path, **params):
+    url = "https://%s.goatcounter.com/api/v0%s?%s" % (CODE, path, urllib.parse.urlencode(params))
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                time.sleep(0.35)
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 3:      # 요청 한도 → 잠깐 쉬고 다시
+                time.sleep(2 + attempt * 2)
+                continue
+            raise SystemExit("GoatCounter API %s → HTTP %s: %s" % (path, e.code, e.read().decode("utf-8", "replace")[:300]))
+    return {}
+
+
+def named(rows, limit):
+    return [{"name": (r.get("name") or "").strip(), "count": int(r.get("count") or 0)} for r in (rows or [])[:limit]]
+
+
+def main():
+    if not CODE or not TOKEN:
+        print("GOATCOUNTER_CODE / GOATCOUNTER_TOKEN 이 없어 건너뜁니다.")
+        return 0
+    now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    end = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    periods = {}
+    for days in PERIODS:
+        start = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        total = api("/stats/total", start=start, end=end)
+        hits = api("/stats/hits", start=start, end=end, limit=100)
+        refs = api("/stats/toprefs", start=start, end=end, limit=20)
+        locs = api("/stats/locations", start=start, end=end, limit=20)
+        periods[str(days)] = {
+            "total": int(total.get("total") or 0),
+            "events": int(total.get("total_events") or 0),
+            "daily": [{"day": s.get("day"), "count": int(s.get("daily") or 0)} for s in (total.get("stats") or []) if s.get("day")],
+            "pages": [{"path": h.get("path") or "", "title": h.get("title") or "", "count": int(h.get("count") or 0), "event": bool(h.get("event"))}
+                      for h in (hits.get("hits") or [])],
+            "refs": named(refs.get("stats"), 20),
+            "locations": named(locs.get("stats"), 20),
+        }
+        print("%4d일: 방문자 %d · 페이지 %d개" % (days, periods[str(days)]["total"], len(periods[str(days)]["pages"])))
+    out = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "source": "goatcounter", "periods": periods}
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
