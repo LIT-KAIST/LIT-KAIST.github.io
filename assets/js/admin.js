@@ -409,20 +409,6 @@
         { name: "en", label: "English", type: "textarea" },
       ],
     },
-    hero: {
-      label: "Hero (홈 슬라이드)", csv: "data/hero.csv", idCol: "image",
-      title: function (r) { return r.title || r.image || ""; },
-      sub: function (r) { return r.image || ""; },
-      fields: [
-        { name: "image", label: "이미지 (넓은 가로형 권장)", type: "image", accept: "image/*,.heic,.heif",
-          dir: function () { return "assets/img/hero"; },
-          filename: function (file) { return safeName(file.name).replace(/\.\w+$/, "") + ".jpg"; } },
-        { name: "title", label: "제목 (한국어)" },
-        { name: "title_en", label: "Title (English)" },
-        { name: "sub", label: "부제 (한국어)" },
-        { name: "sub_en", label: "Subtitle (English)" },
-      ],
-    },
     contact: {
       label: "Contact (연락처·모집)", csv: "data/contact.csv", idCol: "key", singleton: true,
       title: function () { return "연구실 연락처 · 모집 정보"; },

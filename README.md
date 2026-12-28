@@ -76,7 +76,7 @@ data/   CSV/MD (사실상의 DB)
 `https://<사이트>/admin.html` → **GitHub 토큰** 입력 → 탭에서 추가·수정·삭제.
 변경은 GitHub에 자동 커밋되고 **1~2분 뒤 사이트에 반영**됩니다.
 
-관리 탭: **Members · Alumni · Album · Publications · News · Projects(진행중) · Projects(완료) · I²SAC 참여연구원 · Seminar 목록 · Seminar 주차 · Site Text · Hero · Highlights · Contact(연락처·모집)**
+관리 탭: **Members · Alumni · Album · Publications · News · Projects(진행중) · Projects(완료) · I²SAC 참여연구원 · Seminar 목록 · Seminar 주차 · Site Text · Highlights · Contact(연락처·모집)**
 
 - **사진 업로드**: 폼에서 파일 선택 → 자동으로 폭 1600px 리사이즈 후 커밋
 - **PDF/PPT 업로드**: Seminar의 syllabus·발표자료는 리사이즈 없이 그대로 업로드(같은 경로면 덮어쓰기)
@@ -93,7 +93,6 @@ data/   CSV/MD (사실상의 DB)
 - **Projects 상세 본문(md)**: 진행중 폼의 **"상세 본문(한국어/English)"** 칸에 마크다운을 쓰면 메타데이터(CSV)와 함께 `data/<slug>_ko.md`·`data/<slug>.md` 로 한 번에 저장됩니다. (지원: `#`제목 · `**굵게**` · `*기울임*` · `- 목록` · `![설명](경로)` · `[글자](URL)`) ⚠️ **slug 는 파일명과 대소문자까지 일치**해야 상세가 열립니다(예: `I2SAC`, `SINC`).
 - **Seminar 주차**: 상단에서 세미나를 고르면 그 세미나(`seminar_<slug>.csv`)의 주차를 관리. 새 세미나의 주차 파일은 첫 주차 추가 시 자동 생성됩니다.
 - **Site Text**: 홈 환영 문구·About 소개 등 자유 텍스트(`site_text.csv`)를 한/영으로 편집. (키는 코드와 연결되니 값만 수정)
-- **Hero**: 홈 히어로 슬라이드(`hero.csv`) 추가·삭제 + 이미지 업로드(순서 = CSV 순서)
 - **Highlights**: About 대표 성과(`highlights.csv`). 출처(출판물 종류) + 논문 제목만 넣으면 해당 출판물 CSV에서 저자·게재지·연도·DOI를 자동으로 가져와 인용 표시
 - **Publications 상태 바로 변경**: 목록의 각 논문 옆 선택칸(publish · early access · forthcoming)을 바꾸면 수정 창 없이 즉시 저장(커밋)됩니다.
 - **특허 (Publications → Patent · International / Domestic)**: 한 특허를 한 행으로 관리합니다. 새 특허는 **출원번호·출원일**만 넣어 저장하면 사이트의 '출원' 목록에 나오고, 나중에 등록되면 목록의 **✓ 등록 처리** 버튼에서 **등록번호·등록일**만 넣으면 '등록' 목록(등록연도)으로 옮겨집니다. 출원번호·출원일은 그대로 함께 표시돼 출원 ↔ 등록이 자동으로 연결됩니다. 같은 제목의 특허가 여러 건 있을 수 있어 특허는 제목이 아니라 `pub_id`로 구분합니다(새 항목은 자동 부여). 국제 특허는 '국가 / 기구'(US·EP·PCT…)를 고르세요.
@@ -134,7 +133,6 @@ data/   CSV/MD (사실상의 DB)
 | `projects_past.csv` | `과제명`,`지원기관`,`유형`,`시작`,`종료`,`종료연도`,`원본상태` |
 | `seminars.csv` | `slug`,`title`,`title_en`,`term`,`term_en`,`intro`,`intro_en`,`syllabus`(pdf 경로),`refs`(`라벨::URL\|…`),`status` |
 | `seminar_<slug>.csv` | `week`,`date`,`topic`,`topic_en`,`presenter`,`material`(pdf/ppt 경로),`note` |
-| `hero.csv` | `image`(경로),`title`,`title_en`,`sub`,`sub_en` — 홈 히어로 슬라이드(행 순서 = 표시 순서) |
 | `highlights.csv` | `source`(예: journal_international),`title` — About 대표 성과로 띄울 논문 |
 | `site_text.csv` | `key`,`ko`,`en` — 홈/About 자유 텍스트(키는 HTML의 `data-st` 와 연결) |
 

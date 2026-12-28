@@ -399,17 +399,11 @@
 .a2-curimg { display: block; position: relative; width: fit-content; max-width: 100%; margin: 2px 0 10px; border-radius: var(--r-tile); overflow: hidden; background: var(--tile); }
 .a2-curimg img { display: block; max-width: 100%; max-height: 260px; }
 .a2-curimg em { display: block; padding: 6px 12px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--mut); }
-.a2-thumb { flex: 0 0 auto; width: 132px; height: 76px; object-fit: cover; border-radius: 10px; background: var(--tile-h); }
-.a2-ed.open .a2-thumb { width: 100%; height: 120px; }
 /* 지금 / 저장하면 비교 */
 .a2-cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; padding: 16px; border-radius: var(--r-tile); background: var(--acc-tt); }
 .a2-cmp figure { margin: 0; min-width: 0; }
 .a2-cmp figcaption { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
 .a2-cmp figure:last-of-type figcaption { color: var(--acc-d); }
 .a2-shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 4px 16px rgba(27, 42, 61, .1); container-type: inline-size; }
-.a2-shot iframe { position: absolute; left: 0; top: 0; width: 1100px; height: 688px; border: 0; transform-origin: 0 0; transform: scale(.3); pointer-events: none; }
-.a2-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 9%; background: #1b2a3d center / cover no-repeat; color: #fff; }
-.a2-slide::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .58), rgba(0, 0, 0, .05) 70%); }
-.a2-slide b { position: relative; font-size: clamp(16px, 6cqw, 26px); line-height: 1.25; font-weight: 700; }
-.a2-slide span { position: relative; font-size: clamp(12px, 3.4cqw, 15px); font-weight: 500; opacity: .9; }
+.a2-shot iframe { position: absolute; left: 0; top: 0; width: 720px; height: 450px; border: 0; transform-origin: 0 0; transform: scale(.3); pointer-events: none; }
 .a2-cmpnote { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--mut); }
