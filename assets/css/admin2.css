@@ -347,7 +347,23 @@
 /* ---------- 방문자 분석 ---------- */
 .a2-chart { position: relative; padding: 6px 0 0; }
 /* 꺾은선 그래프 */
-.a2-line { position: relative; height: 280px; outline: none; cursor: crosshair; }
+.a2-line { position: relative; height: 280px; outline: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.a2-line .br { fill: rgba(61, 108, 176, .14); stroke: var(--acc); stroke-width: 1; shape-rendering: crispEdges; }
+.a2-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; margin: 2px 0 6px; font-size: 13px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
+.a2-zoom b { color: var(--ink); font-weight: 700; }
+.a2-zoom .a2-btn { margin-left: 8px; }
+.a2-lgs { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+button.a2-lg { margin-left: 0; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; transition: background .15s, border-color .15s; }
+button.a2-lg:hover { border-color: #b9c4d3; background: var(--tile); }
+button.a2-lg:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+button.a2-lg[aria-pressed="false"] { color: var(--faint); background: transparent; text-decoration: line-through; }
+button.a2-lg[aria-pressed="false"] i { background: #c5cedb !important; }
+.a2-delta { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--mut); font-variant-numeric: tabular-nums; }
+.a2-delta em { font-style: normal; font-weight: 700; }
+.a2-delta.up em, .a2-tip u.up { color: #17794f; }
+.a2-delta.dn em, .a2-tip u.dn { color: #c2453a; }
+.a2-tip u { min-width: 44px; text-align: right; text-decoration: none; font-size: 12px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+.a2-tip small.k { border: 0; margin-top: 2px; padding-top: 0; font-size: 11.5px; color: var(--faint); }
 .a2-line:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; border-radius: 8px; }
 .a2-line svg { display: block; overflow: visible; }
 .a2-line .gr { stroke: #e3e9f1; stroke-width: 1; shape-rendering: crispEdges; }

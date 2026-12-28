@@ -798,7 +798,7 @@
   }
 
   /* ---------------- 방문자 분석 ---------------- */
-  var VIS = null, SC = null, visPeriod = "30", visSeries = "all";
+  var VIS = null, SC = null, visPeriod = "30", visOn = { all: true, kr: false, etc: false }, visZoom = null;
   var SER = { all: { k: "count", name: "전체", c: "#48566a" }, kr: { k: "kr", name: "국내", c: "#3d6cb0" }, etc: { k: "etc", name: "국외", c: "#c9772b" } };
   // 국가: 코드(없으면 영어 이름으로 찾음) → 국기 · 한국어 이름
   var ccMap = null;
@@ -814,43 +814,58 @@
   function ccName(x) { var c = ccOf(x); try { if (c) return new Intl.DisplayNames(["ko"], { type: "region" }).of(c) || x.name; } catch (e) {} return x.name || "알 수 없음"; }
   function flag(x) { var c = ccOf(x); return c ? '<img class="a2-flag" src="https://flagcdn.com/' + c.toLowerCase() + '.svg" width="28" height="21" alt="">' : '<span class="a2-flag none" aria-hidden="true"></span>'; }
   function niceMax(m) { if (m <= 4) return { top: Math.max(m, 1) <= 2 ? 2 : 4, step: Math.max(m, 1) <= 2 ? 1 : 2 }; var e = Math.pow(10, Math.floor(Math.log10(m / 4))), f = m / 4 / e, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; return { top: Math.ceil(m / st) * st, step: st }; }
-  // 꺾은선 그래프: pts = [{day, count, kr, etc, post[]}], keys = 보여 줄 계열
-  function drawLine(box, tip, pts, keys) {
-    var W = Math.max(box.clientWidth || 0, 320), H = 280, cmp = keys.length > 1, m = { l: 44, r: cmp ? 54 : 18, t: 16, b: 34 }, n = pts.length;
+  function dlt(d, unit) { return d ? '<u class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲" : "▼") + num(Math.abs(d)) + (unit || "") + "</u>" : '<u class="eq">–</u>'; }
+  // 꺾은선 그래프: pts = [{day, count, kr, etc, post[], prev}], keys = 보여 줄 계열, opt = { zoom(lo, hi), reset(), zoomed, unit }
+  function drawLine(box, tip, pts, keys, opt) {
+    var W = Math.max(box.clientWidth || 0, 320), H = 280, multi = keys.length > 1, m = { l: 44, r: multi ? 54 : 18, t: 16, b: 34 }, n = pts.length;
     var mx = 0; pts.forEach(function (p) { keys.forEach(function (k) { mx = Math.max(mx, p[SER[k].k] || 0); }); });
     var nm = niceMax(mx), pw = W - m.l - m.r, ph = H - m.t - m.b;
     function X(i) { return m.l + (n > 1 ? i / (n - 1) : .5) * pw; }
     function Y(v) { return m.t + ph - (v / nm.top) * ph; }
+    function idx(e) { var r = box.getBoundingClientRect(), f = n > 1 ? (e.clientX - r.left - m.l) / pw : 0; return Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))); }
     var o = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">';
     for (var v = 0; v <= nm.top + 1e-9; v += nm.step) o += '<line class="gr' + (v ? "" : " base") + '" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text class="yl" x="' + (m.l - 10) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + num(v) + "</text>";
     var nt = n <= 10 && W >= 620 ? n : Math.min(n, W < 620 ? 4 : 7), seen = {};
     for (var t = 0; t < nt; t++) { var i = nt > 1 ? Math.round(t * (n - 1) / (nt - 1)) : 0; if (seen[i]) continue; seen[i] = 1;
       o += '<text class="xl" x="' + X(i) + '" y="' + (H - 10) + '" text-anchor="' + (n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle") + '">' + esc(String(pts[i].day).slice(5, 10).replace("-", ".")) + "</text>"; }
+    o += '<rect class="br" y="' + m.t + '" height="' + ph + '" hidden/>';
     pts.forEach(function (p, i) { if (p.post.length) o += '<path class="pm" d="M' + X(i) + " " + (m.t + ph + 4) + "l4 6h-8z" + '"/>'; });
-    var ends = keys.map(function (k) { return { k: k, y: n ? Y(pts[n - 1][SER[k].k] || 0) : 0 }; });
-    if (cmp && Math.abs(ends[0].y - ends[1].y) < 16) { var up = ends[0].y <= ends[1].y ? 0 : 1, mid = (ends[0].y + ends[1].y) / 2; ends[up].y = mid - 8; ends[1 - up].y = mid + 8; }
-    keys.forEach(function (k, ki) { var S = SER[k];
+    // 선 끝 이름표: 겹치면 위아래로 벌림
+    var ends = keys.map(function (k) { return { k: k, y: n ? Y(pts[n - 1][SER[k].k] || 0) : 0 }; }).sort(function (a, b) { return a.y - b.y; });
+    for (var e1 = 1; e1 < ends.length; e1++) if (ends[e1].y - ends[e1 - 1].y < 16) ends[e1].y = ends[e1 - 1].y + 16;
+    var over = ends.length ? ends[ends.length - 1].y - (m.t + ph) : 0; if (over > 0) ends.forEach(function (x) { x.y -= over; });
+    keys.forEach(function (k) { var S = SER[k];
       o += '<polyline class="ln" stroke="' + S.c + '" points="' + pts.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p[S.k] || 0).toFixed(1); }).join(" ") + '"/>';
       if (n <= 31) pts.forEach(function (p, i) { o += '<circle class="pt" fill="' + S.c + '" cx="' + X(i).toFixed(1) + '" cy="' + Y(p[S.k] || 0).toFixed(1) + '" r="' + (n === 1 ? 4 : 3) + '"/>'; });
-      if (cmp && n) o += '<text class="el" x="' + (W - m.r + 9) + '" y="' + (ends[ki].y + 4) + '">' + S.name + "</text>";
     });
-    o += '<line class="ch" id="a2Ch" y1="' + m.t + '" y2="' + (m.t + ph) + '" hidden/>' + keys.map(function (k) { return '<circle class="hd" data-k="' + k + '" r="5" fill="' + SER[k].c + '" hidden/>'; }).join("") + "</svg>";
+    if (multi && n) ends.forEach(function (x) { o += '<text class="el" x="' + (W - m.r + 9) + '" y="' + (x.y + 4) + '">' + SER[x.k].name + "</text>"; });
+    o += '<line class="ch" y1="' + m.t + '" y2="' + (m.t + ph) + '" hidden/>' + keys.map(function (k) { return '<circle class="hd" data-k="' + k + '" r="5" fill="' + SER[k].c + '" hidden/>'; }).join("") + "</svg>";
     box.innerHTML = o;
-    var ch = box.querySelector(".ch"), hd = box.querySelectorAll(".hd"), cur = -1;
+    var ch = box.querySelector(".ch"), hd = box.querySelectorAll(".hd"), br = box.querySelector(".br"), cur = -1, drag = null;
     function at(i) {
       if (i < 0 || i >= n) return; cur = i; var p = pts[i], x = X(i);
       ch.removeAttribute("hidden"); ch.setAttribute("x1", x); ch.setAttribute("x2", x);
       Array.prototype.forEach.call(hd, function (c) { c.removeAttribute("hidden"); c.setAttribute("cx", x); c.setAttribute("cy", Y(p[SER[c.getAttribute("data-k")].k] || 0)); });
       tip.hidden = false;
-      tip.innerHTML = "<b>" + esc(p.day) + "</b>" + (cmp || keys[0] !== "all" ? ["kr", "etc"] : []).concat(["all"]).filter(function (k, j, a) { return a.indexOf(k) === j; }).map(function (k) { return '<span><i style="background:' + (keys.indexOf(k) >= 0 ? SER[k].c : "transparent") + '"></i>' + SER[k].name + "<em>" + num(p[SER[k].k] || 0) + "명</em></span>"; }).join("") +
-        (p.post.length ? "<small>" + esc(p.post.join(" / ").slice(0, 110)) + "</small>" : "");
+      tip.innerHTML = "<b>" + esc(p.day) + "</b>" + ["kr", "etc", "all"].map(function (k) { var S = SER[k], val = p[S.k] || 0;
+        return '<span><i style="background:' + (keys.indexOf(k) >= 0 ? S.c : "transparent") + '"></i>' + S.name + "<em>" + num(val) + "명</em>" + (p.prev ? dlt(val - (p.prev[S.k] || 0)) : "<u></u>") + "</span>"; }).join("") +
+        (p.prev ? '<small class="k">▲▼ 는 ' + opt.unit + " 대비</small>" : "") + (p.post.length ? "<small>" + esc(p.post.join(" / ").slice(0, 110)) + "</small>" : "");
       var tw = tip.offsetWidth, left = x + 14; if (left + tw > W - 4) left = x - 14 - tw; tip.style.left = Math.max(4, left) + "px"; tip.style.top = (m.t + 4) + "px";
     }
     function off() { cur = -1; tip.hidden = true; ch.setAttribute("hidden", ""); Array.prototype.forEach.call(hd, function (c) { c.setAttribute("hidden", ""); }); }
-    box.onmousemove = function (e) { var r = box.getBoundingClientRect(), f = n > 1 ? (e.clientX - r.left - m.l) / pw : 0; at(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1))))); };
-    box.onmouseleave = off; box.onblur = off;
-    box.onfocus = function () { if (cur < 0) at(n - 1); };
-    box.onkeydown = function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); at(Math.max(0, Math.min(n - 1, (cur < 0 ? n - 1 : cur) + (e.key === "ArrowLeft" ? -1 : 1)))); } };
+    function band(a, b) { var x1 = X(Math.min(a, b)), x2 = X(Math.max(a, b)); br.removeAttribute("hidden"); br.setAttribute("x", x1); br.setAttribute("width", Math.max(1, x2 - x1)); }
+    // 끌어서 구간 확대 (brush) · 두 번 눌러 되돌리기
+    box.onmousedown = function (e) { if (e.button || n < 3) return; drag = { a: idx(e), b: idx(e) }; e.preventDefault(); try { box.focus({ preventScroll: true }); } catch (x) {} };
+    box.onmousemove = function (e) { var i = idx(e); if (drag) { drag.b = i; if (drag.a !== drag.b) { off(); band(drag.a, drag.b); } return; } at(i); };
+    box.onmouseup = function () { var d = drag; drag = null; br.setAttribute("hidden", ""); if (d && Math.abs(d.a - d.b) >= 1 && !(Math.min(d.a, d.b) === 0 && Math.max(d.a, d.b) === n - 1)) opt.zoom(Math.min(d.a, d.b), Math.max(d.a, d.b)); };
+    box.onmouseleave = function () { drag = null; br.setAttribute("hidden", ""); off(); };
+    box.ondblclick = function () { if (opt.zoomed) opt.reset(); };
+    box.onblur = off;
+    box.onfocus = function () { if (cur < 0 && !drag) at(n - 1); };
+    box.onkeydown = function (e) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); at(Math.max(0, Math.min(n - 1, (cur < 0 ? n - 1 : cur) + (e.key === "ArrowLeft" ? -1 : 1)))); }
+      else if (e.key === "Escape" && opt.zoomed) opt.reset();
+    };
   }
   function loadVisit() {
     function j(p) { return fetch(p + "?z=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
@@ -871,12 +886,11 @@
       (rows.length ? rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? '<td class="r m">' + c + "</td>" : '<th scope="row">' + c + "</th>"; }).join("") + "</tr>"; }).join("")
         : '<tr><td colspan="' + head.length + '" class="flag">아직 기록이 없습니다</td></tr>') + "</tbody></table></div>";
   }
-  function renderVisit() {
+  function renderVisit(soft) {   // soft: 이미 받은 값으로 다시 그리기만 (계열 켜고 끄기 · 확대)
     var el = $("a2Visit");
-    el.innerHTML = '<p class="a2-note">불러오는 중…</p>';
-    loadVisit().then(function () {
-      var head = '<div class="a2-tools"><div class="a2-seg" role="group" aria-label="그래프에 보일 방문자">' +
-        [["all", "전체"], ["kr", "국내"], ["etc", "국외"], ["cmp", "국내 · 국외 비교"]].map(function (x) { return '<button type="button" data-ser="' + x[0] + '" aria-pressed="' + (visSeries === x[0]) + '">' + x[1] + "</button>"; }).join("") + '</div><div class="a2-seg" role="group" aria-label="기간">' +
+    if (!soft || !VIS) el.innerHTML = '<p class="a2-note">불러오는 중…</p>';
+    (soft && VIS ? Promise.resolve() : loadVisit()).then(function () {
+      var head = '<div class="a2-tools"><span></span><div class="a2-seg" role="group" aria-label="기간">' +
         [["7", "7일"], ["30", "30일"], ["365", "1년"]].map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (visPeriod === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
       if (!VIS || !VIS.periods) {
         if (route === "visit") setHero("개요", "방문자 분석", "", "아직 연결되지 않았습니다");
@@ -896,19 +910,31 @@
       var grouped = daily.length > 120;   // 1년은 주 단위로 묶어 선이 톱니처럼 되지 않게
       var bars = daily.map(function (d) { var x = geo[d.day] || {}; return { day: d.day, count: d.count || 0, kr: x.kr || 0, etc: x.etc || 0, post: posts[d.day] || [] }; });
       if (grouped) { var wks = []; for (var i = bars.length % 7; i < bars.length; i += 7) {   /* 끝에서부터 7일씩: 마지막 주가 반쪽이 되지 않게 */ var wk = bars.slice(i, i + 7); wks.push({ day: wk[0].day + " ~ " + wk[wk.length - 1].day.slice(5), count: 0, kr: 0, etc: 0, post: [] }); wk.forEach(function (d) { var w = wks[wks.length - 1]; w.count += d.count; w.kr += d.kr; w.etc += d.etc; w.post = w.post.concat(d.post); }); } bars = wks; }
-      var keys = visSeries === "cmp" ? ["kr", "etc"] : [visSeries];
+      bars.forEach(function (b, i) { b.prev = i ? bars[i - 1] : null; });
+      var keys = ["all", "kr", "etc"].filter(function (k) { return visOn[k]; });
+      if (visZoom && (visZoom[1] >= bars.length || visZoom[0] >= visZoom[1])) visZoom = null;
+      var z0 = visZoom ? visZoom[0] : 0, view = visZoom ? bars.slice(visZoom[0], visZoom[1] + 1) : bars;
+      function sum(a, k) { return a.reduce(function (t, d) { return t + (d[k] || 0); }, 0); }
+      // 이전 같은 길이 기간과 비교 (7일 ← 30일 기록, 30일 ← 1년 기록에서 앞 구간을 가져옴)
+      var delta = "", wide = VIS.periods[visPeriod === "7" ? "30" : visPeriod === "30" ? "365" : ""];
+      if (wide && daily.length) {
+        var before = (wide.daily || []).filter(function (d) { return d.day < daily[0].day; }).slice(-daily.length), ps = sum(before, "count"), cs = sum(daily, "count");
+        if (before.length === daily.length && ps > 0) { var pc = Math.round((cs - ps) / ps * 100); delta = '<small class="a2-delta ' + (pc > 0 ? "up" : pc < 0 ? "dn" : "eq") + '"><em>' + (pc > 0 ? "▲ " : pc < 0 ? "▼ " : "") + Math.abs(pc) + "%</em> 직전 " + visPeriod + "일 대비</small>"; }
+        else delta = '<small class="a2-delta eq">이전 기간 기록 없음</small>';
+      }
       var contact = (p.pages || []).filter(function (x) { return /contact/i.test(x.path || ""); }).reduce(function (a, x) { return a + (x.count || 0); }, 0);
       var kr = (p.locations || []).filter(function (x) { return ccOf(x) === "KR"; }).reduce(function (a, x) { return a + (x.count || 0); }, 0);
       var locTotal = (p.locations || []).reduce(function (a, x) { return a + (x.count || 0); }, 0);
       var pages = (p.pages || []).filter(function (x) { return !x.event; }), clicks = (p.pages || []).filter(function (x) { return x.event; });
       el.innerHTML = head +
-        '<section class="a2-tiles a2-rise" aria-label="요약"><div class="a2-tile a2-spot">' + icon("user") + '<b data-n="' + total + '">' + num(total) + '</b><span>방문자</span></div><div class="a2-tile a2-spot">' + icon("cal") + "<b" + (daily.length ? ' data-n="' + Math.round(total / daily.length) + '">' + num(Math.round(total / daily.length)) : ">–") + "</b><span>하루 평균</span></div>" +
+        '<section class="a2-tiles a2-rise" aria-label="요약"><div class="a2-tile a2-spot">' + icon("user") + '<b data-n="' + total + '">' + num(total) + '</b><span>방문자</span>' + delta + '</div><div class="a2-tile a2-spot">' + icon("cal") + "<b" + (daily.length ? ' data-n="' + Math.round(total / daily.length) + '">' + num(Math.round(total / daily.length)) : ">–") + "</b><span>하루 평균</span></div>" +
           '<div class="a2-tile a2-spot">' + icon("hub") + "<b" + (locTotal ? ' data-n="' + Math.round((locTotal - kr) / locTotal * 100) + '" data-suf="%">' + pct(locTotal - kr, locTotal) : ">–") + '</b><span>해외 방문 비율</span></div><div class="a2-tile a2-spot">' + icon("mail") + '<b data-n="' + contact + '">' + num(contact) + "</b><span>Contact 를 본 방문</span></div>" +
           '<div class="a2-tile a2-spot">' + icon("arrow") + '<b data-n="' + clicks.reduce(function (a, x) { return a + (x.count || 0); }, 0) + '">' + num(clicks.reduce(function (a, x) { return a + (x.count || 0); }, 0)) + "</b><span>링크 클릭</span></div></section>" +
-        '<section class="a2-sec a2-card a2-rise"><div class="a2-h"><h2>' + (grouped ? "주별" : "날짜별") + " 방문자" + (visSeries === "kr" ? " · 국내" : visSeries === "etc" ? " · 국외" : "") + '</h2><span>' +
-          (keys.length > 1 ? keys.map(function (k) { return '<span class="a2-lg"><i style="background:' + SER[k].c + '"></i>' + SER[k].name + "</span>"; }).join("") : "") + '<span class="a2-lg"><i class="pm"></i>News · Album 을 올린 ' + (grouped ? "주" : "날") + '</span></span></div><div class="a2-chart"><div class="a2-tip" id="a2Tip" hidden></div>' +
-          '<div class="a2-line" id="a2Line" tabindex="0" role="img" aria-label="' + (grouped ? "주별" : "날짜별") + ' 방문자 꺾은선 그래프. 좌우 화살표로 날짜를 옮길 수 있고, 아래 표로 같은 값을 볼 수 있습니다."></div>' +
-          "<details><summary>표로 보기</summary>" + statTable([grouped ? "주" : "날짜", "전체", "국내", "국외", "올린 글"], bars.map(function (b) { return [esc(b.day), num(b.count), num(b.kr), num(b.etc), esc(b.post.join(" / ").slice(0, 80))]; })) + "</details></div></section>" +
+        '<section class="a2-sec a2-card a2-rise"><div class="a2-h"><h2>' + (grouped ? "주별" : "날짜별") + ' 방문자</h2><span class="a2-lgs" role="group" aria-label="그래프에 보일 선">' +
+          ["all", "kr", "etc"].map(function (k) { return '<button type="button" class="a2-lg" data-ser="' + k + '" aria-pressed="' + !!visOn[k] + '"><i style="background:' + SER[k].c + '"></i>' + SER[k].name + "</button>"; }).join("") + '<span class="a2-lg"><i class="pm"></i>News · Album 을 올린 ' + (grouped ? "주" : "날") + '</span></span></div>' +
+          '<p class="a2-zoom">' + (visZoom ? "<b>" + esc(String(view[0].day).slice(0, 10).replace(/-/g, ".")) + " – " + esc(String(view[view.length - 1].day).slice(-5).replace(/-/g, ".")) + "</b> · 전체 " + num(sum(view, "count")) + "명 · 국내 " + num(sum(view, "kr")) + " · 국외 " + num(sum(view, "etc")) + ' <button type="button" class="a2-btn sm soft" data-zreset>전체 기간 보기</button>' : "그래프를 옆으로 끌면 그 구간만 크게 봅니다. 범례를 누르면 선을 켜고 끕니다.") + '</p><div class="a2-chart"><div class="a2-tip" id="a2Tip" hidden></div>' +
+          '<div class="a2-line" id="a2Line" tabindex="0" role="img" aria-label="' + (grouped ? "주별" : "날짜별") + ' 방문자 꺾은선 그래프. 좌우 화살표로 날짜를 옮길 수 있고, 끌어서 구간을 확대하며, 아래 표로 같은 값을 볼 수 있습니다."></div>' +
+          "<details><summary>표로 보기</summary>" + statTable([grouped ? "주" : "날짜", "전체", "국내", "국외", "올린 글"], view.map(function (b) { return [esc(b.day), num(b.count), num(b.kr), num(b.etc), esc(b.post.join(" / ").slice(0, 80))]; })) + "</details></div></section>" +
         '<div class="a2-two a2-rise">' +
           '<section class="a2-sec"><div class="a2-h"><h2>많이 본 페이지</h2></div>' + statTable(["페이지", "방문자", "비율"], pages.slice(0, 10).map(function (x) { return [esc((x.title || x.path || "").replace(/\s*[—|-]\s*LIT.*$/, "") || x.path) + ' <span class="a2-mut a2-mono">' + esc(x.path || "") + "</span>", num(x.count), pct(x.count, total)]; })) + "</section>" +
           '<section class="a2-sec"><div class="a2-h"><h2>유입 경로</h2></div>' + statTable(["어디서 왔나", "방문자", "비율"], (p.refs || []).slice(0, 8).map(function (x) { return [esc(x.name || "주소 직접 입력 · 알 수 없음"), num(x.count), pct(x.count, total)]; })) + "</section>" +
@@ -917,15 +943,22 @@
           '<section class="a2-sec"><div class="a2-h"><h2>Google 검색어</h2><span>' + (SC && SC.updated ? "Search Console · 최근 28일 · 2~3일 늦게 반영" : "Search Console 미연결") + "</span></div>" +
             (SC && SC.queries ? statTable(["검색어", "노출", "클릭", "평균 순위"], SC.queries.slice(0, 10).map(function (x) { return [esc(x.query), num(x.impressions), num(x.clicks), (x.position || 0).toFixed(1)]; }))
               : '<p class="a2-note">서비스 계정을 연결하면 채워집니다. 그 전에는 <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a> 에서 직접 볼 수 있습니다.</p>') + "</section></div>";
-      countAll(el);
+      if (!soft) countAll(el);
       if (route === "visit") setHero((daily.length ? daily[0].day.replace(/-/g, ".") + " – " + daily[daily.length - 1].day.slice(5).replace(/-/g, ".") + " · " : "") + "GoatCounter 기록" + (VIS.updated ? " · " + md(VIS.updated) + " " + hm(VIS.updated) + " 집계" : ""), "방문자 분석", total, "");
       var tip = $("a2Tip"), box = $("a2Line");
-      drawLine(box, tip, bars, keys);
-      if (window.ResizeObserver) { if (visRO) visRO.disconnect(); var lastW = box.clientWidth; visRO = new ResizeObserver(function () { if (box.clientWidth !== lastW) { lastW = box.clientWidth; drawLine(box, tip, bars, keys); } }); visRO.observe(box); }
+      var opt = { zoomed: !!visZoom, unit: grouped ? "전주" : "전날", zoom: function (lo, hi) { visZoom = [z0 + lo, z0 + hi]; renderVisit(true); }, reset: function () { visZoom = null; renderVisit(true); } };
+      drawLine(box, tip, view, keys, opt);
+      if (window.ResizeObserver) { if (visRO) visRO.disconnect(); var lastW = box.clientWidth; visRO = new ResizeObserver(function () { if (box.clientWidth !== lastW) { lastW = box.clientWidth; drawLine(box, tip, view, keys, opt); } }); visRO.observe(box); }
     });
   }
   var visRO = null;
-  on($("a2Visit"), "click", function (e) { var b = e.target.closest && e.target.closest("[data-per], [data-ser]"); if (!b) return; if (b.hasAttribute("data-per")) visPeriod = b.getAttribute("data-per"); else visSeries = b.getAttribute("data-ser"); renderVisit(); });
+  on($("a2Visit"), "click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-per], [data-ser], [data-zreset]"); if (!b) return;
+    if (b.hasAttribute("data-per")) { visPeriod = b.getAttribute("data-per"); visZoom = null; renderVisit(); return; }
+    if (b.hasAttribute("data-zreset")) visZoom = null;
+    else { var k = b.getAttribute("data-ser"), left = ["all", "kr", "etc"].filter(function (x) { return visOn[x] && x !== k; }); if (visOn[k] && !left.length) return; visOn[k] = !visOn[k]; }   // 마지막 한 줄은 끄지 않음
+    renderVisit(true);
+  });
 
   /* ---------------- 시작 ---------------- */
   buildNav();
