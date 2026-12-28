@@ -974,8 +974,9 @@
           "</div>" +
         "</div>";
       }).join("");
-      return '<label class="am-field">' + lab +
-        '<div class="am-thumbpick" data-curthumb="' + esc(cur) + '">' + items + "</div></label>";
+      // <label> 로 감싸면 빈 곳을 눌러도 안의 첫 버튼(✕ 삭제)이 눌린 것으로 처리되므로 div 로 감쌈
+      return '<div class="am-field">' + lab +
+        '<div class="am-thumbpick" data-curthumb="' + esc(cur) + '">' + items + "</div></div>";
     }
     if (fd.type === "recipients") {
       var curEx = row ? (row[fd.name] || "") : "";
@@ -1449,6 +1450,17 @@
     var still = videoRel.replace(/\.[^.]+$/, "") + "-thumb.jpg";
     return uploadImage("assets/img/album/" + still, b64, "Album video first-frame thumbnail").then(function () { return still; });
   }
+
+  // 입력 칸은 <label> 로 감싸여 있어, 빈 곳을 누르면 브라우저가 안의 첫 조작 요소를 대신 눌러 준다.
+  // 그 첫 요소가 버튼(◀ · ✕ 등)인 칸에서는 엉뚱한 버튼이 눌리므로, 빈 곳 클릭은 아무 일도 하지 않게 막는다.
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var lab = t.closest("label.am-field");
+    if (!lab || !lab.closest("#admForm")) return;
+    if (t.closest("button, input, select, textarea, a, summary") || t.closest("label") !== lab) return;
+    var first = lab.querySelector("button, input:not([type=hidden]), select, textarea");
+    if (first && first.tagName === "BUTTON") e.preventDefault();
+  });
 
   // 사진 칸(.tp-item)을 끌어서 순서를 바꿈. 놓은 뒤 onDone 호출.
   function sortable(box, onDone) {
