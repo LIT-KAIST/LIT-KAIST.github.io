@@ -46,7 +46,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A data/visitors.json data/search_console.json 2>/dev/null || true
+          # 파일을 하나씩 추가: 한꺼번에 주면 없는 파일 하나 때문에 전부 실패함
+          for f in data/visitors.json data/search_console.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if git diff --cached --quiet; then
             echo "no change"
             exit 0
