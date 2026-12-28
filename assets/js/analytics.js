@@ -5,7 +5,7 @@
    연결 순서: README 의 '방문자 분석' 참고.
    ========================================================================== */
 (function () {
-  var GOATCOUNTER_CODE = "";   // 예: "lit-kaist"  (https://lit-kaist.goatcounter.com 의 앞부분)
+  var GOATCOUNTER_CODE = "lit-kaist";   // (https://lit-kaist.goatcounter.com 의 앞부분)
 
   if (!GOATCOUNTER_CODE) return;
   if (/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) || location.protocol === "file:") return;   // 내 컴퓨터에서 미리 볼 때는 세지 않음
