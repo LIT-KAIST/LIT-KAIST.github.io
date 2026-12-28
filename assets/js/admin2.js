@@ -23,18 +23,43 @@
   /* ---------------- 메뉴 ---------------- */
   var PUB = { journal: "저널 논문", conference: "학회 논문", patent: "특허" };
   var NAV = [
-    { g: "개요", items: [{ id: "dash", label: "대시보드" }, { id: "visit", label: "방문자 분석" }] },
-    { g: "사람", items: [{ key: "faculty", label: "지도교수" }, { key: "members", label: "재학생", cnt: ["people_members"] }, { key: "alumni", label: "졸업생", cnt: ["people_alumni"] }] },
+    { g: "개요", items: [{ id: "dash", label: "대시보드", ic: "dash" }, { id: "visit", label: "방문자 분석", ic: "chart" }] },
+    { g: "사람", items: [{ key: "faculty", label: "지도교수", ic: "cap" }, { key: "members", label: "재학생", cnt: ["people_members"], ic: "user" }, { key: "alumni", label: "졸업생", cnt: ["people_alumni"], ic: "users" }] },
     { g: "성과", items: [
-      { key: "publications", kind: "journal", label: PUB.journal, cnt: ["journal_international", "journal_domestic"] },
-      { key: "publications", kind: "conference", label: PUB.conference, cnt: ["conference_international", "conference_domestic"] },
-      { key: "publications", kind: "patent", label: PUB.patent, cnt: ["patent_domestic", "patent_international"] }] },
-    { g: "소식", items: [{ key: "news", label: "News", cnt: ["news"] }, { key: "album", label: "Album", cnt: ["album"] }] },
-    { g: "연구", items: [{ key: "projects_current", label: "진행 중 과제", cnt: ["projects_current"] }, { key: "projects_past", label: "완료 과제", cnt: ["projects_past"] },
-      { key: "seminars", label: "세미나", cnt: ["seminars"] }, { key: "seminar_weeks", label: "세미나 주차" }, { key: "i2sac", label: "I²SAC 연구원", cnt: ["i2sac_members"] }] },
-    { g: "사이트 설정", items: [{ key: "hero", label: "홈 슬라이드", cnt: ["hero"] }, { key: "site_text", label: "소개 문구" }, { key: "highlights", label: "대표 성과 (자동)" },
-      { key: "contact", label: "연락처 · 모집" }, { key: "mail", label: "메일 알림" }] }
+      { key: "publications", kind: "journal", label: PUB.journal, cnt: ["journal_international", "journal_domestic"], ic: "book" },
+      { key: "publications", kind: "conference", label: PUB.conference, cnt: ["conference_international", "conference_domestic"], ic: "mic" },
+      { key: "publications", kind: "patent", label: PUB.patent, cnt: ["patent_domestic", "patent_international"], ic: "badge" }] },
+    { g: "소식", items: [{ key: "news", label: "News", cnt: ["news"], ic: "news" }, { key: "album", label: "Album", cnt: ["album"], ic: "image" }] },
+    { g: "연구", items: [{ key: "projects_current", label: "진행 중 과제", cnt: ["projects_current"], ic: "flask" }, { key: "projects_past", label: "완료 과제", cnt: ["projects_past"], ic: "box" },
+      { key: "seminars", label: "세미나", cnt: ["seminars"], ic: "cal" }, { key: "seminar_weeks", label: "세미나 주차", ic: "list" }, { key: "i2sac", label: "I²SAC 연구원", cnt: ["i2sac_members"], ic: "hub" }] },
+    { g: "사이트 설정", items: [{ key: "hero", label: "홈 슬라이드", cnt: ["hero"], ic: "slides" }, { key: "site_text", label: "소개 문구", ic: "text" }, { key: "highlights", label: "대표 성과 (자동)", ic: "star" },
+      { key: "contact", label: "연락처 · 모집", ic: "mail" }, { key: "mail", label: "메일 알림", ic: "bell" }] }
   ];
+  // 메뉴 아이콘 (24px 선 그림)
+  var IC = {
+    dash: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>',
+    chart: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6" rx="1"/><rect x="10.5" y="6" width="3" height="11" rx="1"/><rect x="15.5" y="9" width="3" height="8" rx="1"/>',
+    cap: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.8V16c1.5 1.6 3.4 2.3 5.5 2.3s4-.7 5.5-2.3v-4.2M21.5 9.5V15"/>',
+    user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.7 3.5-5.8 7.2-5.8s6.6 2.1 7.2 5.8"/>',
+    users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M2.8 19.5c.5-3.3 3-5.1 6.2-5.1s5.7 1.8 6.2 5.1"/><path d="M15.5 5.6a3.2 3.2 0 010 5.8M17.8 14.7c1.9.6 3.1 2.2 3.4 4.8"/>',
+    book: '<path d="M5 4.5h10.5a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10.5M9 8.5h6"/>',
+    mic: '<rect x="3.5" y="4.5" width="17" height="11" rx="2"/><path d="M12 15.5V20M8 20h8M8 9.5h8M8 12h5"/>',
+    badge: '<circle cx="12" cy="9.5" r="5.5"/><path d="M8.7 14l-1.5 6.5L12 18l4.8 2.5-1.5-6.5"/>',
+    news: '<path d="M4 5.5h13V18a1.5 1.5 0 003 0V9h-3"/><path d="M4 5.5V18a1.5 1.5 0 001.5 1.5h13M7.5 9.5h6M7.5 13h6M7.5 16h4"/>',
+    image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l4.800-4.300 3.400 3 2.800-2.400 5 4.200"/>',
+    flask: '<path d="M9.5 4h5M10.5 4v5.500L5.300 18a1.500 1.500 0 001.300 2.300h10.800a1.500 1.500 0 001.300-2.300L13.500 9.500V4M8 14.500h8"/>',
+    box: '<rect x="3.5" y="5" width="17" height="4.5" rx="1.2"/><path d="M5 9.500V18a1.500 1.500 0 001.500 1.500h11A1.500 1.500 0 0019 18V9.500M10 13h4"/>',
+    cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
+    list: '<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="5" cy="7" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17" r="1"/>',
+    hub: '<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="6" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="18" r="1.8"/><path d="M6.400 7.200l3.600 3M17.600 7.200l-3.600 3M6.400 16.800l3.600-3M17.600 16.800l-3.600-3"/>',
+    slides: '<rect x="3.5" y="5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16.500V20"/>',
+    text: '<path d="M5 6.500h14M12 6.500V19M9 19h6"/>',
+    star: '<path d="M12 4l2.400 5 5.400.700-4 3.800 1 5.500L12 16.300 7.200 19l1-5.500-4-3.800 5.400-.700z"/>',
+    mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.500 7.500l7.500 5.500 7.500-5.500"/>',
+    bell: '<path d="M6.500 16.500V11a5.500 5.500 0 0111 0v5.500l1.500 1.500h-14zM10 20.500h4"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  };
+  function icon(n) { return '<svg class="a2-ic" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + "</svg>"; }
   function routeOf(it) { return it.id || ("c/" + it.key + (it.kind ? "/" + it.kind + (it.kind === "patent" ? "_domestic" : "_international") : "")); }
   function itemOf(route) {
     var p = route.split("/"), hit = null;
@@ -45,16 +70,14 @@
     return hit;
   }
   function buildNav() {
-    $("a2Nav").innerHTML =
-      '<div class="a2-brand"><b>LIT 관리자</b><a href="index.html" target="_blank" rel="noopener">사이트 열기 · lit.kaist.ac.kr</a><a href="admin-old.html">이전 관리 화면</a></div>' +
-      NAV.map(function (grp) {
-        return '<div class="a2-grp"><span>' + esc(grp.g) + "</span>" + grp.items.map(function (it) {
-          return '<button type="button" class="a2-it" data-route="' + esc(routeOf(it)) + '"><span>' + esc(it.label) + "</span><i></i></button>";
-        }).join("") + "</div>";
-      }).join("") + '<div class="a2-tok" id="a2Tok"></div>';
+    $("a2Nav").innerHTML = NAV.map(function (grp) {
+      return '<div class="a2-grp"><span>' + esc(grp.g) + "</span>" + grp.items.map(function (it) {
+        return '<button type="button" class="a2-it" data-route="' + esc(routeOf(it)) + '" title="' + esc(it.label) + '">' + icon(it.ic) + "<span>" + esc(it.label) + "</span><i></i></button>";
+      }).join("") + "</div>";
+    }).join("");
     on($("a2Nav"), "click", function (e) {
       var b = e.target.closest && e.target.closest(".a2-it");
-      if (b) go(b.getAttribute("data-route"));
+      if (b) { go(b.getAttribute("data-route")); b.blur(); }
     });
   }
   function navCounts() {
@@ -81,19 +104,52 @@
     Array.prototype.forEach.call(D.querySelectorAll(".a2-it"), function (b) { b.classList.toggle("on", itemOf(b.getAttribute("data-route")) === it); });
     $("a2Dash").hidden = r !== "dash"; $("a2Visit").hidden = r !== "visit"; $("a2Coll").hidden = p[0] !== "c";
     $("a2").setAttribute("data-key", p[0] === "c" ? p[1] : r);
+    $("a2").setAttribute("data-grp", grpIndex(it));
+    var h = $("a2Hero"), vw = r === "dash" ? $("a2Dash") : r === "visit" ? $("a2Visit") : $("a2Coll");
+    [h, vw].forEach(function (x) { x.classList.remove("go"); void x.offsetWidth; x.classList.add("go"); });   // 등장 움직임 다시 시작
     if (r === "dash") renderDash();
     else if (r === "visit") renderVisit();
     else showColl(it, p[1], p[2]);
     W.scrollTo(0, 0);
   }
   on(W, "hashchange", function () { show(W.location.hash.replace(/^#/, "")); });
+  function grpIndex(it) { var n = 0; NAV.forEach(function (grp, i) { if (grp.items.indexOf(it) >= 0) n = i; }); return n; }
+
+  /* ---------------- 배너 · 움직임 ---------------- */
+  function setHero(crumb, title, count, sub) {
+    $("a2HCrumb").textContent = crumb || ""; $("a2HTitle").textContent = title || "";
+    var c = $("a2HCount"); c._shown = "";
+    if (typeof count === "number") countTo(c, count); else { cancelAnimationFrame(c._raf || 0); c.textContent = count || ""; }
+    $("a2HSub").textContent = sub || ""; $("a2HSub").hidden = !sub;
+  }
+  // 숫자가 0 에서 올라오는 움직임
+  function countTo(el, n, suffix) {
+    cancelAnimationFrame(el._raf || 0);
+    suffix = suffix || "";
+    if (!W.requestAnimationFrame || !n) { el.textContent = num(n) + suffix; return; }
+    var t0 = 0, dur = 700;
+    el.textContent = "0" + suffix;
+    el._raf = W.requestAnimationFrame(function step(t) {
+      if (!t0) t0 = t;
+      var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = num(Math.round(n * e)) + suffix;
+      if (k < 1) el._raf = W.requestAnimationFrame(step);
+    });
+  }
+  function countAll(root) { Array.prototype.forEach.call(root.querySelectorAll("[data-n]"), function (el) { countTo(el, parseFloat(el.getAttribute("data-n")) || 0, el.getAttribute("data-suf") || ""); }); }
+  // 카드 위를 따라다니는 빛 · 배너 능선의 얕은 시차
+  on(D, "mousemove", function (e) {
+    var s = e.target.closest && e.target.closest(".a2-spot");
+    if (s) { var r = s.getBoundingClientRect(); s.style.setProperty("--mx", (e.clientX - r.left) + "px"); s.style.setProperty("--my", (e.clientY - r.top) + "px"); }
+    var h = $("a2Hero"), hr = h.getBoundingClientRect();
+    if (e.clientY < hr.bottom + 80) h.style.setProperty("--px", ((e.clientX - hr.left) / hr.width - .5).toFixed(3));
+  });
 
   /* ---------------- 목록 화면 ---------------- */
   var curChip = 0;
   function showColl(it, key, target) {
     var col = A.collections[key] || {};
-    $("a2CollKick").textContent = groupOf(it) + (it.kind ? " · " + (/_domestic$/.test(target) ? "국내" : "국제") : "");
-    $("a2CollTitle").textContent = it.label;
+    setHero(groupOf(it) + (it.kind ? "  /  " + (/_domestic$/.test(target) ? "국내" : "국제") : ""), it.label, "");
     $("a2New").hidden = !!(col.singleton || col.readonly);
     $("a2New").textContent = it.kind === "patent" ? "새 출원 추가" : "새로 추가";
     curChip = 0;
@@ -101,7 +157,7 @@
     A.select(key, target);
     if (pendingQuery) { var f = $("admFilter"); f.value = pendingQuery; f.dispatchEvent(new Event("input")); pendingQuery = ""; }
     renderChips();
-    if (pendingNew) { pendingNew = false; if (A.token()) A.openNew(); else W.alert("먼저 왼쪽 아래에 GitHub 토큰을 저장하세요."); }
+    if (pendingNew) { pendingNew = false; if (A.token()) A.openNew(); else W.alert("먼저 오른쪽 위에서 GitHub 토큰을 저장하세요."); }
   }
   function groupOf(it) { var n = ""; NAV.forEach(function (grp) { if (grp.items.indexOf(it) >= 0) n = grp.g; }); return n; }
   function isReg(r) { return !!g(r, "reg_no"); }
@@ -128,12 +184,12 @@
     if (pendingChip) { chips.forEach(function (c, i) { if (c.id === pendingChip) curChip = i; }); }
     if (it && it.kind) {
       var dom = /_domestic$/.test(st.target || "");
-      html += '<button type="button" class="a2-btn sm' + (dom ? "" : " on") + '" data-scope="' + it.kind + '_international">국제</button>' +
-              '<button type="button" class="a2-btn sm' + (dom ? " on" : "") + '" data-scope="' + it.kind + '_domestic">국내</button><span style="width:10px"></span>';
+      html += '<span class="a2-seg"><button type="button" aria-pressed="' + !dom + '" data-scope="' + it.kind + '_international">국제</button>' +
+              '<button type="button" aria-pressed="' + dom + '" data-scope="' + it.kind + '_domestic">국내</button></span>';
     }
     if (chips.length > 1) html += chips.map(function (c, i) {
       var n = c.fn ? rows.filter(c.fn).length : rows.length;
-      return '<button type="button" class="a2-btn sm' + (i === curChip ? " on" : "") + '" data-chip="' + i + '">' + esc(c.label) + " " + n + "</button>";
+      return '<button type="button" class="a2-chip' + (i === curChip ? " on" : "") + '" data-chip="' + i + '">' + esc(c.label) + " <i>" + n + "</i></button>";
     }).join("");
     $("a2Chips").innerHTML = html;
     $("a2Chips").hidden = !html;
@@ -150,7 +206,11 @@
     }
     if (main && !t.closest("a")) { var eb = main.parentNode.querySelector('[data-act="edit"]'); if (eb) eb.click(); }
   });
-  on(D, "adm:list", function () { renderChips(); markCurrent(); });
+  on(D, "adm:list", function (e) {
+    renderChips(); markCurrent();
+    var c = $("a2HCount"), t = e.detail && e.detail.total;
+    if (route.split("/")[0] === "c" && typeof t === "number") { if (c._shown === route) c.textContent = num(t); else { countTo(c, t); c._shown = route; } }
+  });
   function markCurrent() {
     var id = formOpen ? A.state().editingId : null;
     Array.prototype.forEach.call(D.querySelectorAll("#admList .adm-row"), function (row) {
@@ -516,7 +576,7 @@
   function bulkPublish(bulk) {
     var files = Object.keys(bulk).filter(function (k) { return bulk[k].length; });
     var titles = []; files.forEach(function (k) { bulk[k].forEach(function (r) { titles.push("· " + g(r, "title").slice(0, 70)); }); });
-    if (!A.token()) { W.alert("먼저 왼쪽 아래에 GitHub 토큰을 저장하세요."); return; }
+    if (!A.token()) { W.alert("먼저 오른쪽 위에서 GitHub 토큰을 저장하세요."); return; }
     if (!W.confirm("아래 " + titles.length + "편의 상태를 'publish'(게재)로 바꿉니다.\n\n" + titles.join("\n") + "\n\n계속할까요?")) return;
     files.reduce(function (chain, f) {
       return chain.then(function () {
@@ -555,12 +615,12 @@
     }).filter(Boolean).join(" · ") };
   }
   function sumTable(rows, td, dates) {
-    return '<div class="a2-tw"><table class="a2-t"><thead><tr><th scope="col" style="width:27%">항목</th><th scope="col" class="r" style="width:11%">건수</th><th scope="col" style="width:14%">수정일</th><th scope="col" style="width:30%">확인할 것</th><th scope="col" class="r" style="width:18%">바로 가기</th></tr></thead><tbody>' +
+    return '<div class="a2-tw a2-rise"><table class="a2-t"><thead><tr><th scope="col" style="width:27%">항목</th><th scope="col" class="r" style="width:11%">건수</th><th scope="col" style="width:14%">수정일</th><th scope="col" style="width:30%">확인할 것</th><th scope="col" class="r" style="width:18%">바로 가기</th></tr></thead><tbody>' +
       rows.map(function (x) {
         var n = x.nocount ? "" : x.f.reduce(function (a, f) { return a + ((DATA[f] || []).length); }, 0), fl = flagFor(x.l, td);
         var d = x.f.map(function (f) { return dates[f] || ""; }).sort().pop();
-        return "<tr" + (fl && fl.warn ? ' class="warn"' : "") + '><th scope="row">' + esc(x.l) + '</th><td class="r m">' + n + '</td><td class="m" data-date="' + esc(x.f.join(",")) + '">' + (d ? md(d) : "–") + '</td><td class="flag">' + (fl && fl.text ? esc(fl.text) : "") +
-          '</td><td class="r"><button type="button" class="a2-link" data-go="' + esc(x.r) + '">열기</button></td></tr>';
+        return "<tr" + (fl && fl.warn ? ' class="warn"' : "") + '><th scope="row">' + esc(x.l) + '</th><td class="r m">' + n + '</td><td class="m" data-date="' + esc(x.f.join(",")) + '">' + (d ? md(d) : "–") + '</td><td class="flag">' + (fl && fl.text ? fl.text.split(" · ").map(function (t) { return '<span class="a2-pill' + (fl.warn ? " warn" : "") + '">' + esc(t) + "</span>"; }).join(" ") : "") +
+          '</td><td class="r"><button type="button" class="a2-btn sm soft" data-go="' + esc(x.r) + '">열기</button></td></tr>';
       }).join("") + "</tbody></table></div>";
   }
   var lastTodos = [];
@@ -570,38 +630,37 @@
     loadData(force).then(function () {
       var td = lastTodos = todos(), d = new Date(), days = "일월화수목금토";
       function cnt(a) { return a.reduce(function (s, f) { return s + (DATA[f] || []).length; }, 0); }
+      if (route === "dash") setHero(d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + days[d.getDay()] + "요일", "대시보드", "", td.length ? "손볼 것이 " + td.length + "가지 있습니다" : "손볼 것이 없습니다");
       el.innerHTML =
-        '<header class="a2-head"><div><div class="a2-kick">' + d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + days[d.getDay()] + '요일</div><h1>' +
-          (td.length ? "손볼 것이 " + td.length + "가지 있습니다" : "손볼 것이 없습니다") + '</h1></div>' +
-          '<div class="a2-search"><label><span hidden>전체 검색</span><input type="search" class="a2-in" id="a2Q" placeholder="이름, 제목, 출원번호로 전체 검색" autocomplete="off"></label><div class="a2-results" id="a2Res" hidden></div></div></header>' +
-        '<section class="a2-sec"><div class="a2-strip" aria-label="전체 건수">' +
-          [["재학생", ["people_members"]], ["졸업생", ["people_alumni"]], ["논문", ["journal_international", "journal_domestic", "conference_international", "conference_domestic"]], ["특허", ["patent_domestic", "patent_international"]], ["News", ["news"]], ["Album", ["album"]], ["진행 중 과제", ["projects_current"]]]
-            .map(function (x) { return "<div><span>" + x[0] + "</span><b>" + cnt(x[1]) + "</b></div>"; }).join("") + "</div>" +
-          '<div class="a2-two" id="a2Sum">' + sumTable(SUMMARY[0], td, {}) + sumTable(SUMMARY[1], td, {}) + "</div></section>" +
-        '<section class="a2-quick" aria-label="바로 쓰기">' +
-          '<button type="button" data-new="c/publications/journal_international"><small>가장 자주 하는 일</small><b>논문 추가</b><span>DOI 만 넣으면 나머지는 자동</span></button>' +
-          '<button type="button" data-new="c/news"><small>소식</small><b>News 쓰기</b><span>영문은 저장 후 자동 번역</span></button>' +
-          '<button type="button" data-new="c/album"><small>사진</small><b>Album 올리기</b><span>여러 장 한 번에 · HEIC 가능</span></button>' +
-          '<button type="button" data-go="c/publications/patent_domestic" data-chip="pending"><small>특허</small><b>등록 처리</b><span>등록번호 · 등록일만 입력</span></button></section>' +
-        '<div class="a2-cols"><section class="a2-sec wide"><div class="a2-h"><h2>손볼 것</h2><span>데이터에서 자동으로 찾아낸 빈칸과 밀린 일</span></div>' +
+        '<section class="a2-tiles a2-rise" aria-label="전체 건수">' +
+          [["재학생", ["people_members"], "user"], ["졸업생", ["people_alumni"], "users"], ["논문", ["journal_international", "journal_domestic", "conference_international", "conference_domestic"], "book"], ["특허", ["patent_domestic", "patent_international"], "badge"], ["News", ["news"], "news"], ["Album", ["album"], "image"], ["진행 중 과제", ["projects_current"], "flask"]]
+            .map(function (x) { return '<div class="a2-tile a2-spot">' + icon(x[2]) + '<b data-n="' + cnt(x[1]) + '">' + cnt(x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</section>" +
+        '<div class="a2-two" id="a2Sum">' + sumTable(SUMMARY[0], td, {}) + sumTable(SUMMARY[1], td, {}) + "</div>" +
+        '<section class="a2-quick a2-rise" aria-label="바로 쓰기">' +
+          '<button type="button" class="a2-spot" data-new="c/publications/journal_international">' + icon("book") + '<small>가장 자주 하는 일</small><b>논문 추가</b><span>DOI 만 넣으면 나머지는 자동</span><em>' + icon("arrow") + '</em></button>' +
+          '<button type="button" class="a2-spot" data-new="c/news">' + icon("news") + '<small>소식</small><b>News 쓰기</b><span>영문은 저장 후 자동 번역</span><em>' + icon("arrow") + '</em></button>' +
+          '<button type="button" class="a2-spot" data-new="c/album">' + icon("image") + '<small>사진</small><b>Album 올리기</b><span>여러 장 한 번에 · HEIC 가능</span><em>' + icon("arrow") + '</em></button>' +
+          '<button type="button" class="a2-spot" data-go="c/publications/patent_domestic" data-chip="pending">' + icon("badge") + '<small>특허</small><b>등록 처리</b><span>등록번호 · 등록일만 입력</span><em>' + icon("arrow") + '</em></button></section>' +
+        '<div class="a2-cols a2-rise"><section class="a2-sec a2-card wide"><div class="a2-h"><h2>손볼 것</h2><span>데이터에서 자동으로 찾아낸 빈칸과 밀린 일</span></div>' +
           (td.length ? '<ul class="a2-todo">' + td.map(function (t, i) {
-            return "<li" + (t.warn ? ' class="warn"' : "") + '><span class="n">' + t.n + '</span><div class="tx"><b>' + esc(t.t) + "</b><span>" + esc(t.s) + "</span></div>" +
-              (t.bulk ? '<button type="button" class="a2-link" data-bulk="' + i + '">' + esc(t.act) + "</button>" : "") +
-              '<button type="button" class="a2-link" data-go="' + esc(t.route) + '"' + (t.chip ? ' data-chip="' + t.chip + '"' : "") + ">열기</button></li>";
+            return "<li" + (t.warn ? ' class="warn"' : "") + ' style="--i:' + i + '"><span class="n" data-n="' + t.n + '">' + t.n + '</span><div class="tx"><b>' + esc(t.t) + "</b><span>" + esc(t.s) + "</span></div>" +
+              (t.bulk ? '<button type="button" class="a2-btn sm soft" data-bulk="' + i + '">' + esc(t.act) + "</button>" : "") +
+              '<button type="button" class="a2-btn sm" data-go="' + esc(t.route) + '"' + (t.chip ? ' data-chip="' + t.chip + '"' : "") + ">열기</button></li>";
           }).join("") + "</ul>" : '<p class="a2-note">초안, 날짜 지난 예정 논문, 빈칸이 없습니다.</p>') + "</section>" +
-          '<aside class="side"><section class="a2-sec"><div class="a2-h"><h2>마지막 저장</h2></div><ol class="a2-steps" id="a2DashSteps"></ol></section>' +
-          '<section class="a2-sec"><div class="a2-h"><h2>최근 변경</h2><a href="https://github.com/' + esc(A.repo()) + '/commits/main/data" target="_blank" rel="noopener">전체 이력</a></div><ol class="a2-log" id="a2Log"><li class="a2-mut">불러오는 중…</li></ol></section>' +
-          '<section class="a2-sec" id="a2VisitMini" hidden></section>' +
-          '<section class="a2-sec"><div class="a2-h"><h2>자동으로 도는 일</h2></div><dl class="a2-dl" id="a2Auto"></dl></section></aside></div>';
+          '<aside class="side"><section class="a2-sec a2-card"><div class="a2-h"><h2>마지막 저장</h2></div><ol class="a2-steps" id="a2DashSteps"></ol></section>' +
+          '<section class="a2-sec a2-card"><div class="a2-h"><h2>최근 변경</h2><a href="https://github.com/' + esc(A.repo()) + '/commits/main/data" target="_blank" rel="noopener">전체 이력</a></div><ol class="a2-log" id="a2Log"><li class="a2-mut">불러오는 중…</li></ol></section>' +
+          '<section class="a2-sec a2-card" id="a2VisitMini" hidden></section>' +
+          '<section class="a2-sec a2-card"><div class="a2-h"><h2>자동으로 도는 일</h2></div><dl class="a2-dl" id="a2Auto"></dl></section></aside></div>';
+      countAll(el);
       renderSteps(); loadLog(); loadAuto(); loadDates(td); visitMini();
     });
   }
-  on($("a2Dash"), "click", function (e) {
+  on(D, "click", function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
     var nw = t.closest("[data-new]"), goB = t.closest("[data-go]"), bulk = t.closest("[data-bulk]"), res = t.closest("[data-res]");
     if (bulk) { bulkPublish(lastTodos[parseInt(bulk.getAttribute("data-bulk"), 10)].bulk); return; }
     if (nw) { go(nw.getAttribute("data-new"), { open: true }); return; }
-    if (res) { var q = res.getAttribute("data-q"); go(res.getAttribute("data-res"), { q: q }); return; }
+    if (res) { var q = res.getAttribute("data-q"); $("a2Res").hidden = true; $("a2Q").value = ""; go(res.getAttribute("data-res"), { q: q }); return; }
     if (goB) go(goB.getAttribute("data-go"), { chip: goB.getAttribute("data-chip") });
   });
   // 전체 검색
@@ -610,8 +669,7 @@
     conference_international: ["c/publications/conference_international", "학회 · 국제", ["title", "author"]], conference_domestic: ["c/publications/conference_domestic", "학회 · 국내", ["title", "author"]],
     patent_domestic: ["c/publications/patent_domestic", "특허 · 국내", ["title", "author", "app_no", "reg_no"]], patent_international: ["c/publications/patent_international", "특허 · 국제", ["title", "author", "app_no", "reg_no"]],
     news: ["c/news", "News", ["title"]], album: ["c/album", "Album", ["title"]], projects_current: ["c/projects_current", "진행 중 과제", ["과제명"]], projects_past: ["c/projects_past", "완료 과제", ["과제명"]], i2sac_members: ["c/i2sac", "I²SAC", ["name_korean", "name_english"]] };
-  on($("a2Dash"), "input", function (e) {
-    if (e.target.id !== "a2Q") return;
+  on($("a2Q"), "input", function (e) {
     var q = e.target.value.trim().toLowerCase(), box = $("a2Res"), out = [];
     if (q.length < 2) { box.hidden = true; return; }
     Object.keys(SEARCH).forEach(function (f) {
@@ -678,7 +736,7 @@
     loadVisit().then(function () {
       var el = $("a2VisitMini"), p = VIS && VIS.periods && VIS.periods["7"]; if (!el || !p) return;
       el.hidden = false;
-      el.innerHTML = '<div class="a2-h"><h2>방문자 · 지난 7일</h2><button type="button" class="a2-link" data-go="visit">자세히</button></div><dl class="a2-dl">' +
+      el.innerHTML = '<div class="a2-h"><h2>방문자 · 지난 7일</h2><button type="button" class="a2-btn sm soft" data-go="visit">자세히</button></div><dl class="a2-dl">' +
         "<dt>방문자</dt><dd>" + num(p.total) + "</dd>" + (p.pages && p.pages[0] ? "<dt>가장 많이 본 페이지</dt><dd>" + esc(p.pages[0].title || p.pages[0].path) + "</dd>" : "") + "</dl>";
     });
   }
@@ -693,11 +751,11 @@
     var el = $("a2Visit");
     el.innerHTML = '<p class="a2-note">불러오는 중…</p>';
     loadVisit().then(function () {
-      var head = '<header class="a2-head"><div><div class="a2-kick" id="a2VKick"></div><h1>방문자 분석</h1></div><div class="a2-seg" role="group" aria-label="기간">' +
-        [["7", "7일"], ["30", "30일"], ["365", "1년"]].map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (visPeriod === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></header>";
+      var head = '<div class="a2-tools"><span></span><div class="a2-seg" role="group" aria-label="기간">' +
+        [["7", "7일"], ["30", "30일"], ["365", "1년"]].map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (visPeriod === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
       if (!VIS || !VIS.periods) {
-        el.innerHTML = '<header class="a2-head"><div><div class="a2-kick">아직 연결되지 않았습니다</div><h1>방문자 분석</h1></div></header>' +
-          '<section class="a2-setup"><b>방문 기록을 모으는 도구를 먼저 연결해야 합니다.</b> 연결한 날부터의 기록만 쌓이고, 아래 순서대로 한 번만 하면 됩니다.<ol>' +
+        if (route === "visit") setHero("개요", "방문자 분석", "", "아직 연결되지 않았습니다");
+        el.innerHTML = '<section class="a2-setup a2-card a2-rise"><b>방문 기록을 모으는 도구를 먼저 연결해야 합니다.</b> 연결한 날부터의 기록만 쌓이고, 아래 순서대로 한 번만 하면 됩니다.<ol>' +
           "<li><b>GoatCounter 가입</b> — goatcounter.com 에서 사이트 코드(예: <code>lit-kaist</code>)를 만듭니다.</li>" +
           "<li><b>코드 넣기</b> — <code>assets/js/analytics.js</code> 맨 위 <code>GOATCOUNTER_CODE</code> 에 그 코드를 적고 올립니다. 이때부터 방문이 기록됩니다.</li>" +
           "<li><b>API 토큰</b> — GoatCounter 의 [사용자 이름] → API 에서 토큰을 만들어, GitHub 저장소 Settings → Secrets and variables → Actions 에 <code>GOATCOUNTER_TOKEN</code>(Secret)과 <code>GOATCOUNTER_CODE</code>(Variable)로 넣습니다.</li>" +
@@ -719,15 +777,15 @@
       var locTotal = (p.locations || []).reduce(function (a, x) { return a + (x.count || 0); }, 0);
       var pages = (p.pages || []).filter(function (x) { return !x.event; }), clicks = (p.pages || []).filter(function (x) { return x.event; });
       el.innerHTML = head +
-        '<div class="a2-strip" aria-label="요약"><div><span>방문자</span><b>' + num(total) + "</b></div><div><span>하루 평균</span><b>" + (daily.length ? num(Math.round(total / daily.length)) : "–") + "</b></div>" +
-          "<div><span>해외 방문 비율</span><b>" + (locTotal ? pct(locTotal - kr, locTotal) : "–") + "</b></div><div><span>Contact 를 본 방문</span><b>" + num(contact) + "</b></div>" +
-          "<div><span>링크 클릭</span><b>" + num(clicks.reduce(function (a, x) { return a + (x.count || 0); }, 0)) + "</b></div></div>" +
-        '<section class="a2-sec"><div class="a2-h"><h2>' + (grouped ? "주별" : "날짜별") + ' 방문자</h2><span>남색 막대와 ◆ 는 News · Album 을 올린 ' + (grouped ? "주" : "날") + '</span></div><div class="a2-chart"><div class="a2-tip" id="a2Tip" hidden></div>' +
+        '<section class="a2-tiles a2-rise" aria-label="요약"><div class="a2-tile a2-spot">' + icon("user") + '<b data-n="' + total + '">' + num(total) + '</b><span>방문자</span></div><div class="a2-tile a2-spot">' + icon("cal") + "<b" + (daily.length ? ' data-n="' + Math.round(total / daily.length) + '">' + num(Math.round(total / daily.length)) : ">–") + "</b><span>하루 평균</span></div>" +
+          '<div class="a2-tile a2-spot">' + icon("hub") + "<b" + (locTotal ? ' data-n="' + Math.round((locTotal - kr) / locTotal * 100) + '" data-suf="%">' + pct(locTotal - kr, locTotal) : ">–") + '</b><span>해외 방문 비율</span></div><div class="a2-tile a2-spot">' + icon("mail") + '<b data-n="' + contact + '">' + num(contact) + "</b><span>Contact 를 본 방문</span></div>" +
+          '<div class="a2-tile a2-spot">' + icon("arrow") + '<b data-n="' + clicks.reduce(function (a, x) { return a + (x.count || 0); }, 0) + '">' + num(clicks.reduce(function (a, x) { return a + (x.count || 0); }, 0)) + "</b><span>링크 클릭</span></div></section>" +
+        '<section class="a2-sec a2-card a2-rise"><div class="a2-h"><h2>' + (grouped ? "주별" : "날짜별") + ' 방문자</h2><span>진한 막대와 주황 점은 News · Album 을 올린 ' + (grouped ? "주" : "날") + '</span></div><div class="a2-chart"><div class="a2-tip" id="a2Tip" hidden></div>' +
           '<div class="a2-bars" id="a2Bars" role="img" aria-label="' + (grouped ? "주별" : "날짜별") + ' 방문자 막대 그래프. 아래 표로 같은 값을 볼 수 있습니다.">' + bars.map(function (b, i) {
-            return '<div tabindex="0" data-i="' + i + '"' + (b.post.length ? ' class="post"' : "") + '><i style="height:' + Math.max(b.count ? 2 : 0, Math.round(b.count / max * 100)) + '%"></i></div>'; }).join("") + "</div>" +
+            return '<div tabindex="0" data-i="' + i + '"' + (b.post.length ? ' class="post"' : "") + '><i style="--i:' + i + ';height:' + Math.max(b.count ? 2 : 0, Math.round(b.count / max * 100)) + '%"></i></div>'; }).join("") + "</div>" +
           '<div class="a2-axis"><span>' + esc(bars.length ? bars[0].day.slice(0, 10) : "") + "</span><span>가장 많은 " + (grouped ? "주 " : "날 ") + num(max) + "명</span><span>" + esc(daily.length ? daily[daily.length - 1].day : "") + "</span></div>" +
           "<details><summary>표로 보기</summary>" + statTable([grouped ? "주" : "날짜", "방문자", "올린 글"], bars.map(function (b) { return [esc(b.day), num(b.count), esc(b.post.join(" / ").slice(0, 80))]; })) + "</details></div></section>" +
-        '<div class="a2-two">' +
+        '<div class="a2-two a2-rise">' +
           '<section class="a2-sec"><div class="a2-h"><h2>많이 본 페이지</h2></div>' + statTable(["페이지", "방문자", "비율"], pages.slice(0, 10).map(function (x) { return [esc((x.title || x.path || "").replace(/\s*[—|-]\s*LIT.*$/, "") || x.path) + ' <span class="a2-mut a2-mono">' + esc(x.path || "") + "</span>", num(x.count), pct(x.count, total)]; })) + "</section>" +
           '<section class="a2-sec"><div class="a2-h"><h2>유입 경로</h2></div>' + statTable(["어디서 왔나", "방문자", "비율"], (p.refs || []).slice(0, 8).map(function (x) { return [esc(x.name || "주소 직접 입력 · 알 수 없음"), num(x.count), pct(x.count, total)]; })) + "</section>" +
           '<section class="a2-sec"><div class="a2-h"><h2>국가</h2></div>' + statTable(["국가", "방문자", "비율"], (p.locations || []).slice(0, 8).map(function (x) { return [esc(x.name || "알 수 없음"), num(x.count), pct(x.count, locTotal)]; })) + "</section>" +
@@ -735,7 +793,8 @@
           '<section class="a2-sec"><div class="a2-h"><h2>Google 검색어</h2><span>' + (SC && SC.updated ? "Search Console · 최근 28일 · 2~3일 늦게 반영" : "Search Console 미연결") + "</span></div>" +
             (SC && SC.queries ? statTable(["검색어", "노출", "클릭", "평균 순위"], SC.queries.slice(0, 10).map(function (x) { return [esc(x.query), num(x.impressions), num(x.clicks), (x.position || 0).toFixed(1)]; }))
               : '<p class="a2-note">서비스 계정을 연결하면 채워집니다. 그 전에는 <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a> 에서 직접 볼 수 있습니다.</p>') + "</section></div>";
-      $("a2VKick").textContent = (daily.length ? daily[0].day.replace(/-/g, ".") + " – " + daily[daily.length - 1].day.slice(5).replace(/-/g, ".") + " · " : "") + "GoatCounter 기록" + (VIS.updated ? " · " + md(VIS.updated) + " " + hm(VIS.updated) + " 집계" : "");
+      countAll(el);
+      if (route === "visit") setHero((daily.length ? daily[0].day.replace(/-/g, ".") + " – " + daily[daily.length - 1].day.slice(5).replace(/-/g, ".") + " · " : "") + "GoatCounter 기록" + (VIS.updated ? " · " + md(VIS.updated) + " " + hm(VIS.updated) + " 집계" : ""), "방문자 분석", total, "");
       var tip = $("a2Tip"), box = $("a2Bars");
       function showTip(e) { var b = e.target.closest && e.target.closest("[data-i]"); if (!b) return; var x = bars[parseInt(b.getAttribute("data-i"), 10)]; tip.hidden = false; tip.textContent = x.day + " · " + num(x.count) + "명" + (x.post.length ? " · " + x.post.join(" / ").slice(0, 90) : ""); }
       on(box, "mouseover", showTip); on(box, "focusin", showTip); on(box, "mouseleave", function () { tip.hidden = true; });
@@ -750,6 +809,7 @@
   var root = $("admRoot");
   $("a2Tok").appendChild(root.querySelector(".adm-tokenbar"));
   var lab = D.querySelector("#a2Tok label"); if (lab && lab.firstChild && lab.firstChild.nodeType === 3) lab.firstChild.nodeValue = "GitHub 토큰 (이 브라우저에만 저장)";
+  on(D, "click", function (e) { var b = $("a2TokBox"); if (b.open && A.token() && !(e.target.closest && e.target.closest("#a2TokBox"))) b.open = false; });
   $("admToken").placeholder = "github_pat_…";
   $("a2FormCol").appendChild($("admModal"));
   $("a2SaveBox").appendChild(D.querySelector("#admModal .am-actions"));

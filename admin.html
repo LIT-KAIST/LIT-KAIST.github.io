@@ -7,25 +7,52 @@
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/png" href="assets/favicon-256.png?v=20261111g" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261111g" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <!-- 입력 칸 안의 저자·학회·사진 위젯은 기존 모양(style.css)을 그대로 씀 -->
   <link rel="stylesheet" href="assets/css/style.css?v=20261226a" />
-  <link rel="stylesheet" href="assets/css/admin2.css?v=20261228b" />
+  <link rel="stylesheet" href="assets/css/admin2.css?v=20261228c" />
 </head>
 <body class="adm2">
+  <header class="a2-top">
+    <a class="a2-logo" href="#dash"><b>LIT</b><span>관리자</span></a>
+    <div class="a2-search">
+      <label><span hidden>전체 검색</span><input type="search" id="a2Q" placeholder="이름, 제목, 출원번호로 전체 검색" autocomplete="off"></label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+      <div class="a2-results" id="a2Res" hidden></div>
+    </div>
+    <div class="a2-topr">
+      <a href="index.html" target="_blank" rel="noopener">사이트 열기</a>
+      <a href="admin-old.html">이전 관리 화면</a>
+      <details class="a2-tok" id="a2TokBox">
+        <summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>GitHub 토큰</span><i aria-hidden="true"></i></summary>
+        <div class="a2-tokpan" id="a2Tok"></div>
+      </details>
+    </div>
+  </header>
   <div class="a2" id="a2">
     <nav class="a2-nav" id="a2Nav" aria-label="관리 메뉴"></nav>
     <main class="a2-main">
+      <div class="a2-hero" id="a2Hero">
+        <svg class="a2-ridge" viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden="true">
+          <path class="r1" d="M0 120C150 80 260 110 400 90S640 50 780 85 1040 60 1200 40V180H0Z"/>
+          <path class="r2" d="M0 150C200 110 320 140 520 120S820 80 960 110 1120 90 1200 100V180H0Z"/>
+          <path class="r3" d="M0 170C240 140 420 165 640 150S980 120 1200 150V180H0Z"/>
+        </svg>
+        <div class="a2-herotx">
+          <div class="a2-crumb" id="a2HCrumb"></div>
+          <h1><span id="a2HTitle"></span> <em id="a2HCount"></em></h1>
+          <p id="a2HSub"></p>
+        </div>
+      </div>
+
       <section class="a2-view" id="a2Dash"></section>
 
       <section class="a2-view" id="a2Coll" hidden>
-        <header class="a2-head">
-          <div><div class="a2-kick" id="a2CollKick"></div><h1 id="a2CollTitle"></h1></div>
+        <div class="a2-tools">
+          <div class="a2-chips" id="a2Chips"></div>
           <button type="button" class="a2-btn pri" id="a2New">새로 추가</button>
-        </header>
-        <div class="a2-chips" id="a2Chips"></div>
+        </div>
         <div class="a2-ed" id="a2Ed">
           <div class="a2-listcol"><div id="admRoot"></div></div>
           <div class="a2-formcol" id="a2FormCol"></div>
@@ -49,6 +76,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="assets/js/heic.js?v=20261223a"></script>
   <script src="assets/js/admin.js?v=20261228b"></script>
-  <script src="assets/js/admin2.js?v=20261228b"></script>
+  <script src="assets/js/admin2.js?v=20261228c"></script>
 </body>
 </html>
