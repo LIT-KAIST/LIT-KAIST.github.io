@@ -35,8 +35,17 @@ def api(path, **params):
             if e.code == 429 and attempt < 3:      # 요청 한도 → 잠깐 쉬고 다시
                 time.sleep(2 + attempt * 2)
                 continue
-            raise SystemExit("GoatCounter API %s → HTTP %s: %s" % (path, e.code, e.read().decode("utf-8", "replace")[:300]))
+            fail("GoatCounter API %s → HTTP %s: %s" % (path, e.code, e.read().decode("utf-8", "replace")[:300]))
+        except Exception as e:                      # 연결 실패 · 응답 형식 오류 등
+            fail("GoatCounter API %s → %s" % (path, repr(e)[:300]))
     return {}
+
+
+def fail(msg):
+    """오류를 Actions 요약(annotation)에도 남겨 로그를 열지 않아도 보이게 함. (토큰은 들어가지 않음)"""
+    msg = " ".join(msg.split())
+    print("::error title=방문자 집계 실패::" + msg)
+    raise SystemExit(1)
 
 
 def named(rows, limit):
@@ -74,4 +83,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as e:
+        fail("처리 중 오류: " + repr(e)[:300])

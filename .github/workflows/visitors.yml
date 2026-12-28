@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: '0 3,15 * * *'   # 매일 12:00 · 24:00 KST
   workflow_dispatch: {}    # Actions 탭에서 수동 실행 가능
+  push:                    # 집계 스크립트를 고치면 바로 한 번 돌려 확인
+    branches: [main]
+    paths: ['.github/scripts/fetch_visitors.py', '.github/scripts/fetch_search_console.py', '.github/workflows/visitors.yml']
 
 permissions:
   contents: write
