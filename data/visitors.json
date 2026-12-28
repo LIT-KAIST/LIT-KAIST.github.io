@@ -1,15 +1,11 @@
 {
- "updated": "2026-12-28T06:50:41Z",
+ "updated": "2026-12-28T22:00:17Z",
  "source": "goatcounter",
  "periods": {
   "7": {
-   "total": 12,
+   "total": 23,
    "events": 0,
    "daily": [
-    {
-     "day": "2026-12-21",
-     "count": 0
-    },
     {
      "day": "2026-12-22",
      "count": 0
@@ -36,14 +32,36 @@
     },
     {
      "day": "2026-12-28",
-     "count": 12
+     "count": 17
+    },
+    {
+     "day": "2026-12-29",
+     "count": 6
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 6,
+     "count": 11,
+     "event": false
+    },
+    {
+     "path": "/people.html",
+     "title": "People — LIT @ KAIST",
+     "count": 4,
+     "event": false
+    },
+    {
+     "path": "/album.html",
+     "title": "Album — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "/contact.html",
+     "title": "Contact — LIT @ KAIST",
+     "count": 2,
      "event": false
     },
     {
@@ -53,8 +71,8 @@
      "event": false
     },
     {
-     "path": "/album.html",
-     "title": "Album — LIT @ KAIST",
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
      "count": 1,
      "event": false
     },
@@ -63,25 +81,18 @@
      "title": "Conference Papers — LIT @ KAIST",
      "count": 1,
      "event": false
-    },
-    {
-     "path": "/people.html",
-     "title": "People — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/contact.html",
-     "title": "Contact — LIT @ KAIST",
-     "count": 1,
-     "event": false
     }
    ],
    "refs": [
     {
      "name": "",
      "code": "",
-     "count": 5
+     "count": 14
+    },
+    {
+     "name": "Google",
+     "code": "Google",
+     "count": 1
     },
     {
      "name": "www.bing.com",
@@ -93,23 +104,24 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 8
+     "count": 18
     },
     {
      "name": "United States",
      "code": "US",
      "count": 4
+    },
+    {
+     "name": "Hong Kong",
+     "code": "HK",
+     "count": 1
     }
    ]
   },
   "30": {
-   "total": 12,
+   "total": 23,
    "events": 0,
    "daily": [
-    {
-     "day": "2026-11-28",
-     "count": 0
-    },
     {
      "day": "2026-11-29",
      "count": 0
@@ -228,14 +240,36 @@
     },
     {
      "day": "2026-12-28",
-     "count": 12
+     "count": 17
+    },
+    {
+     "day": "2026-12-29",
+     "count": 6
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 6,
+     "count": 11,
+     "event": false
+    },
+    {
+     "path": "/people.html",
+     "title": "People — LIT @ KAIST",
+     "count": 4,
+     "event": false
+    },
+    {
+     "path": "/album.html",
+     "title": "Album — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "/contact.html",
+     "title": "Contact — LIT @ KAIST",
+     "count": 2,
      "event": false
     },
     {
@@ -245,8 +279,8 @@
      "event": false
     },
     {
-     "path": "/album.html",
-     "title": "Album — LIT @ KAIST",
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
      "count": 1,
      "event": false
     },
@@ -255,25 +289,18 @@
      "title": "Conference Papers — LIT @ KAIST",
      "count": 1,
      "event": false
-    },
-    {
-     "path": "/people.html",
-     "title": "People — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/contact.html",
-     "title": "Contact — LIT @ KAIST",
-     "count": 1,
-     "event": false
     }
    ],
    "refs": [
     {
      "name": "",
      "code": "",
-     "count": 5
+     "count": 14
+    },
+    {
+     "name": "Google",
+     "code": "Google",
+     "count": 1
     },
     {
      "name": "www.bing.com",
@@ -285,23 +312,24 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 8
+     "count": 18
     },
     {
      "name": "United States",
      "code": "US",
      "count": 4
+    },
+    {
+     "name": "Hong Kong",
+     "code": "HK",
+     "count": 1
     }
    ]
   },
   "365": {
-   "total": 12,
+   "total": 23,
    "events": 0,
    "daily": [
-    {
-     "day": "2025-12-28",
-     "count": 0
-    },
     {
      "day": "2025-12-29",
      "count": 0
@@ -1760,14 +1788,36 @@
     },
     {
      "day": "2026-12-28",
-     "count": 12
+     "count": 17
+    },
+    {
+     "day": "2026-12-29",
+     "count": 6
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 6,
+     "count": 11,
+     "event": false
+    },
+    {
+     "path": "/people.html",
+     "title": "People — LIT @ KAIST",
+     "count": 4,
+     "event": false
+    },
+    {
+     "path": "/album.html",
+     "title": "Album — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "/contact.html",
+     "title": "Contact — LIT @ KAIST",
+     "count": 2,
      "event": false
     },
     {
@@ -1777,8 +1827,8 @@
      "event": false
     },
     {
-     "path": "/album.html",
-     "title": "Album — LIT @ KAIST",
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
      "count": 1,
      "event": false
     },
@@ -1787,25 +1837,18 @@
      "title": "Conference Papers — LIT @ KAIST",
      "count": 1,
      "event": false
-    },
-    {
-     "path": "/people.html",
-     "title": "People — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/contact.html",
-     "title": "Contact — LIT @ KAIST",
-     "count": 1,
-     "event": false
     }
    ],
    "refs": [
     {
      "name": "",
      "code": "",
-     "count": 5
+     "count": 14
+    },
+    {
+     "name": "Google",
+     "code": "Google",
+     "count": 1
     },
     {
      "name": "www.bing.com",
@@ -1817,20 +1860,29 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 8
+     "count": 18
     },
     {
      "name": "United States",
      "code": "US",
      "count": 4
+    },
+    {
+     "name": "Hong Kong",
+     "code": "HK",
+     "count": 1
     }
    ]
   }
  },
  "geo": {
   "2026-12-28": {
-   "kr": 8,
-   "etc": 4
+   "kr": 18,
+   "etc": 5
+  },
+  "2026-12-29": {
+   "kr": 0,
+   "etc": 0
   }
  }
 }
