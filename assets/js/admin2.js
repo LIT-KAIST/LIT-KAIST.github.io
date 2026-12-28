@@ -207,7 +207,7 @@
     if (main && !t.closest("a")) { var eb = main.parentNode.querySelector('[data-act="edit"]'); if (eb) eb.click(); }
   });
   on(D, "adm:list", function (e) {
-    renderChips(); markCurrent();
+    renderChips(); markCurrent(); listThumbs();
     var c = $("a2HCount"), t = e.detail && e.detail.total;
     if (route.split("/")[0] === "c" && typeof t === "number") { if (c._shown === route) c.textContent = num(t); else { countTo(c, t); c._shown = route; } }
   });
@@ -343,6 +343,7 @@
     groupForm(formCtx.key, formCtx.target);
     var isRealForm = !!D.querySelector("#admForm .a2-fsec");   // 등록 처리 · Alumni 이동 같은 짧은 창은 구획 없음
     if (isRealForm && formCtx.key === "publications" && !/^patent_/.test(formCtx.target || "")) addDoiBox();
+    newImg = {}; showCurrentImages(); addCompare();
     base = snapshot();
     clearTimeout(baseTimer);
     // 앨범 목록·상세 본문처럼 늦게 채워지는 칸이 '바뀐 칸'으로 잡히지 않게, 손대기 전이면 기준을 한 번 더 잡음
@@ -386,6 +387,7 @@
       html = "<b>" + esc(v.name_korean || v.name_english || "이름") + "</b><span>" + esc(v.name_english || "") + "</span><span>" + esc(v["직함"] || "") + (v.current_position ? " · " + esc(v.current_position) : "") + "</span>";
     }
     $("a2PrevBox").hidden = !html; $("a2Prev").innerHTML = html;
+    drawCompare(v);
     // 바뀐 칸
     var isNew = !formCtx.editingId, rows = [];
     Object.keys(v).forEach(function (k) {
@@ -396,6 +398,94 @@
     $("a2DiffH").textContent = isNew ? "입력한 칸" : "바뀐 칸";
     $("a2Diff").innerHTML = rows.join("");
     $("a2DiffBox").hidden = !rows.length;
+  }
+
+  /* ---------------- 사진 보여 주기 · 지금 / 저장하면 비교 ---------------- */
+  var newImg = {};   // 칸 이름 → 새로 고른 사진의 임시 주소
+  function imgOk(p) { return /^assets\/.+\.(jpe?g|png|webp|gif|avif)$/i.test(p || ""); }
+  // 사진 한 장짜리 칸: 지금 올라가 있는 사진을 크게 보여 주고, 새로 고르면 그 사진으로 바꿔 보여 줌
+  function showCurrentImages() {
+    Array.prototype.forEach.call(D.querySelectorAll('#admForm input[type=file]:not([multiple])'), function (inp) {
+      var name = inp.getAttribute("data-name"), field = inp.closest(".am-field");
+      var hid = field && field.querySelector('input[type=hidden][data-name="' + name + '"]');
+      if (!field || !/image|\.heic/i.test(inp.accept || "image")) return;
+      var box = D.createElement("span"); box.className = "a2-curimg";
+      function draw(src, tag) { box.innerHTML = src ? '<img src="' + esc(src) + '" alt=""><em>' + tag + "</em>" : ""; box.hidden = !src; var im = box.querySelector("img"); if (im) im.onerror = function () { box.hidden = true; }; }
+      draw(hid && imgOk(hid.value) ? hid.value : "", "지금 사진");
+      inp.insertAdjacentElement("beforebegin", box);
+      on(inp, "change", function () {
+        var f = inp.files && inp.files[0];
+        if (newImg[name]) URL.revokeObjectURL(newImg[name]);
+        newImg[name] = f && /^image\//.test(f.type || "") && !/hei[cf]/i.test(f.type + f.name) ? URL.createObjectURL(f) : "";
+        if (f) draw(newImg[name], "새로 고른 사진 — 저장하면 바뀝니다"); else draw(hid && imgOk(hid.value) ? hid.value : "", "지금 사진");
+        if (f && !newImg[name]) { box.hidden = false; box.innerHTML = "<em>" + esc(f.name) + " — 이 형식은 미리 볼 수 없지만 저장하면 올라갑니다</em>"; }
+        onEdit();
+      });
+    });
+  }
+  // 홈 슬라이드 목록: 줄마다 사진을 붙임
+  function listThumbs() {
+    if (A.state().key !== "hero") return;
+    Array.prototype.forEach.call(D.querySelectorAll("#admList .adm-row"), function (row) {
+      var sub = row.querySelector(".adm-row-sub"), main = row.querySelector(".adm-row-main");
+      if (!sub || !main || row.querySelector(".a2-thumb") || !imgOk(sub.textContent.trim())) return;
+      var im = D.createElement("img"); im.className = "a2-thumb"; im.alt = ""; im.loading = "lazy"; im.src = sub.textContent.trim();
+      row.insertBefore(im, row.firstChild);
+    });
+  }
+  // 지도교수 · 홈 슬라이드: 지금 사이트 모습과 저장했을 때의 모습을 나란히
+  var facMd = null;
+  function mdInline(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1"); }
+  // 프로필 머리 부분(이름 · 직함 · 사진 · 연락처)만 사이트와 같은 틀로 그림
+  function profileHtml(md, photo) {
+    var head = String(md || "").replace(/\r/g, "").split(/^\s*---\s*$/m)[0] || "";
+    var img = head.match(/!\[[^\]]*\]\(([^)]+)\)/), nameM = head.match(/^#\s+(.+)$/m), out = "", inList = false;
+    head.replace(/^#\s+.+$/m, "").replace(/!\[[^\]]*\]\([^)]+\)/, "").split("\n").forEach(function (ln) {
+      var li = ln.match(/^\s*[-*]\s+(.*)$/), h = ln.match(/^##\s+(.*)$/);
+      if (li) { if (!inList) { out += "<ul>"; inList = true; } out += "<li>" + mdInline(li[1]) + "</li>"; return; }
+      if (inList) { out += "</ul>"; inList = false; }
+      if (h) out += "<h2>" + mdInline(h[1]) + "</h2>"; else if (ln.trim()) out += "<p>" + mdInline(ln.trim()) + "</p>";
+    });
+    if (inList) out += "</ul>";
+    var src = photo || (img ? img[1].trim() : "");
+    return '<div class="faculty-profile"><div class="fp-head"><div class="fp-photo">' + (src ? '<img src="' + esc(src) + '" alt="">' : "") + '</div><div class="fp-meta">' +
+      (nameM ? '<h2 class="fp-name">' + esc(nameM[1].trim()) + "</h2>" : "") + out + "</div></div></div>";
+  }
+  function frameDoc(body) {
+    return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><base href="' + esc(W.location.href.replace(/[^/]*$/, "")) + '"><link rel="stylesheet" href="assets/css/style.css"><style>body{margin:0;padding:28px 36px;background:#fff}</style></head><body>' + body + "</body></html>";
+  }
+  function addCompare() {
+    if (!formCtx || (formCtx.key !== "faculty" && formCtx.key !== "hero") || !D.querySelector("#admForm .a2-fsec")) return;
+    var hero = formCtx.key === "hero", box = D.createElement("div");
+    box.className = "a2-cmp";
+    box.innerHTML = '<figure><figcaption>' + (hero ? "지금 홈 화면" : "지금 사이트 (People)") + '</figcaption><div class="a2-shot"><iframe id="a2CmpNow" title="지금 모습" tabindex="-1" loading="lazy"' + (hero ? ' src="index.html"' : "") + '></iframe></div></figure>' +
+      '<figure><figcaption>' + (hero ? "이 슬라이드를 겹쳐 본 예시" : "저장하면 이렇게") + '</figcaption><div class="a2-shot">' + (hero ? '<div class="a2-slide" id="a2CmpNew"></div>' : '<iframe id="a2CmpNew" title="저장한 뒤 모습" tabindex="-1"></iframe>') + "</div></figure>" +
+      (hero ? '<p class="a2-cmpnote">지금 홈 첫 화면은 움직이는 배경을 쓰고 있어, 여기서 고친 슬라이드는 사이트에 나타나지 않습니다. 오른쪽은 사진과 문구를 겹쳐 본 예시입니다.</p>'
+            : '<p class="a2-cmpnote">이름 · 직함 · 사진 · 연락처 부분만 보여 줍니다. 한국어 프로필을 고치거나 사진을 새로 고르면 오른쪽이 바로 바뀝니다.</p>');
+    $("admForm").insertBefore(box, $("admForm").firstChild);
+    // 실제 화면 크기(1100px)로 그린 뒤 칸 너비에 맞게 줄여 보여 줌
+    function fit() { Array.prototype.forEach.call(box.querySelectorAll(".a2-shot"), function (sh) { var f = sh.querySelector("iframe"), w = hero ? 1100 : 720; if (f) { f.style.width = w + "px"; f.style.height = Math.round(w * .625) + "px"; f.style.transform = "scale(" + (sh.clientWidth / w) + ")"; } }); }
+    fit(); if (W.ResizeObserver) new ResizeObserver(fit).observe(box);
+    if (!hero) {
+      (facMd != null ? Promise.resolve(facMd) : fetch("data/faculty_ko.md?z=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }))
+        .then(function (t) { facMd = t; var f = $("a2CmpNow"); if (f) f.srcdoc = frameDoc(profileHtml(t)); drawCompare(snapshot()); });
+    }
+  }
+  var cmpTimer = 0;
+  function drawCompare(v) {
+    var el = $("a2CmpNew"); if (!el || !formCtx) return;
+    if (formCtx.key === "hero") {
+      var src = newImg.image || (imgOk(v.image) ? v.image : "");
+      el.style.backgroundImage = src ? 'url("' + src.replace(/"/g, "%22") + '")' : "none";
+      el.innerHTML = "<b>" + esc(v.title || "제목") + "</b><span>" + esc(v.sub || "") + "</span>";
+      return;
+    }
+    clearTimeout(cmpTimer);
+    cmpTimer = setTimeout(function () {
+      var ta = D.querySelector('#admForm textarea[data-name="본문_ko"]'), md = ta && ta.value.trim() ? ta.value : (facMd || "");
+      var doc = frameDoc(profileHtml(md, newImg.photo || ""));
+      if (el._doc !== doc) { el._doc = doc; el.srcdoc = doc; }
+    }, 250);
   }
 
   /* ---------------- DOI 로 채우기 (Crossref) ---------------- */
@@ -610,7 +700,7 @@
     if (!hit.length) return null;
     var short = { "현 소속이 비어 있는 졸업생": "소속 빈칸", "Early access 상태인 저널 논문": "Early access", "출원 중인 특허": "출원 중", "공보 링크가 없는 등록 특허": "링크 없음", "공개되지 않은 Album 초안": "초안", "공개되지 않은 News 초안": "초안", "곧 끝나거나 이미 끝난 과제": "곧 종료" };
     return { warn: hit.some(function (t) { return t.warn; }), text: hit.map(function (t) {
-      if (/예정/.test(t.t)) { var m = t.s.match(new RegExp((label === "학회 논문" ? "학회" : "저널") + " (?:국제|국내) (\\d+)", "g")) || []; var c = m.reduce(function (a, x) { return a + parseInt(x.replace(/\D+/g, ""), 10); }, 0); return c ? "상태 확인 " + c : ""; }
+      if (/예정/.test(t.t)) { var m = t.s.match(new RegExp((label === "학회 논문" ? "학회" : "저널") + " (?:국제|국내) (\d+)", "g")) || []; var c = m.reduce(function (a, x) { return a + parseInt(x.replace(/\D+/g, ""), 10); }, 0); return c ? "상태 확인 " + c : ""; }
       return (short[t.t] || t.t) + " " + t.n;
     }).filter(Boolean).join(" · ") };
   }
