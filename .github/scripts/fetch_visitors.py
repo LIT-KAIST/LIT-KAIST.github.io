@@ -49,7 +49,34 @@ def fail(msg):
 
 
 def named(rows, limit):
-    return [{"name": (r.get("name") or "").strip(), "count": int(r.get("count") or 0)} for r in (rows or [])[:limit]]
+    return [{"name": (r.get("name") or "").strip(), "code": str(r.get("id") or "").strip(), "count": int(r.get("count") or 0)} for r in (rows or [])[:limit]]
+
+
+def is_kr(r):
+    return str(r.get("id") or "").strip().upper() == "KR" or "korea" in (r.get("name") or "").lower() and "north" not in (r.get("name") or "").lower()
+
+
+def geo_history(daily, now):
+    """날짜별 국내/국외 방문자. API 에 날짜별 국가 값이 없어 하루씩 물어보고 파일에 쌓아 둠.
+    이미 쌓인 날은 다시 묻지 않고(최근 2일만 새로 고침), 방문이 없던 날은 건너뜀."""
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            geo = json.load(f).get("geo") or {}
+    except Exception:
+        geo = {}
+    recent = {(now - dt.timedelta(days=i)).strftime("%Y-%m-%d") for i in range(2)}
+    asked = 0
+    for d in daily:
+        day, count = d["day"], d["count"]
+        if not count or (day in geo and day not in recent) or asked >= 120:
+            continue
+        locs = api("/stats/locations", start=day + "T00:00:00Z", end=day + "T23:59:59Z", limit=100).get("stats") or []
+        asked += 1
+        kr = sum(int(r.get("count") or 0) for r in locs if is_kr(r))
+        etc = sum(int(r.get("count") or 0) for r in locs if not is_kr(r) and (r.get("name") or r.get("id")))
+        geo[day] = {"kr": kr, "etc": etc}
+    print("국내/국외: %d일 새로 확인 · 모두 %d일" % (asked, len(geo)))
+    return dict(sorted(geo.items()))
 
 
 def main():
@@ -75,7 +102,8 @@ def main():
             "locations": named(locs.get("stats"), 20),
         }
         print("%4d일: 방문자 %d · 페이지 %d개" % (days, periods[str(days)]["total"], len(periods[str(days)]["pages"])))
-    out = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "source": "goatcounter", "periods": periods}
+    geo = geo_history(periods[str(max(PERIODS))]["daily"], now)
+    out = {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "source": "goatcounter", "periods": periods, "geo": geo}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
         f.write("\n")
