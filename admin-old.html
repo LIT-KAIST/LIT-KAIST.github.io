@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — LIT @ KAIST</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="assets/favicon-256.png?v=20261111g" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261111g" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261226a" />
+  <script src="assets/js/theme.js?v=20261225d"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img class="brand-logo" src="assets/lit-logo.png?v=20261111g" alt="LIT — Laboratory for Information Transmission"></a>
+      <nav class="nav">
+        <a href="index.html">Home</a>
+        <a href="projects.html">Projects</a>
+        <a href="news.html">News</a>
+        <a href="people.html">People</a>
+        <a href="album.html">Album</a>
+        <a href="i2sac.html">I²SAC</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Admin</h1>
+      <div class="count">GitHub 토큰으로 데이터를 직접 수정합니다. 모든 변경은 커밋 이력으로 남고 1~2분 뒤 사이트에 반영됩니다. · <a href="admin.html">새 관리 화면으로 돌아가기</a></div>
+    </div>
+    <div id="admRoot"></div>
+  </main>
+
+  <footer class="site-footer" id="siteFooter"></footer>
+
+  <script src="assets/js/motion.js?v=20261226a"></script>
+  <script src="assets/js/pubs.js?v=20261225c"></script>
+  <script src="assets/js/titlecase.js?v=20261111g"></script>
+  <!-- 앨범 사진 ZIP 다운로드용(관리자 전용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="assets/js/heic.js?v=20261223a"></script>
+  <script src="assets/js/admin.js?v=20261228b"></script>
+  <script src="assets/js/footer.js?v=20261224b"></script>
+  <script>
+    document.getElementById("yr").textContent = new Date().getFullYear();
+    Admin.init("admRoot");
+  </script>
+</body>
+</html>

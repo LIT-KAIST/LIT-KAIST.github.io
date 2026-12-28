@@ -9,7 +9,7 @@
 
   if (!GOATCOUNTER_CODE) return;
   if (/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) || location.protocol === "file:") return;   // 내 컴퓨터에서 미리 볼 때는 세지 않음
-  if (/\/admin2?\.html$/.test(location.pathname)) return;                                                        // 관리자 화면은 세지 않음
+  if (/\/admin(2|-old)?\.html$/.test(location.pathname)) return;                                                        // 관리자 화면은 세지 않음
 
   var endpoint = "https://" + GOATCOUNTER_CODE + ".goatcounter.com/count";
   window.goatcounter = window.goatcounter || {};

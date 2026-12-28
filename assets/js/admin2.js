@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LIT 관리자 — 새 관리 화면 (admin2.html 전용)
+   LIT 관리자 — 새 관리 화면 (admin.html 전용)
    저장·업로드·저자/학회 위젯 등 실제 편집 기능은 기존 admin.js 를 그대로 씁니다.
    이 파일은 그 위에 얹는 틀입니다:
      · 왼쪽 메뉴 + 대시보드(요약 숫자 · 요약 표 · 손볼 것 · 최근 변경 · 자동 작업)
@@ -46,7 +46,7 @@
   }
   function buildNav() {
     $("a2Nav").innerHTML =
-      '<div class="a2-brand"><b>LIT 관리자</b><a href="index.html" target="_blank" rel="noopener">사이트 열기 · lit.kaist.ac.kr</a></div>' +
+      '<div class="a2-brand"><b>LIT 관리자</b><a href="index.html" target="_blank" rel="noopener">사이트 열기 · lit.kaist.ac.kr</a><a href="admin-old.html">이전 관리 화면</a></div>' +
       NAV.map(function (grp) {
         return '<div class="a2-grp"><span>' + esc(grp.g) + "</span>" + grp.items.map(function (it) {
           return '<button type="button" class="a2-it" data-route="' + esc(routeOf(it)) + '"><span>' + esc(it.label) + "</span><i></i></button>";

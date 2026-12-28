@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /admin2.html
+Disallow: /admin-old.html
 Disallow: /center/
 
 Sitemap: https://lit.kaist.ac.kr/sitemap.xml

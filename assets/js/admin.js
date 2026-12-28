@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LIT @ KAIST — 통합 관리자 (admin.html 전용)
+   LIT @ KAIST — 통합 관리자 (admin.html · admin-old.html 공용)
    GitHub 개인 토큰으로 CSV/이미지를 직접 커밋해 사이트를 업데이트합니다.
    - Members / Alumni : 추가·수정·삭제, Member→Alumni 이동
    - Album : 글 추가·삭제 + 여러 장 사진 업로드(자동 리사이즈)
@@ -13,7 +13,7 @@
   var JPEG_Q = 0.85;
   var PATENT_T = /^patent_/;   // Publications 대상 중 특허(patent_international / patent_domestic)
 
-  // 새 관리 화면(admin2.js)이 듣는 알림 — 기존 admin.html 에서는 아무도 듣지 않아 동작이 같음
+  // 새 관리 화면(admin2.js)이 듣는 알림 — 이전 화면(admin-old.html)에서는 아무도 듣지 않아 동작이 같음
   function emit(name, detail) {
     try { document.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
   }
