@@ -58,7 +58,7 @@ data/   CSV/MD (사실상의 DB)
 
 ### 방문자 분석 연결하기 (한 번만)
 
-`admin.html` → **방문자 분석**은 `data/visitors.json` · `data/search_console.json` 을 읽습니다. 두 파일은 GitHub Actions(`.github/workflows/visitors.yml`, 매일 06:00 · 18:00)가 만들며, 아래 값을 넣기 전에는 아무 일도 하지 않습니다.
+`admin.html` → **방문자 분석**은 `data/visitors.json` · `data/search_console.json` 을 읽습니다. 두 파일은 GitHub Actions(`.github/workflows/visitors.yml`, 매일 12:00 · 24:00)가 만들며, 아래 값을 넣기 전에는 아무 일도 하지 않습니다.
 
 1. **GoatCounter 가입** — <https://www.goatcounter.com> 에서 사이트 코드(예: `lit-kaist`)를 만듭니다. (쿠키를 쓰지 않아 동의 배너가 필요 없음)
 2. **방문 기록 시작** — `assets/js/analytics.js` 맨 위 `GOATCOUNTER_CODE = ""` 에 코드를 적고 올립니다. 모든 HTML 의 `analytics.js?v=` 값도 함께 올려 주세요.

@@ -768,7 +768,7 @@
       }).join("") || '<li class="a2-mut">변경 이력이 없습니다</li>';
     }).catch(function () { var el = $("a2Log"); if (el) el.innerHTML = '<li class="a2-mut">이력을 불러오지 못했습니다 (GitHub 연결 또는 요청 한도)</li>'; });
   }
-  var FLOWS = [["update-pubs.yml", "논문 수집", "매일 09:00 · Crossref 에서 새 논문 확인"], ["translate.yml", "영문 번역", "저장 직후 · 못 채운 칸은 매일 09:30 재시도"], ["notify.yml", "메일 알림", "새 글이 올라오면 구성원에게 발송"], ["visitors.yml", "방문자 집계", "매일 06:00 · 18:00 · GoatCounter · Search Console"]];
+  var FLOWS = [["update-pubs.yml", "논문 수집", "매일 09:00 · Crossref 에서 새 논문 확인"], ["translate.yml", "영문 번역", "저장 직후 · 못 채운 칸은 매일 09:30 재시도"], ["notify.yml", "메일 알림", "새 글이 올라오면 구성원에게 발송"], ["visitors.yml", "방문자 집계", "매일 12:00 · 24:00 · GoatCounter · Search Console"]];
   function loadAuto() {
     var el = $("a2Auto"); if (!el) return;
     el.innerHTML = FLOWS.map(function (f) { return "<dt>" + f[1] + '</dt><dd data-flow="' + f[0] + '">' + f[2] + "</dd>"; }).join("");
@@ -830,7 +830,7 @@
           "<li><b>GoatCounter 가입</b> — goatcounter.com 에서 사이트 코드(예: <code>lit-kaist</code>)를 만듭니다.</li>" +
           "<li><b>코드 넣기</b> — <code>assets/js/analytics.js</code> 맨 위 <code>GOATCOUNTER_CODE</code> 에 그 코드를 적고 올립니다. 이때부터 방문이 기록됩니다.</li>" +
           "<li><b>API 토큰</b> — GoatCounter 의 [사용자 이름] → API 에서 토큰을 만들어, GitHub 저장소 Settings → Secrets and variables → Actions 에 <code>GOATCOUNTER_TOKEN</code>(Secret)과 <code>GOATCOUNTER_CODE</code>(Variable)로 넣습니다.</li>" +
-          "<li><b>기다리기</b> — 매일 06:00 · 18:00 에 ‘방문자 집계’가 <code>data/visitors.json</code> 을 만들면 이 화면에 숫자가 나옵니다. Actions 탭에서 바로 실행할 수도 있습니다.</li>" +
+          "<li><b>기다리기</b> — 매일 12:00 · 24:00 에 ‘방문자 집계’가 <code>data/visitors.json</code> 을 만들면 이 화면에 숫자가 나옵니다. Actions 탭에서 바로 실행할 수도 있습니다.</li>" +
           "<li><b>(선택) 검색어</b> — Google Search Console 에 서비스 계정을 읽기 권한으로 추가하고 그 키를 <code>GSC_SERVICE_ACCOUNT</code> Secret 으로 넣으면 검색어 표가 채워집니다. 자세한 순서는 README 의 ‘방문자 분석’ 참고.</li></ol></section>";
         return;
       }

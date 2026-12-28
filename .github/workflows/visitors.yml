@@ -5,7 +5,7 @@ name: Collect visitor statistics
 # 값이 없는 쪽은 조용히 건너뜀 → 연결하기 전에는 아무 일도 하지 않음. (.github/scripts/fetch_*.py 참고)
 on:
   schedule:
-    - cron: '0 21,9 * * *'   # 매일 06:00 · 18:00 KST
+    - cron: '0 3,15 * * *'   # 매일 12:00 · 24:00 KST
   workflow_dispatch: {}    # Actions 탭에서 수동 실행 가능
 
 permissions:
