@@ -863,6 +863,17 @@ button.entry:hover .ent-more svg { transform: translateX(4px); }
   font-size: .72rem; line-height: 20px; text-align: center; cursor: pointer;
 }
 .tp-del:hover { background: #c82828; }
+/* 사진 끌어서 순서 바꾸기 */
+.tp-item[draggable="true"] { cursor: grab; transition: transform .18s, opacity .18s, box-shadow .18s; }
+.tp-item[draggable="true"]:active { cursor: grabbing; }
+.tp-item.tp-drag { opacity: .35; transform: scale(.94); outline: 2px dashed var(--accent); outline-offset: 1px; }
+.am-newpick { display: block; margin-top: 8px; }
+.tp-new { counter-reset: tp; }
+.tp-new .tp-item { counter-increment: tp; }
+.tp-new .tp-item::after { content: counter(tp); position: absolute; right: 4px; bottom: 4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 9px; background: rgba(0,0,0,.65); color: #fff; font-size: .68rem; line-height: 18px; text-align: center; pointer-events: none; }
+.tp-name { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 22px 6px 6px; box-sizing: border-box;
+  color: #fff; font-size: .62rem; line-height: 1.3; text-align: center; word-break: break-all; overflow: hidden; }
 /* admin 저자 위젯 */
 .au-box { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .au-chips { display: flex; flex-wrap: wrap; gap: 6px; }

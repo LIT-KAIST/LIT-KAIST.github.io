@@ -241,7 +241,7 @@
         { name: "status", label: "상태", type: "select", options: STATUS_PUB },
         { name: "date", label: "날짜 (예: 2024-03-15 · 비우면 오늘 · 옛 사진은 실제 날짜를 넣으면 그 시점에 정렬됨)" },
         { name: "images", label: "사진·영상 (여러 개 가능 · 영상은 20초 이내·100MB 미만 권장 · 첫 장이 썸네일)", type: "images" },
-        { name: "__thumbpick", label: "사진 순서 변경 · 대표(썸네일) 선택 — ◀▶로 순서 이동, '대표'로 지정(영상 지정 시 첫 프레임 캡처)", type: "thumbpick" },
+        { name: "__thumbpick", label: "사진 순서 변경 · 대표(썸네일) 선택 — 끌거나 ◀▶로 순서 이동, '대표'로 지정(영상 지정 시 첫 프레임 캡처)", type: "thumbpick" },
       ],
     },
     publications: {
@@ -790,7 +790,7 @@
     var paths = (row.image_files || "").split("|").map(function (s) { return s.trim(); }).filter(Boolean);
     if (!paths.length) { setMsg("이 앨범에는 사진이 없습니다.", "err"); return; }
     var base = "assets/img/album/";
-    var zipName = ((row.date || "").slice(0, 10) + " " + (row.title || "album")).replace(/[\\/:*?"<>|]+/g, "_").trim() + ".zip";
+    var zipName = ((row.date || "").slice(0, 10) + " " + (row.title || "album")).replace(/[\/:*?"<>|]+/g, "_").trim() + ".zip";
     if (typeof JSZip === "undefined") { // 라이브러리 미로드 → 개별 다운로드로 폴백
       setMsg("개별 다운로드로 진행합니다(팝업/다중 다운로드 허용 필요).", "");
       paths.forEach(function (p) {
@@ -845,6 +845,7 @@
     Array.prototype.forEach.call(f.querySelectorAll("input[type=file]"), function (inp) {
       inp.addEventListener("change", function () {
         pendingFiles[inp.getAttribute("data-name")] = inp.files;
+        if (inp.multiple) newPick(inp);
       });
     });
     // 저자 위젯(Publications)
@@ -880,9 +881,10 @@
           });
       }).catch(function () {});
     });
-    // 미디어 매니저: 라디오(대표) 표시 토글 + ◀▶ 순서 이동
+    // 미디어 매니저: 라디오(대표) 표시 토글 + 끌기 · ◀▶ 순서 이동
     var tp = f.querySelector(".am-thumbpick");
     if (tp) {
+      sortable(tp);
       tp.addEventListener("change", function () {
         Array.prototype.forEach.call(tp.querySelectorAll(".tp-item"), function (it) {
           it.classList.toggle("on", !!it.querySelector('input[name="__thumb"]:checked'));
@@ -975,8 +977,8 @@
         var on = (p === cur) || (!!cur && cur === p.replace(/\.[^.]+$/, "") + "-thumb.jpg");
         var media = isVid(p)
           ? '<video src="' + esc(base + p) + '#t=0.1" muted preload="metadata"></video><span class="tp-vid">▶</span>'
-          : '<img src="' + esc(base + p) + '" loading="lazy">';
-        return '<div class="tp-item' + (on ? " on" : "") + '" data-path="' + esc(p) + '">' +
+          : '<img src="' + esc(base + p) + '" loading="lazy" draggable="false">';
+        return '<div class="tp-item' + (on ? " on" : "") + '" draggable="true" data-path="' + esc(p) + '">' +
           media +
           '<button type="button" class="tp-del" title="이 사진 삭제">✕</button>' +
           '<div class="tp-ctl">' +
@@ -1462,9 +1464,72 @@
     return uploadImage("assets/img/album/" + still, b64, "Album video first-frame thumbnail").then(function () { return still; });
   }
 
+  // 사진 칸(.tp-item)을 끌어서 순서를 바꿈. 놓은 뒤 onDone 호출.
+  function sortable(box, onDone) {
+    var drag = null;
+    box.addEventListener("dragstart", function (e) {
+      var it = e.target.closest && e.target.closest(".tp-item"); if (!it) return;
+      drag = it; e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", ""); } catch (x) {}
+      setTimeout(function () { if (drag) drag.classList.add("tp-drag"); }, 0);   // 끌려가는 그림은 원래 모양으로
+    });
+    box.addEventListener("dragover", function (e) {
+      if (!drag) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      var over = e.target.closest && e.target.closest(".tp-item");
+      if (!over || over === drag || over.parentNode !== box) return;
+      var r = over.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+      var ref = after ? over.nextSibling : over;
+      if (ref !== drag && ref !== drag.nextSibling) box.insertBefore(drag, ref);
+    });
+    box.addEventListener("drop", function (e) { if (drag) e.preventDefault(); });
+    box.addEventListener("dragend", function () {
+      if (drag) drag.classList.remove("tp-drag");
+      drag = null;
+      if (onDone) onDone();
+    });
+  }
+
+  // 새로 고른 사진·영상: 올리기 전에 작은 그림으로 보여 주고, 끌어서 올릴 순서를 정함
+  function newPick(inp) {
+    var name = inp.getAttribute("data-name"), field = inp.closest(".am-field") || inp.parentNode;
+    var old = field.querySelector(".am-newpick"); if (old) old.parentNode.removeChild(old);
+    var files = Array.prototype.slice.call(inp.files || []);
+    pendingFiles[name] = files;
+    if (!files.length) return;
+    var box = document.createElement("div");
+    box.className = "am-newpick";
+    box.innerHTML = '<span class="am-cur">새로 올릴 ' + files.length + "개 — 끌어서 순서를 바꿀 수 있습니다 (앞에서부터 차례로 올라감)</span>" + '<div class="am-thumbpick tp-new"></div>';
+    var strip = box.lastChild;
+    files.forEach(function (file) {
+      var it = document.createElement("div"), isV = /^video\//.test(file.type || "") || isVid(file.name);
+      var canShow = isV || (/^image\//.test(file.type || "") && !/\.(heic|heif)$/i.test(file.name) && !/hei[cf]/i.test(file.type || ""));
+      it.className = "tp-item"; it.draggable = true; it._file = file; it.title = file.name;
+      var url = canShow ? URL.createObjectURL(file) : "";
+      it.innerHTML = (isV ? '<video src="' + esc(url) + '#t=0.1" muted preload="metadata"></video><span class="tp-vid">▶</span>'
+        : canShow ? '<img src="' + esc(url) + '" draggable="false" alt="">' : '<span class="tp-name">' + esc(file.name) + "</span>") +
+        '<button type="button" class="tp-del" title="올리지 않기">✕</button>';
+      strip.appendChild(it);
+    });
+    function sync() {
+      var list = Array.prototype.map.call(strip.querySelectorAll(".tp-item"), function (it) { return it._file; });
+      pendingFiles[name] = list;
+      if (!list.length) { inp.value = ""; box.parentNode.removeChild(box); }
+      else box.firstChild.textContent = "새로 올릴 " + list.length + "개 — 끌어서 순서를 바꿀 수 있습니다 (앞에서부터 차례로 올라감)";
+    }
+    sortable(strip, sync);
+    // 이 칸은 <label> 안이라, 눌러도 파일 선택 창이 다시 뜨지 않게 막음
+    box.addEventListener("click", function (e) {
+      e.preventDefault();
+      var del = e.target.closest && e.target.closest(".tp-del");
+      if (del) { var it = del.closest(".tp-item"); it.parentNode.removeChild(it); sync(); }
+    });
+    field.appendChild(box);
+  }
+
   // 미디어 매니저의 현재 순서(경로 배열) 반환. 위젯 없으면 null.
   function readMediaOrder() {
-    var tp = document.querySelector("#admForm .am-thumbpick");
+    var tp = document.querySelector("#admForm .am-thumbpick:not(.tp-new)");
     if (!tp) return null;
     var items = tp.querySelectorAll(".tp-item[data-path]");
     if (!items.length) return null;
@@ -1475,7 +1540,7 @@
   // 우선순위: 사용자가 '대표'로 고른 것 > (기존 썸네일이 아직 유효하면 유지) > 첫 이미지
   function resolvePickedThumb(col, imgVals) {
     if (!col.auto || imgVals.__thumbset) return Promise.resolve(undefined); // 새 앨범은 업로드가 지정
-    var widget = document.querySelector('#admForm .am-thumbpick');
+    var widget = document.querySelector('#admForm .am-thumbpick:not(.tp-new)');
     if (!widget) return Promise.resolve(undefined);
     var all = (imgVals.image_files || "").split("|").map(function (s) { return s.trim(); }).filter(Boolean);
     var cur = widget.getAttribute("data-curthumb") || "";
