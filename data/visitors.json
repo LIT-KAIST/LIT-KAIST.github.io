@@ -1,15 +1,11 @@
 {
- "updated": "2026-12-30T05:05:46Z",
+ "updated": "2026-12-30T19:05:28Z",
  "source": "goatcounter",
  "periods": {
   "7": {
-   "total": 70,
-   "events": 2,
+   "total": 95,
+   "events": 4,
    "daily": [
-    {
-     "day": "2026-12-23",
-     "count": 0
-    },
     {
      "day": "2026-12-24",
      "count": 0
@@ -36,44 +32,48 @@
     },
     {
      "day": "2026-12-30",
-     "count": 10
+     "count": 34
+    },
+    {
+     "day": "2026-12-31",
+     "count": 1
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 30,
+     "count": 40,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 14,
+     "count": 21,
      "event": false
     },
     {
      "path": "/news.html",
      "title": "News — LIT @ KAIST",
-     "count": 6,
+     "count": 9,
      "event": false
     },
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 5,
+     "count": 6,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
-     "count": 4,
+     "count": 5,
      "event": false
     },
     {
      "path": "/about.html",
      "title": "About LIT — LIT @ KAIST",
-     "count": 3,
+     "count": 4,
      "event": false
     },
     {
@@ -84,6 +84,12 @@
     },
     {
      "path": "click: robcomin.github.io/my_name_is_minyoung/",
+     "title": "CV",
+     "count": 2,
+     "event": true
+    },
+    {
+     "path": "click: seongmin-lit.github.io/",
      "title": "CV",
      "count": 1,
      "event": true
@@ -117,7 +123,7 @@
     {
      "name": "",
      "code": "",
-     "count": 36
+     "count": 46
     },
     {
      "name": "Google",
@@ -125,13 +131,13 @@
      "count": 2
     },
     {
-     "name": "Email",
-     "code": "Email",
-     "count": 1
-    },
-    {
      "name": "www.bing.com",
      "code": "www.bing.com",
+     "count": 2
+    },
+    {
+     "name": "Email",
+     "code": "Email",
      "count": 1
     },
     {
@@ -144,7 +150,7 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 55
+     "count": 80
     },
     {
      "name": "United States",
@@ -169,13 +175,9 @@
    ]
   },
   "30": {
-   "total": 70,
-   "events": 2,
+   "total": 95,
+   "events": 4,
    "daily": [
-    {
-     "day": "2026-11-30",
-     "count": 0
-    },
     {
      "day": "2026-12-01",
      "count": 0
@@ -294,44 +296,48 @@
     },
     {
      "day": "2026-12-30",
-     "count": 10
+     "count": 34
+    },
+    {
+     "day": "2026-12-31",
+     "count": 1
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 30,
+     "count": 40,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 14,
+     "count": 21,
      "event": false
     },
     {
      "path": "/news.html",
      "title": "News — LIT @ KAIST",
-     "count": 6,
+     "count": 9,
      "event": false
     },
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 5,
+     "count": 6,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
-     "count": 4,
+     "count": 5,
      "event": false
     },
     {
      "path": "/about.html",
      "title": "About LIT — LIT @ KAIST",
-     "count": 3,
+     "count": 4,
      "event": false
     },
     {
@@ -342,6 +348,12 @@
     },
     {
      "path": "click: robcomin.github.io/my_name_is_minyoung/",
+     "title": "CV",
+     "count": 2,
+     "event": true
+    },
+    {
+     "path": "click: seongmin-lit.github.io/",
      "title": "CV",
      "count": 1,
      "event": true
@@ -375,7 +387,7 @@
     {
      "name": "",
      "code": "",
-     "count": 36
+     "count": 46
     },
     {
      "name": "Google",
@@ -383,13 +395,13 @@
      "count": 2
     },
     {
-     "name": "Email",
-     "code": "Email",
-     "count": 1
-    },
-    {
      "name": "www.bing.com",
      "code": "www.bing.com",
+     "count": 2
+    },
+    {
+     "name": "Email",
+     "code": "Email",
      "count": 1
     },
     {
@@ -402,7 +414,7 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 55
+     "count": 80
     },
     {
      "name": "United States",
@@ -427,13 +439,9 @@
    ]
   },
   "365": {
-   "total": 70,
-   "events": 2,
+   "total": 95,
+   "events": 4,
    "daily": [
-    {
-     "day": "2025-12-30",
-     "count": 0
-    },
     {
      "day": "2025-12-31",
      "count": 0
@@ -1892,44 +1900,48 @@
     },
     {
      "day": "2026-12-30",
-     "count": 10
+     "count": 34
+    },
+    {
+     "day": "2026-12-31",
+     "count": 1
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 30,
+     "count": 40,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 14,
+     "count": 21,
      "event": false
     },
     {
      "path": "/news.html",
      "title": "News — LIT @ KAIST",
-     "count": 6,
+     "count": 9,
      "event": false
     },
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 5,
+     "count": 6,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
-     "count": 4,
+     "count": 5,
      "event": false
     },
     {
      "path": "/about.html",
      "title": "About LIT — LIT @ KAIST",
-     "count": 3,
+     "count": 4,
      "event": false
     },
     {
@@ -1940,6 +1952,12 @@
     },
     {
      "path": "click: robcomin.github.io/my_name_is_minyoung/",
+     "title": "CV",
+     "count": 2,
+     "event": true
+    },
+    {
+     "path": "click: seongmin-lit.github.io/",
      "title": "CV",
      "count": 1,
      "event": true
@@ -1973,7 +1991,7 @@
     {
      "name": "",
      "code": "",
-     "count": 36
+     "count": 46
     },
     {
      "name": "Google",
@@ -1981,13 +1999,13 @@
      "count": 2
     },
     {
-     "name": "Email",
-     "code": "Email",
-     "count": 1
-    },
-    {
      "name": "www.bing.com",
      "code": "www.bing.com",
+     "count": 2
+    },
+    {
+     "name": "Email",
+     "code": "Email",
      "count": 1
     },
     {
@@ -2000,7 +2018,7 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 55
+     "count": 80
     },
     {
      "name": "United States",
@@ -2031,11 +2049,15 @@
    "etc": 8
   },
   "2026-12-29": {
-   "kr": 37,
+   "kr": 62,
    "etc": 10
   },
   "2026-12-30": {
-   "kr": 7,
+   "kr": 32,
+   "etc": 0
+  },
+  "2026-12-31": {
+   "kr": 0,
    "etc": 0
   }
  }
