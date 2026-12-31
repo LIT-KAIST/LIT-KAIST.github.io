@@ -1,15 +1,11 @@
 {
- "updated": "2026-12-30T19:05:28Z",
+ "updated": "2026-12-31T19:33:31Z",
  "source": "goatcounter",
  "periods": {
   "7": {
-   "total": 95,
-   "events": 4,
+   "total": 135,
+   "events": 6,
    "daily": [
-    {
-     "day": "2026-12-24",
-     "count": 0
-    },
     {
      "day": "2026-12-25",
      "count": 0
@@ -36,51 +32,79 @@
     },
     {
      "day": "2026-12-31",
-     "count": 1
+     "count": 34
+    },
+    {
+     "day": "2027-01-01",
+     "count": 7
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 40,
+     "count": 52,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 21,
+     "count": 26,
      "event": false
     },
     {
      "path": "/news.html",
      "title": "News — LIT @ KAIST",
-     "count": 9,
+     "count": 11,
      "event": false
     },
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 6,
+     "count": 8,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
-     "count": 5,
+     "count": 7,
      "event": false
     },
     {
-     "path": "/about.html",
-     "title": "About LIT — LIT @ KAIST",
-     "count": 4,
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
+     "count": 6,
      "event": false
     },
     {
      "path": "/conferences.html",
      "title": "Conference Papers — LIT @ KAIST",
-     "count": 3,
+     "count": 6,
      "event": false
+    },
+    {
+     "path": "/about.html",
+     "title": "About LIT — LIT @ KAIST",
+     "count": 5,
+     "event": false
+    },
+    {
+     "path": "/projects.html",
+     "title": "Research Projects — LIT @ KAIST",
+     "count": 4,
+     "event": false
+    },
+    {
+     "path": "/patents.html",
+     "title": "Patents — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "click: seongmin-lit.github.io/",
+     "title": "CV",
+     "count": 2,
+     "event": true
     },
     {
      "path": "click: robcomin.github.io/my_name_is_minyoung/",
@@ -89,8 +113,14 @@
      "event": true
     },
     {
-     "path": "click: seongmin-lit.github.io/",
-     "title": "CV",
+     "path": "/i2sac.html",
+     "title": "I²SAC — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "title": "DOI",
      "count": 1,
      "event": true
     },
@@ -99,36 +129,18 @@
      "title": "ARTLAB",
      "count": 1,
      "event": true
-    },
-    {
-     "path": "/i2sac.html",
-     "title": "I²SAC — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/projects.html",
-     "title": "Research Projects — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/journal.html",
-     "title": "Journal Papers — LIT @ KAIST",
-     "count": 1,
-     "event": false
     }
    ],
    "refs": [
     {
      "name": "",
      "code": "",
-     "count": 46
+     "count": 72
     },
     {
      "name": "Google",
      "code": "Google",
-     "count": 2
+     "count": 3
     },
     {
      "name": "www.bing.com",
@@ -136,13 +148,13 @@
      "count": 2
     },
     {
-     "name": "Email",
-     "code": "Email",
-     "count": 1
-    },
-    {
      "name": "chatgpt.com",
      "code": "chatgpt.com",
+     "count": 2
+    },
+    {
+     "name": "Email",
+     "code": "Email",
      "count": 1
     }
    ],
@@ -150,12 +162,12 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 80
+     "count": 115
     },
     {
      "name": "United States",
      "code": "US",
-     "count": 7
+     "count": 8
     },
     {
      "name": "Vietnam",
@@ -163,9 +175,14 @@
      "count": 5
     },
     {
+     "name": "China",
+     "code": "CN",
+     "count": 3
+    },
+    {
      "name": "Singapore",
      "code": "SG",
-     "count": 2
+     "count": 3
     },
     {
      "name": "Hong Kong",
@@ -175,13 +192,9 @@
    ]
   },
   "30": {
-   "total": 95,
-   "events": 4,
+   "total": 135,
+   "events": 6,
    "daily": [
-    {
-     "day": "2026-12-01",
-     "count": 0
-    },
     {
      "day": "2026-12-02",
      "count": 0
@@ -300,51 +313,79 @@
     },
     {
      "day": "2026-12-31",
-     "count": 1
+     "count": 34
+    },
+    {
+     "day": "2027-01-01",
+     "count": 7
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 40,
+     "count": 52,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 21,
+     "count": 26,
      "event": false
     },
     {
      "path": "/news.html",
      "title": "News — LIT @ KAIST",
-     "count": 9,
+     "count": 11,
      "event": false
     },
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 6,
+     "count": 8,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
-     "count": 5,
+     "count": 7,
      "event": false
     },
     {
-     "path": "/about.html",
-     "title": "About LIT — LIT @ KAIST",
-     "count": 4,
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
+     "count": 6,
      "event": false
     },
     {
      "path": "/conferences.html",
      "title": "Conference Papers — LIT @ KAIST",
-     "count": 3,
+     "count": 6,
      "event": false
+    },
+    {
+     "path": "/about.html",
+     "title": "About LIT — LIT @ KAIST",
+     "count": 5,
+     "event": false
+    },
+    {
+     "path": "/projects.html",
+     "title": "Research Projects — LIT @ KAIST",
+     "count": 4,
+     "event": false
+    },
+    {
+     "path": "/patents.html",
+     "title": "Patents — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "click: seongmin-lit.github.io/",
+     "title": "CV",
+     "count": 2,
+     "event": true
     },
     {
      "path": "click: robcomin.github.io/my_name_is_minyoung/",
@@ -353,8 +394,14 @@
      "event": true
     },
     {
-     "path": "click: seongmin-lit.github.io/",
-     "title": "CV",
+     "path": "/i2sac.html",
+     "title": "I²SAC — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "title": "DOI",
      "count": 1,
      "event": true
     },
@@ -363,36 +410,18 @@
      "title": "ARTLAB",
      "count": 1,
      "event": true
-    },
-    {
-     "path": "/i2sac.html",
-     "title": "I²SAC — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/projects.html",
-     "title": "Research Projects — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/journal.html",
-     "title": "Journal Papers — LIT @ KAIST",
-     "count": 1,
-     "event": false
     }
    ],
    "refs": [
     {
      "name": "",
      "code": "",
-     "count": 46
+     "count": 72
     },
     {
      "name": "Google",
      "code": "Google",
-     "count": 2
+     "count": 3
     },
     {
      "name": "www.bing.com",
@@ -400,13 +429,13 @@
      "count": 2
     },
     {
-     "name": "Email",
-     "code": "Email",
-     "count": 1
-    },
-    {
      "name": "chatgpt.com",
      "code": "chatgpt.com",
+     "count": 2
+    },
+    {
+     "name": "Email",
+     "code": "Email",
      "count": 1
     }
    ],
@@ -414,12 +443,12 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 80
+     "count": 115
     },
     {
      "name": "United States",
      "code": "US",
-     "count": 7
+     "count": 8
     },
     {
      "name": "Vietnam",
@@ -427,9 +456,14 @@
      "count": 5
     },
     {
+     "name": "China",
+     "code": "CN",
+     "count": 3
+    },
+    {
      "name": "Singapore",
      "code": "SG",
-     "count": 2
+     "count": 3
     },
     {
      "name": "Hong Kong",
@@ -439,13 +473,9 @@
    ]
   },
   "365": {
-   "total": 95,
-   "events": 4,
+   "total": 135,
+   "events": 6,
    "daily": [
-    {
-     "day": "2025-12-31",
-     "count": 0
-    },
     {
      "day": "2026-01-01",
      "count": 0
@@ -1904,51 +1934,79 @@
     },
     {
      "day": "2026-12-31",
-     "count": 1
+     "count": 34
+    },
+    {
+     "day": "2027-01-01",
+     "count": 7
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 40,
+     "count": 52,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 21,
+     "count": 26,
      "event": false
     },
     {
      "path": "/news.html",
      "title": "News — LIT @ KAIST",
-     "count": 9,
+     "count": 11,
      "event": false
     },
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 6,
+     "count": 8,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
-     "count": 5,
+     "count": 7,
      "event": false
     },
     {
-     "path": "/about.html",
-     "title": "About LIT — LIT @ KAIST",
-     "count": 4,
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
+     "count": 6,
      "event": false
     },
     {
      "path": "/conferences.html",
      "title": "Conference Papers — LIT @ KAIST",
-     "count": 3,
+     "count": 6,
      "event": false
+    },
+    {
+     "path": "/about.html",
+     "title": "About LIT — LIT @ KAIST",
+     "count": 5,
+     "event": false
+    },
+    {
+     "path": "/projects.html",
+     "title": "Research Projects — LIT @ KAIST",
+     "count": 4,
+     "event": false
+    },
+    {
+     "path": "/patents.html",
+     "title": "Patents — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "click: seongmin-lit.github.io/",
+     "title": "CV",
+     "count": 2,
+     "event": true
     },
     {
      "path": "click: robcomin.github.io/my_name_is_minyoung/",
@@ -1957,8 +2015,14 @@
      "event": true
     },
     {
-     "path": "click: seongmin-lit.github.io/",
-     "title": "CV",
+     "path": "/i2sac.html",
+     "title": "I²SAC — LIT @ KAIST",
+     "count": 2,
+     "event": false
+    },
+    {
+     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "title": "DOI",
      "count": 1,
      "event": true
     },
@@ -1967,36 +2031,18 @@
      "title": "ARTLAB",
      "count": 1,
      "event": true
-    },
-    {
-     "path": "/i2sac.html",
-     "title": "I²SAC — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/projects.html",
-     "title": "Research Projects — LIT @ KAIST",
-     "count": 1,
-     "event": false
-    },
-    {
-     "path": "/journal.html",
-     "title": "Journal Papers — LIT @ KAIST",
-     "count": 1,
-     "event": false
     }
    ],
    "refs": [
     {
      "name": "",
      "code": "",
-     "count": 46
+     "count": 72
     },
     {
      "name": "Google",
      "code": "Google",
-     "count": 2
+     "count": 3
     },
     {
      "name": "www.bing.com",
@@ -2004,13 +2050,13 @@
      "count": 2
     },
     {
-     "name": "Email",
-     "code": "Email",
-     "count": 1
-    },
-    {
      "name": "chatgpt.com",
      "code": "chatgpt.com",
+     "count": 2
+    },
+    {
+     "name": "Email",
+     "code": "Email",
      "count": 1
     }
    ],
@@ -2018,12 +2064,12 @@
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 80
+     "count": 115
     },
     {
      "name": "United States",
      "code": "US",
-     "count": 7
+     "count": 8
     },
     {
      "name": "Vietnam",
@@ -2031,9 +2077,14 @@
      "count": 5
     },
     {
+     "name": "China",
+     "code": "CN",
+     "count": 3
+    },
+    {
      "name": "Singapore",
      "code": "SG",
-     "count": 2
+     "count": 3
     },
     {
      "name": "Hong Kong",
@@ -2053,10 +2104,14 @@
    "etc": 10
   },
   "2026-12-30": {
-   "kr": 32,
-   "etc": 0
+   "kr": 67,
+   "etc": 5
   },
   "2026-12-31": {
+   "kr": 34,
+   "etc": 4
+  },
+  "2027-01-01": {
    "kr": 0,
    "etc": 0
   }
