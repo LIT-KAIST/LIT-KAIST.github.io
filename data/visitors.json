@@ -1,15 +1,11 @@
 {
- "updated": "2026-12-31T19:33:31Z",
+ "updated": "2027-01-01T19:29:22Z",
  "source": "goatcounter",
  "periods": {
   "7": {
-   "total": 135,
-   "events": 6,
+   "total": 159,
+   "events": 11,
    "daily": [
-    {
-     "day": "2026-12-25",
-     "count": 0
-    },
     {
      "day": "2026-12-26",
      "count": 0
@@ -36,20 +32,24 @@
     },
     {
      "day": "2027-01-01",
-     "count": 7
+     "count": 21
+    },
+    {
+     "day": "2027-01-02",
+     "count": 10
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 52,
+     "count": 62,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 26,
+     "count": 32,
      "event": false
     },
     {
@@ -61,19 +61,19 @@
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 8,
+     "count": 10,
+     "event": false
+    },
+    {
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
+     "count": 7,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
      "count": 7,
-     "event": false
-    },
-    {
-     "path": "/journal.html",
-     "title": "Journal Papers — LIT @ KAIST",
-     "count": 6,
      "event": false
     },
     {
@@ -95,20 +95,26 @@
      "event": false
     },
     {
+     "path": "click: seongmin-lit.github.io/",
+     "title": "CV",
+     "count": 3,
+     "event": true
+    },
+    {
+     "path": "click: robcomin.github.io/my_name_is_minyoung/",
+     "title": "CV",
+     "count": 3,
+     "event": true
+    },
+    {
      "path": "/patents.html",
      "title": "Patents — LIT @ KAIST",
      "count": 2,
      "event": false
     },
     {
-     "path": "click: seongmin-lit.github.io/",
-     "title": "CV",
-     "count": 2,
-     "event": true
-    },
-    {
-     "path": "click: robcomin.github.io/my_name_is_minyoung/",
-     "title": "CV",
+     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "title": "DOI",
      "count": 2,
      "event": true
     },
@@ -119,7 +125,13 @@
      "event": false
     },
     {
-     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "path": "click: sites.google.com/view/lain-sejong/home",
+     "title": "홈페이지",
+     "count": 1,
+     "event": true
+    },
+    {
+     "path": "click: doi.org/10.1109/LCOMM.2026.3730042",
      "title": "DOI",
      "count": 1,
      "event": true
@@ -135,12 +147,12 @@
     {
      "name": "",
      "code": "",
-     "count": 72
+     "count": 84
     },
     {
      "name": "Google",
      "code": "Google",
-     "count": 3
+     "count": 4
     },
     {
      "name": "www.bing.com",
@@ -156,13 +168,18 @@
      "name": "Email",
      "code": "Email",
      "count": 1
+    },
+    {
+     "name": "m.search.naver.com",
+     "code": "m.search.naver.com",
+     "count": 1
     }
    ],
    "locations": [
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 115
+     "count": 137
     },
     {
      "name": "United States",
@@ -172,7 +189,7 @@
     {
      "name": "Vietnam",
      "code": "VN",
-     "count": 5
+     "count": 7
     },
     {
      "name": "China",
@@ -192,13 +209,9 @@
    ]
   },
   "30": {
-   "total": 135,
-   "events": 6,
+   "total": 159,
+   "events": 11,
    "daily": [
-    {
-     "day": "2026-12-02",
-     "count": 0
-    },
     {
      "day": "2026-12-03",
      "count": 0
@@ -317,20 +330,24 @@
     },
     {
      "day": "2027-01-01",
-     "count": 7
+     "count": 21
+    },
+    {
+     "day": "2027-01-02",
+     "count": 10
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 52,
+     "count": 62,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 26,
+     "count": 32,
      "event": false
     },
     {
@@ -342,19 +359,19 @@
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 8,
+     "count": 10,
+     "event": false
+    },
+    {
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
+     "count": 7,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
      "count": 7,
-     "event": false
-    },
-    {
-     "path": "/journal.html",
-     "title": "Journal Papers — LIT @ KAIST",
-     "count": 6,
      "event": false
     },
     {
@@ -376,20 +393,26 @@
      "event": false
     },
     {
+     "path": "click: seongmin-lit.github.io/",
+     "title": "CV",
+     "count": 3,
+     "event": true
+    },
+    {
+     "path": "click: robcomin.github.io/my_name_is_minyoung/",
+     "title": "CV",
+     "count": 3,
+     "event": true
+    },
+    {
      "path": "/patents.html",
      "title": "Patents — LIT @ KAIST",
      "count": 2,
      "event": false
     },
     {
-     "path": "click: seongmin-lit.github.io/",
-     "title": "CV",
-     "count": 2,
-     "event": true
-    },
-    {
-     "path": "click: robcomin.github.io/my_name_is_minyoung/",
-     "title": "CV",
+     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "title": "DOI",
      "count": 2,
      "event": true
     },
@@ -400,7 +423,13 @@
      "event": false
     },
     {
-     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "path": "click: sites.google.com/view/lain-sejong/home",
+     "title": "홈페이지",
+     "count": 1,
+     "event": true
+    },
+    {
+     "path": "click: doi.org/10.1109/LCOMM.2026.3730042",
      "title": "DOI",
      "count": 1,
      "event": true
@@ -416,12 +445,12 @@
     {
      "name": "",
      "code": "",
-     "count": 72
+     "count": 84
     },
     {
      "name": "Google",
      "code": "Google",
-     "count": 3
+     "count": 4
     },
     {
      "name": "www.bing.com",
@@ -437,13 +466,18 @@
      "name": "Email",
      "code": "Email",
      "count": 1
+    },
+    {
+     "name": "m.search.naver.com",
+     "code": "m.search.naver.com",
+     "count": 1
     }
    ],
    "locations": [
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 115
+     "count": 137
     },
     {
      "name": "United States",
@@ -453,7 +487,7 @@
     {
      "name": "Vietnam",
      "code": "VN",
-     "count": 5
+     "count": 7
     },
     {
      "name": "China",
@@ -473,13 +507,9 @@
    ]
   },
   "365": {
-   "total": 135,
-   "events": 6,
+   "total": 159,
+   "events": 11,
    "daily": [
-    {
-     "day": "2026-01-01",
-     "count": 0
-    },
     {
      "day": "2026-01-02",
      "count": 0
@@ -1938,20 +1968,24 @@
     },
     {
      "day": "2027-01-01",
-     "count": 7
+     "count": 21
+    },
+    {
+     "day": "2027-01-02",
+     "count": 10
     }
    ],
    "pages": [
     {
      "path": "/",
      "title": "LIT @ KAIST",
-     "count": 52,
+     "count": 62,
      "event": false
     },
     {
      "path": "/people.html",
      "title": "People — LIT @ KAIST",
-     "count": 26,
+     "count": 32,
      "event": false
     },
     {
@@ -1963,19 +1997,19 @@
     {
      "path": "/album.html",
      "title": "Album — LIT @ KAIST",
-     "count": 8,
+     "count": 10,
+     "event": false
+    },
+    {
+     "path": "/journal.html",
+     "title": "Journal Papers — LIT @ KAIST",
+     "count": 7,
      "event": false
     },
     {
      "path": "/contact.html",
      "title": "Contact — LIT @ KAIST",
      "count": 7,
-     "event": false
-    },
-    {
-     "path": "/journal.html",
-     "title": "Journal Papers — LIT @ KAIST",
-     "count": 6,
      "event": false
     },
     {
@@ -1997,20 +2031,26 @@
      "event": false
     },
     {
+     "path": "click: seongmin-lit.github.io/",
+     "title": "CV",
+     "count": 3,
+     "event": true
+    },
+    {
+     "path": "click: robcomin.github.io/my_name_is_minyoung/",
+     "title": "CV",
+     "count": 3,
+     "event": true
+    },
+    {
      "path": "/patents.html",
      "title": "Patents — LIT @ KAIST",
      "count": 2,
      "event": false
     },
     {
-     "path": "click: seongmin-lit.github.io/",
-     "title": "CV",
-     "count": 2,
-     "event": true
-    },
-    {
-     "path": "click: robcomin.github.io/my_name_is_minyoung/",
-     "title": "CV",
+     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "title": "DOI",
      "count": 2,
      "event": true
     },
@@ -2021,7 +2061,13 @@
      "event": false
     },
     {
-     "path": "click: doi.org/10.1109/LCOMM.2026.3757882",
+     "path": "click: sites.google.com/view/lain-sejong/home",
+     "title": "홈페이지",
+     "count": 1,
+     "event": true
+    },
+    {
+     "path": "click: doi.org/10.1109/LCOMM.2026.3730042",
      "title": "DOI",
      "count": 1,
      "event": true
@@ -2037,12 +2083,12 @@
     {
      "name": "",
      "code": "",
-     "count": 72
+     "count": 84
     },
     {
      "name": "Google",
      "code": "Google",
-     "count": 3
+     "count": 4
     },
     {
      "name": "www.bing.com",
@@ -2058,13 +2104,18 @@
      "name": "Email",
      "code": "Email",
      "count": 1
+    },
+    {
+     "name": "m.search.naver.com",
+     "code": "m.search.naver.com",
+     "count": 1
     }
    ],
    "locations": [
     {
      "name": "South Korea",
      "code": "KR",
-     "count": 115
+     "count": 137
     },
     {
      "name": "United States",
@@ -2074,7 +2125,7 @@
     {
      "name": "Vietnam",
      "code": "VN",
-     "count": 5
+     "count": 7
     },
     {
      "name": "China",
@@ -2108,10 +2159,14 @@
    "etc": 5
   },
   "2026-12-31": {
-   "kr": 34,
-   "etc": 4
+   "kr": 56,
+   "etc": 6
   },
   "2027-01-01": {
+   "kr": 18,
+   "etc": 2
+  },
+  "2027-01-02": {
    "kr": 0,
    "etc": 0
   }
